@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/network_provider.dart';
@@ -105,7 +105,11 @@ class AttendanceActionNotifier extends StateNotifier<AttendanceActionState> {
           state = state.copyWith(isLoading: false);
           return false;
         }
-        photoPath = photo.path;
+        if (kIsWeb) {
+          photoBytes = await photo.readAsBytes();
+        } else {
+          photoPath = photo.path;
+        }
       }
 
       // 4. Send multipart request to backend

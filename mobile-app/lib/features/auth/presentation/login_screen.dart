@@ -2,13 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_dimensions.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/corporate_corner_backdrop.dart';
 import '../../../core/widgets/hr_hub_logo.dart';
 import '../../home/presentation/home_screen.dart';
 import '../provider/auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final bool returnToRootOnSuccess;
+
+  const LoginScreen({
+    super.key,
+    this.returnToRootOnSuccess = false,
+  });
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -66,7 +73,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
 
     if (success && mounted) {
-      if (Navigator.of(context).canPop()) {
+      if (widget.returnToRootOnSuccess) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else if (Navigator.of(context).canPop()) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const HomeScreen()),
         );
@@ -451,33 +460,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       backgroundColor: const Color(0xFFFAFCFE),
       body: Stack(
         children: [
-          // 1. Top-Left Soft Ambient Blue Curves (Matching 3.webp)
-          Positioned(
-            top: 0,
-            left: 0,
-            width: 175,
-            height: 185,
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: const _TopLeftAmbientPainter(),
-              ),
-            ),
-          ),
+          const CorporateCornerBackdrop(),
 
-          // 2. Bottom-Left Soft Sage Green Corner Curve (Matching 3.webp)
-          Positioned(
-            bottom: 0,
-            left: 0,
-            width: 85,
-            height: 95,
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: const _BottomLeftGreenWavePainter(),
-              ),
-            ),
-          ),
-
-          // 3. Bottom-Right PT SPINDO Factory & Steel Pipes (Clean Arc from 3.webp)
+          // Bottom-Right PT SPINDO Factory & Steel Pipes
           Positioned(
             bottom: 0,
             right: 0,
@@ -1090,6 +1075,63 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
 
+          // Top-Left Back Button when pushed from Landing Screen
+          if (Navigator.of(context).canPop())
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 12,
+              left: 16,
+              child: Semantics(
+                button: true,
+                label: _selectedLanguage == 'ID'
+                    ? 'Kembali ke beranda pengenalan'
+                    : 'Back to welcome screen',
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('login_back_to_landing_btn'),
+                    onTap: () => Navigator.of(context).maybePop(),
+                    borderRadius: BorderRadius.circular(20),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: AppDimensions.minTouchTarget,
+                        minHeight: AppDimensions.minTouchTarget,
+                      ),
+                      child: Center(
+                        widthFactor: 1.0,
+                        heightFactor: 1.0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xEBFFFFFF),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: const Color(0xFFCBD5E1),
+                              width: 1.0,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x0A0F172A),
+                                blurRadius: 4,
+                                offset: Offset(0, 1),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back_rounded,
+                            size: 18,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
           // 5. Top-Right Language Selector (Anchored to top-right corner)
           Positioned(
             top: MediaQuery.paddingOf(context).top + 12,
@@ -1100,76 +1142,4 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
-}
-
-/// Soft ambient blue curve on top-left of the canvas (matching 3.webp)
-class _TopLeftAmbientPainter extends CustomPainter {
-  const _TopLeftAmbientPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final outerPaint = Paint()
-      ..color = const Color(0xFFEEF6FD)
-      ..style = PaintingStyle.fill;
-
-    final outerPath = Path()
-      ..moveTo(0, 0)
-      ..lineTo(w, 0)
-      ..quadraticBezierTo(w * 0.65, h * 0.55, 0, h)
-      ..close();
-    canvas.drawPath(outerPath, outerPaint);
-
-    final innerPaint = Paint()
-      ..color = const Color(0xFFDDEAF8)
-      ..style = PaintingStyle.fill;
-
-    final innerPath = Path()
-      ..moveTo(0, 0)
-      ..lineTo(w * 0.62, 0)
-      ..quadraticBezierTo(w * 0.42, h * 0.42, 0, h * 0.68)
-      ..close();
-    canvas.drawPath(innerPath, innerPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Soft sage green corner curve on bottom-left (matching 3.webp)
-class _BottomLeftGreenWavePainter extends CustomPainter {
-  const _BottomLeftGreenWavePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final rimPaint = Paint()
-      ..color = const Color(0xFFE1EEE0)
-      ..style = PaintingStyle.fill;
-
-    final rimPath = Path()
-      ..moveTo(0, h)
-      ..lineTo(0, h * 0.12)
-      ..quadraticBezierTo(w * 0.55, h * 0.45, w, h)
-      ..close();
-    canvas.drawPath(rimPath, rimPaint);
-
-    final fillPaint = Paint()
-      ..color = const Color(0xFFAED5AB)
-      ..style = PaintingStyle.fill;
-
-    final fillPath = Path()
-      ..moveTo(0, h)
-      ..lineTo(0, h * 0.18)
-      ..quadraticBezierTo(w * 0.50, h * 0.48, w * 0.94, h)
-      ..close();
-    canvas.drawPath(fillPath, fillPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

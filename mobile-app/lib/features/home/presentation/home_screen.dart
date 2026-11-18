@@ -48,7 +48,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _checkAdminNotice() {
     if (!mounted || _dialogShown) return;
     final auth = ref.read(authStateProvider);
-    if (auth.user != null && !auth.hasEmployeeProfile && !auth.canApproveRequests) {
+    if (auth.user != null &&
+        !auth.hasEmployeeProfile &&
+        !auth.canApproveRequests &&
+        !auth.isAdministrator) {
       _dialogShown = true;
       showDialog(
         context: context,

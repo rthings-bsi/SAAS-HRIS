@@ -6,11 +6,21 @@ import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/widgets/ios_glass_menu_icon.dart';
 import 'package:mobile_app/features/attendance/data/attendance_models.dart';
 import 'package:mobile_app/features/attendance/provider/attendance_provider.dart';
+import 'package:mobile_app/features/auth/data/auth_repository.dart';
+import 'package:mobile_app/features/auth/provider/auth_provider.dart';
+import 'package:mobile_app/features/home/presentation/admin_dashboard_view.dart';
 import 'package:mobile_app/features/home/presentation/home_dashboard_view.dart';
 import 'package:mobile_app/features/home/presentation/home_screen.dart';
 import 'package:mobile_app/features/notification/provider/notification_provider.dart';
+import 'package:mobile_app/core/network/api_client.dart';
 import 'package:mobile_app/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeTestApiClient extends Fake implements ApiClient {}
+
+class _FakeAdminAuthRepo extends AuthRepository {
+  _FakeAdminAuthRepo() : super(_FakeTestApiClient());
+}
 
 void main() {
   setUp(() {
@@ -376,6 +386,119 @@ void main() {
     expect(find.byType(FadeTransition), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text('Detail Menu Tujuan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('HomeDashboardView renders AdminDashboardView for Super Admin user',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final adminNotifier = AuthNotifier(_FakeAdminAuthRepo())
+      ..state = const AuthState(
+        status: AuthStatus.authenticated,
+        user: {
+          'id_users': 1,
+          'name': 'Admin SPINDO',
+          'email': 'admin@spindo.com',
+          'role': 'superadmin',
+          'company': {
+            'id_companies': 1,
+            'name': 'PT Steel Pipe Industry of Indonesia Tbk',
+          },
+          'employee': null,
+        },
+      );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => adminNotifier),
+          unreadNotificationCountProvider.overrideWith((ref) async => 3),
+          adminDashboardSummaryProvider.overrideWith(
+            (ref) async => const AdminDashboardSummary(
+              employees: [
+                AdminEmployeeSummary(
+                  id: 1,
+                  name: 'Ricky Satria',
+                  nik: 'EMP-001',
+                  department: 'IT & Digital',
+                  position: 'Software Engineer',
+                  isActive: true,
+                  basicSalary: 8500000,
+                  allowanceFixed: 1500000,
+                ),
+                AdminEmployeeSummary(
+                  id: 2,
+                  name: 'Budi Pratama',
+                  nik: 'EMP-002',
+                  department: 'Produksi',
+                  position: 'Supervisor',
+                  isActive: true,
+                  basicSalary: 9000000,
+                  allowanceFixed: 2000000,
+                ),
+              ],
+              totalPresent: 2,
+              totalLate: 1,
+              pendingLeavesCount: 3,
+              pendingOvertimeCount: 2,
+              todayAttendances: [
+                AdminAttendanceEntry(
+                  employeeName: 'Ricky Satria',
+                  department: 'IT & Digital',
+                  clockIn: '07:55',
+                  clockOut: '17:02',
+                  isLate: false,
+                  lateMinutes: 0,
+                ),
+                AdminAttendanceEntry(
+                  employeeName: 'Budi Pratama',
+                  department: 'Produksi',
+                  clockIn: '08:20',
+                  clockOut: '--:--',
+                  isLate: true,
+                  lateMinutes: 5,
+                ),
+              ],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: HomeDashboardView(
+              onNavigateToTab: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AdminDashboardView), findsOneWidget);
+    expect(find.text('Super Admin'), findsOneWidget);
+    expect(find.text('Total Karyawan'), findsOneWidget);
+    expect(find.text('Hadir Hari Ini'), findsOneWidget);
+    expect(find.text('Persetujuan Cuti'), findsOneWidget);
+    expect(find.text('Persetujuan Lembur'), findsOneWidget);
+    expect(find.text('Estimasi Beban Payroll Bulanan'), findsOneWidget);
+    expect(find.text('Pantauan Presensi Hari Ini'), findsOneWidget);
+    expect(find.text('Ricky Satria'), findsOneWidget);
+    expect(find.text('Budi Pratama'), findsOneWidget);
+
+    // Test interactive payroll breakdown mode toggle
+    await tester.tap(find.byKey(const Key('admin_payroll_mode_toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('Per Departemen'), findsOneWidget);
+
+    await tester.tap(find.text('Total Karyawan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Direktori Karyawan (2)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -44,13 +44,18 @@ class AuthState {
   String? get role => user?['role'] as String?;
   bool get hasEmployeeProfile => user?['employee'] != null;
   bool get isAdministrator =>
-      role == 'owner' || role == 'hr' || role == 'superadmin';
+      role == 'owner' ||
+      role == 'hr' ||
+      role == 'superadmin' ||
+      role == 'super_admin' ||
+      role == 'admin';
   bool get canApproveRequests =>
       role == 'owner' ||
       role == 'hr' ||
       role == 'manager' ||
       role == 'superadmin' ||
-      role == 'super_admin';
+      role == 'super_admin' ||
+      role == 'admin';
   bool get isEmployee => role == 'employee' && hasEmployeeProfile;
 
   String get roleLabel {
@@ -62,7 +67,9 @@ class AuthState {
       case 'manager':
         return 'Manager';
       case 'superadmin':
-        return 'Platform Superadmin';
+      case 'super_admin':
+      case 'admin':
+        return 'Super Admin';
       case 'employee':
         return 'Karyawan';
       default:

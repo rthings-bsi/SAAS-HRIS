@@ -6,17 +6,18 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_phosphor_icons.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/widgets/hr_hub_logo.dart';
 import '../../../core/widgets/ios_glass_menu_icon.dart';
 import '../../attendance/data/attendance_models.dart';
 import '../../attendance/presentation/attendance_screen.dart';
+import '../../attendance/presentation/camera_screen.dart';
 import '../../attendance/presentation/history_screen.dart';
 import '../../attendance/provider/attendance_provider.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../../notification/presentation/notification_sheet.dart';
 import '../../notification/provider/notification_provider.dart';
+import 'admin_dashboard_view.dart';
 
 class FavoriteMenuDefinition {
   final String id;
@@ -44,8 +45,8 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Pengajuan\nLembur',
     title: 'Pengajuan Lembur',
     subtitle: 'Ajukan dan pantau jam lembur kerja',
-    icon: PhosphorIconsFill.clockClockwise,
-    bgColor: Color(0xFFDBEAFE),
+    icon: LucideIcons.clockArrowUp,
+    bgColor: Color(0xFFEFF6FF),
     iconColor: Color(0xFF1D4ED8),
   ),
   FavoriteMenuDefinition(
@@ -53,8 +54,8 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Pengajuan\nCuti',
     title: 'Pengajuan Cuti & Izin',
     subtitle: 'Kelola cuti tahunan dan izin karyawan',
-    icon: PhosphorIconsFill.calendarCheck,
-    bgColor: Color(0xFFD1FAE5),
+    icon: LucideIcons.calendarCheck2,
+    bgColor: Color(0xFFECFDF5),
     iconColor: Color(0xFF059669),
   ),
   FavoriteMenuDefinition(
@@ -62,8 +63,8 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Slip Gaji\nKaryawan',
     title: 'Slip Gaji Karyawan',
     subtitle: 'Rincian gaji dan potongan bulanan',
-    icon: PhosphorIconsFill.receipt,
-    bgColor: Color(0xFFCCFBF1),
+    icon: LucideIcons.receiptText,
+    bgColor: Color(0xFFF0FDFA),
     iconColor: Color(0xFF0D9488),
   ),
   FavoriteMenuDefinition(
@@ -71,8 +72,8 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Presensi\nKamera GPS',
     title: 'Presensi Kamera GPS',
     subtitle: 'Rekam kehadiran swafoto & lokasi',
-    icon: PhosphorIconsFill.camera,
-    bgColor: Color(0xFFE0F2FE),
+    icon: LucideIcons.camera,
+    bgColor: Color(0xFFF0F9FF),
     iconColor: Color(0xFF0284C7),
   ),
   FavoriteMenuDefinition(
@@ -80,8 +81,8 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Tugas Luar\n(On Duty)',
     title: 'Tugas Luar (On Duty)',
     subtitle: 'Surat tugas dinas di luar area kantor',
-    icon: PhosphorIconsFill.briefcase,
-    bgColor: Color(0xFFFFEDD5),
+    icon: LucideIcons.briefcaseBusiness,
+    bgColor: Color(0xFFFFF7ED),
     iconColor: Color(0xFFEA580C),
   ),
   FavoriteMenuDefinition(
@@ -89,26 +90,26 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Profil &\nData Diri',
     title: 'Profil & Data Diri',
     subtitle: 'Informasi kepegawaian dan akun',
-    icon: PhosphorIconsFill.identificationCard,
-    bgColor: Color(0xFFE2E8F0),
-    iconColor: Color(0xFF1E293B),
+    icon: LucideIcons.idCard,
+    bgColor: Color(0xFFEEF2FF),
+    iconColor: Color(0xFF4338CA),
   ),
   FavoriteMenuDefinition(
     id: 'attendance_history',
     gridLabel: 'Riwayat\nPresensi',
     title: 'Riwayat Presensi',
     subtitle: 'Daftar jam masuk dan pulang harian',
-    icon: PhosphorIconsFill.clockCounterClockwise,
-    bgColor: Color(0xFFE0E7FF),
-    iconColor: Color(0xFF4338CA),
+    icon: LucideIcons.history,
+    bgColor: Color(0xFFF5F3FF),
+    iconColor: Color(0xFF6D28D9),
   ),
   FavoriteMenuDefinition(
     id: 'shift_schedule',
     gridLabel: 'Jadwal\nShift Kerja',
     title: 'Jadwal Shift Kerja',
     subtitle: 'Jam operasional dan toleransi shift',
-    icon: PhosphorIconsFill.calendarDots,
-    bgColor: Color(0xFFCFFAFE),
+    icon: LucideIcons.calendarClock,
+    bgColor: Color(0xFFECFEFF),
     iconColor: Color(0xFF0891B2),
   ),
   FavoriteMenuDefinition(
@@ -116,9 +117,9 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Pedoman &\nRegulasi',
     title: 'Pedoman & Regulasi',
     subtitle: 'Tata tertib kerja dan prosedur K3',
-    icon: PhosphorIconsFill.bookOpenText,
-    bgColor: Color(0xFFDBEAFE),
-    iconColor: Color(0xFF1E3A8A),
+    icon: LucideIcons.bookOpenText,
+    bgColor: Color(0xFFF1F5F9),
+    iconColor: Color(0xFF1E293B),
   ),
 ];
 
@@ -194,6 +195,12 @@ class HomeDashboardView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authStateProvider);
+    final isAdminView = auth.isAdministrator ||
+        (auth.user != null && !auth.hasEmployeeProfile);
+    if (isAdminView) {
+      return AdminDashboardView(onNavigateToTab: onNavigateToTab);
+    }
+
     final userName = auth.userName.trim().isNotEmpty
         ? auth.userName.trim()
         : 'Karyawan';
@@ -323,77 +330,18 @@ class HomeDashboardView extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      // Squircle Brand Mark
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: const Color(0xFFE2E8F0),
-                            width: 1,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: const HrHubLogo(size: 24),
-                      ),
+                      const HrHubLogo(size: 36, isSquircleCard: true),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 6,
-                              runSpacing: 2,
-                              children: [
-                                const Text(
-                                  'HR Hub',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0B2545),
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 1.5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFDCFCE7),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: const Color(0xFFBBF7D0),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'SPINDO',
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                      color: Color(0xFF15803D),
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              companyName,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF64748B),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                        child: Text(
+                          companyName,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       IconButton(
@@ -1001,17 +949,20 @@ class HomeDashboardView extends ConsumerWidget {
                                       ),
                                       child: ElevatedButton.icon(
                                         onPressed: () async {
-                                          await ref
-                                              .read(
-                                                attendanceActionProvider
-                                                    .notifier,
-                                              )
-                                              .recordAttendance(
+                                          final result = await Navigator.of(
+                                            context,
+                                          ).push<bool>(
+                                            MaterialPageRoute(
+                                              builder: (_) => CameraScreen(
                                                 isClockIn: isClockInAction,
-                                              );
-                                          ref.invalidate(
-                                            todayAttendanceProvider,
+                                              ),
+                                            ),
                                           );
+                                          if (result == true) {
+                                            ref.invalidate(
+                                              todayAttendanceProvider,
+                                            );
+                                          }
                                         },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor:
@@ -1192,23 +1143,43 @@ class HomeDashboardView extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Flexible(
-                            child: Text(
-                              'Favorite Menu',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.inkPrimary,
-                              ),
+                          Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 3.5,
+                                  height: 15,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF1D4ED8),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                const Flexible(
+                                  child: Text(
+                                    'Favorite Menu',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.inkPrimary,
+                                      letterSpacing: -0.2,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 8),
                           InkWell(
                             key: const Key('favorite_menu_edit_btn'),
                             onTap: () => _showEditFavoriteDialog(context, ref),
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(10),
+                            hoverColor: Colors.transparent,
+                            splashColor: Colors.transparent,
+                            highlightColor: Colors.transparent,
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(
                                 minWidth: AppDimensions.minTouchTarget,
@@ -1220,26 +1191,26 @@ class HomeDashboardView extends ConsumerWidget {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
-                                    vertical: 6,
+                                    vertical: 6.5,
                                   ),
                                   decoration: BoxDecoration(
                                     gradient: const LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
                                       colors: [
                                         Color(0xFFFFFFFF),
-                                        Color(0xFFEFF6FF),
+                                        Color(0xFFF8FAFC),
                                       ],
                                     ),
-                                    borderRadius: BorderRadius.circular(999),
+                                    borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: const Color(0xFFBFDBFE),
+                                      color: const Color(0xFFCBD5E1),
                                       width: 1.0,
                                     ),
                                     boxShadow: const [
                                       BoxShadow(
-                                        color: Color(0x121D4ED8),
-                                        blurRadius: 8,
+                                        color: Color(0x0D0F172A),
+                                        blurRadius: 6,
                                         offset: Offset(0, 2),
                                       ),
                                     ],
@@ -1249,16 +1220,16 @@ class HomeDashboardView extends ConsumerWidget {
                                     children: [
                                       Icon(
                                         LucideIcons.slidersHorizontal,
-                                        size: 13,
+                                        size: 13.5,
                                         color: Color(0xFF1D4ED8),
                                       ),
-                                      SizedBox(width: 5),
+                                      SizedBox(width: 6),
                                       Text(
                                         'Edit',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFF1D4ED8),
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF0F172A),
                                         ),
                                       ),
                                     ],
@@ -2031,11 +2002,19 @@ class _IosFavoriteMenuTile extends StatefulWidget {
 
 class _IosFavoriteMenuTileState extends State<_IosFavoriteMenuTile> {
   bool _isPressed = false;
+  bool _isHovered = false;
 
   void _setPressed(bool value) {
     if (_isPressed == value) return;
     setState(() {
       _isPressed = value;
+    });
+  }
+
+  void _setHovered(bool value) {
+    if (_isHovered == value) return;
+    setState(() {
+      _isHovered = value;
     });
   }
 
@@ -2045,21 +2024,24 @@ class _IosFavoriteMenuTileState extends State<_IosFavoriteMenuTile> {
     final duration = reduceMotion
         ? Duration.zero
         : const Duration(milliseconds: 140);
+    final isActive = _isPressed || _isHovered;
 
     return Semantics(
       button: true,
       label: widget.label.replaceAll('\n', ' '),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: widget.onTap,
+          onHover: _setHovered,
           onTapDown: (_) => _setPressed(true),
           onTapUp: (_) => _setPressed(false),
           onTapCancel: () => _setPressed(false),
-          borderRadius: BorderRadius.circular(18),
-          hoverColor: widget.accentColor.withValues(alpha: 0.05),
-          splashColor: widget.accentColor.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+          hoverColor: Colors.transparent,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minWidth: AppDimensions.minTouchTarget,
@@ -2071,27 +2053,42 @@ class _IosFavoriteMenuTileState extends State<_IosFavoriteMenuTile> {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
-                  AnimatedScale(
-                    scale: _isPressed ? 0.93 : 1.0,
+                  AnimatedSlide(
+                    offset: _isHovered && !_isPressed && !reduceMotion
+                        ? const Offset(0, -0.04)
+                        : Offset.zero,
                     duration: duration,
                     curve: Curves.easeOutCubic,
-                    child: IosGlassMenuIcon(
-                      menuId: widget.menuId,
-                      size: 52,
+                    child: AnimatedScale(
+                      scale: _isPressed
+                          ? 0.94
+                          : (_isHovered && !reduceMotion ? 1.03 : 1.0),
+                      duration: duration,
+                      curve: Curves.easeOutCubic,
+                      child: IosGlassMenuIcon(
+                        menuId: widget.menuId,
+                        size: 52,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    widget.label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  AnimatedDefaultTextStyle(
+                    duration: duration,
+                    curve: Curves.easeOutCubic,
                     style: TextStyle(
                       fontSize: widget.labelFontSize,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF0F172A),
+                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                      color: isActive
+                          ? widget.accentColor
+                          : const Color(0xFF1E293B),
                       height: 1.24,
                       letterSpacing: -0.15,
+                    ),
+                    child: Text(
+                      widget.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],

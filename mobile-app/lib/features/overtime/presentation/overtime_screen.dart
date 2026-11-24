@@ -184,7 +184,7 @@ class OvertimeScreen extends ConsumerWidget {
 
       return Scaffold(
         backgroundColor: AppColors.surfaceCanvas,
-        appBar: _buildAppBar(auth: auth),
+        appBar: _buildAppBar(),
         body: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -382,7 +382,7 @@ class OvertimeScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
-      appBar: _buildAppBar(auth: auth),
+      appBar: _buildAppBar(),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -606,7 +606,7 @@ class OvertimeScreen extends ConsumerWidget {
     );
   }
 
-  PreferredSizeWidget _buildAppBar({required AuthState auth}) {
+  PreferredSizeWidget _buildAppBar() {
     return AppBar(
       backgroundColor: AppColors.surfaceCard,
       elevation: 0,
@@ -637,35 +637,6 @@ class OvertimeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      actions: [
-        Container(
-          margin: const EdgeInsets.only(right: AppDimensions.space16),
-          width: 34,
-          height: 34,
-          decoration: const BoxDecoration(
-            color: AppColors.primaryContainer,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            auth.user?['name'] != null &&
-                    (auth.user!['name'] as String).isNotEmpty
-                ? (auth.user!['name'] as String)
-                    .trim()
-                    .split(' ')
-                    .map((e) => e.isNotEmpty ? e[0] : '')
-                    .take(2)
-                    .join()
-                    .toUpperCase()
-                : 'HR',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
     );
   }
 

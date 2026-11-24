@@ -5,6 +5,7 @@ import 'package:mobile_app/core/constants/app_dimensions.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/widgets/ios_glass_menu_icon.dart';
 import 'package:mobile_app/features/attendance/data/attendance_models.dart';
+import 'package:mobile_app/features/attendance/presentation/admin_attendance_recap_view.dart';
 import 'package:mobile_app/features/attendance/provider/attendance_provider.dart';
 import 'package:mobile_app/features/auth/data/auth_repository.dart';
 import 'package:mobile_app/features/auth/provider/auth_provider.dart';
@@ -48,10 +49,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Absensi'), findsOneWidget);
     expect(find.text('Lembur'), findsOneWidget);
     expect(find.text('Cuti'), findsOneWidget);
-    expect(find.text('Gaji'), findsOneWidget);
     expect(find.text('Profil'), findsOneWidget);
+    expect(find.text('Gaji'), findsNothing);
+
+    final berandaX = tester.getCenter(find.text('Beranda')).dx;
+    final absensiX = tester.getCenter(find.text('Absensi')).dx;
+    final lemburX = tester.getCenter(find.text('Lembur')).dx;
+    expect(absensiX, greaterThan(berandaX));
+    expect(absensiX, lessThan(lemburX));
   });
 
   Widget buildDashboardHarness({double textScale = 1.0}) {
@@ -499,6 +507,211 @@ void main() {
     await tester.tap(find.text('Total Karyawan'));
     await tester.pumpAndSettle();
     expect(find.text('Direktori Karyawan (2)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Absensi tab shows AdminAttendanceRecapView for Super Admin',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) {
+            final notifier = AuthNotifier(_FakeAdminAuthRepo(), ref);
+            notifier.state = const AuthState(
+              status: AuthStatus.authenticated,
+              user: {
+                'id_users': 1,
+                'name': 'Ricky Satria',
+                'email': 'rickysatria@hris.com',
+                'role': 'superadmin',
+                'company': {
+                  'id_companies': 1,
+                  'name': 'PT Steel Pipe Industry of Indonesia Tbk',
+                },
+              },
+            );
+            return notifier;
+          }),
+          unreadNotificationCountProvider.overrideWith((ref) async => 0),
+          adminDashboardSummaryProvider.overrideWith(
+            (ref) async => const AdminDashboardSummary(
+              employees: [],
+              totalPresent: 0,
+              totalLate: 0,
+              pendingLeavesCount: 0,
+              pendingOvertimeCount: 0,
+              todayAttendances: [],
+            ),
+          ),
+          adminAttendanceRecapProvider.overrideWith(
+            (ref, dateIso) async => AdminAttendanceRecapData(
+              period: dateIso,
+              totalEmployees: 6,
+              totalPresent: 2,
+              onTimeCount: 1,
+              lateCount: 1,
+              earlyLeaveCount: 0,
+              attendances: const [
+                AdminAttendanceRecapItem(
+                  id: 1,
+                  employeeName: 'Budi Pratama',
+                  nik: 'EMP-001',
+                  clockIn: '07:55',
+                  clockOut: '17:00',
+                  status: 'on_time',
+                  lateMinutes: 0,
+                  earlyLeaveMinutes: 0,
+                ),
+                AdminAttendanceRecapItem(
+                  id: 2,
+                  employeeName: 'Siti Rahma',
+                  nik: 'EMP-002',
+                  clockIn: '08:20',
+                  clockOut: '--:--',
+                  status: 'late',
+                  lateMinutes: 5,
+                  earlyLeaveMinutes: 0,
+                ),
+              ],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Absensi'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AdminAttendanceRecapView), findsOneWidget);
+    expect(find.text('Absensi Karyawan'), findsOneWidget);
+    expect(find.text('2/6'), findsOneWidget);
+    expect(find.text('Budi Pratama'), findsOneWidget);
+    expect(find.text('Siti Rahma'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Absensi tab shows Absensi Saya (Clock In/Out) and Rekap Staf tabs for Super Admin with employee profile',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) {
+            final notifier = AuthNotifier(_FakeAdminAuthRepo(), ref);
+            notifier.state = const AuthState(
+              status: AuthStatus.authenticated,
+              user: {
+                'id_users': 1,
+                'name': 'Ricky Satria',
+                'email': 'rickysatria@hris.com',
+                'role': 'superadmin',
+                'company': {
+                  'id_companies': 1,
+                  'name': 'PT Steel Pipe Industry of Indonesia Tbk',
+                },
+                'employee': {
+                  'id_employees': 1,
+                  'nik': 'EMP-001',
+                },
+              },
+            );
+            return notifier;
+          }),
+          unreadNotificationCountProvider.overrideWith((ref) async => 0),
+          todayAttendanceProvider.overrideWith(
+            (ref) async => const TodayAttendanceData(
+              date: '2026-11-25',
+              shiftName: 'Shift Reguler Operasional',
+              startTime: '08:00',
+              endTime: '17:00',
+              lateToleranceMinutes: 15,
+              status: 'Belum Hadir',
+            ),
+          ),
+          attendanceHistoryProvider.overrideWith(
+            (ref) async => const <AttendanceRecord>[],
+          ),
+          adminDashboardSummaryProvider.overrideWith(
+            (ref) async => const AdminDashboardSummary(
+              employees: [],
+              totalPresent: 0,
+              totalLate: 0,
+              pendingLeavesCount: 0,
+              pendingOvertimeCount: 0,
+              todayAttendances: [],
+            ),
+          ),
+          adminAttendanceRecapProvider.overrideWith(
+            (ref, dateIso) async => AdminAttendanceRecapData(
+              period: dateIso,
+              totalEmployees: 6,
+              totalPresent: 1,
+              onTimeCount: 1,
+              lateCount: 0,
+              earlyLeaveCount: 0,
+              attendances: const [
+                AdminAttendanceRecapItem(
+                  id: 1,
+                  employeeName: 'Budi Pratama',
+                  nik: 'EMP-002',
+                  clockIn: '07:55',
+                  clockOut: '--:--',
+                  status: 'on_time',
+                  lateMinutes: 0,
+                  earlyLeaveMinutes: 0,
+                ),
+              ],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Absensi'));
+    await tester.pumpAndSettle();
+
+    // Default sub-tab: Absensi Saya with Clock In / Clock Out UI
+    expect(find.byKey(const Key('attendance_tab_personal')), findsOneWidget);
+    expect(find.byKey(const Key('attendance_tab_recap')), findsOneWidget);
+    expect(find.text('Absensi Saya'), findsOneWidget);
+    expect(find.text('Rekap Staf'), findsOneWidget);
+    expect(find.text('Clock In Sekarang'), findsOneWidget);
+
+    // Switch to Rekap Staf sub-tab
+    await tester.tap(find.byKey(const Key('attendance_tab_recap')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdminAttendanceRecapBody), findsOneWidget);
+    expect(find.text('1/6'), findsOneWidget);
+    expect(find.text('Budi Pratama'), findsOneWidget);
+
+    // Switch back to Absensi Saya
+    await tester.tap(find.byKey(const Key('attendance_tab_personal')));
+    await tester.pumpAndSettle();
+    expect(find.text('Clock In Sekarang'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

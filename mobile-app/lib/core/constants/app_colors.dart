@@ -60,13 +60,12 @@ class AppColors {
   static const Color actionAccent = Color(0xFF1E40AF);
   static const Color actionHover = Color(0xFF1D4ED8);
 
-  // Corporate Brand Colors (PT SPINDO / HR Hub palette)
+  // Corporate Brand Colors (HR Hub palette)
   static const Color corporateNavy = Color(0xFF00288E);
   static const Color corporateNavyDark = Color(0xFF001453);
   static const Color corporateBlueMuted = Color(0xFF1E40AF);
   static const Color corporateChipBg = Color(0xFFF0F9FF);
   static const Color corporateChipBorder = Color(0xFFBAE6FD);
-  static const Color spindoOrange = Color(0xFFF97316);
 
   // iOS HIG Hairline & Separator
   static const Color hairline = Color(0xFFE2E8F0);

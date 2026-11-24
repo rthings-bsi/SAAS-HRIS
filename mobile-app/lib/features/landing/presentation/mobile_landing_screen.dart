@@ -110,7 +110,7 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Akun HRIS SPINDO diterbitkan oleh administrator HR PT Steel Pipe Industry of Indonesia sesuai nomor induk karyawan aktif.',
+                'Akun HR Hub diterbitkan oleh administrator HR perusahaan Anda sesuai data karyawan aktif.',
                 style: TextStyle(
                   fontSize: 13.5,
                   color: Color(0xFF475569),
@@ -123,13 +123,13 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
               _buildHelpContactRow(
                 icon: Icons.mail_outline_rounded,
                 title: 'Email Helpdesk HR',
-                value: 'admin.hr@spindo.com',
+                value: 'support@hrhub.id',
               ),
               const SizedBox(height: 10),
               _buildHelpContactRow(
-                icon: Icons.phone_outlined,
-                title: 'Ext. IT & HR Operations',
-                value: '+62 31 740-2345 (Ext. 104)',
+                icon: Icons.support_agent_outlined,
+                title: 'Layanan IT & HR',
+                value: 'Hubungi tim HR internal perusahaan Anda',
               ),
               const SizedBox(height: 12),
               const Divider(height: 1, color: Color(0xFFE2E8F0)),
@@ -350,7 +350,7 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
             children: [
               TextSpan(text: 'Selamat Datang\ndi '),
               TextSpan(
-                text: 'HRIS SPINDO',
+                text: 'HR Hub',
                 style: TextStyle(color: Color(0xFF0044CC)),
               ),
             ],
@@ -712,7 +712,7 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
         ),
         const SizedBox(height: 4),
         const Text(
-          '© 2025 PT Steel Pipe Industry of Indonesia. All rights reserved.',
+          '© 2026 HR Hub. All rights reserved.',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 10.5,

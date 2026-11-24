@@ -4,12 +4,22 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_phosphor_icons.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../attendance/presentation/attendance_screen.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../../leave/presentation/leave_screen.dart';
 import '../../overtime/presentation/overtime_screen.dart';
-import '../../payroll/presentation/payroll_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import 'home_dashboard_view.dart';
+
+class HomeTabIndex {
+  const HomeTabIndex._();
+
+  static const int home = 0;
+  static const int attendance = 1;
+  static const int overtime = 2;
+  static const int leave = 3;
+  static const int profile = 4;
+}
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -19,7 +29,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _currentIndex = 0;
+  int _currentIndex = HomeTabIndex.home;
   bool _dialogShown = false;
 
   late final List<Widget> _pages;
@@ -30,14 +40,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _pages = [
       HomeDashboardView(
         onNavigateToTab: (index) {
+          if (index < 0 || index >= _pages.length) return;
           setState(() {
             _currentIndex = index;
           });
         },
       ),
+      const AttendanceScreen(),
       const OvertimeScreen(),
       const LeaveScreen(),
-      const PayrollScreen(),
       const ProfileScreen(),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -154,6 +165,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         label: 'Beranda',
       ),
       _BottomNavItem(
+        icon: PhosphorIconsRegular.fingerprint,
+        activeIcon: PhosphorIconsFill.fingerprint,
+        label: 'Absensi',
+      ),
+      _BottomNavItem(
         icon: PhosphorIconsRegular.clockClockwise,
         activeIcon: PhosphorIconsFill.clockClockwise,
         label: 'Lembur',
@@ -162,11 +178,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         icon: PhosphorIconsRegular.calendarCheck,
         activeIcon: PhosphorIconsFill.calendarCheck,
         label: 'Cuti',
-      ),
-      _BottomNavItem(
-        icon: PhosphorIconsRegular.receipt,
-        activeIcon: PhosphorIconsFill.receipt,
-        label: 'Gaji',
       ),
       _BottomNavItem(
         icon: PhosphorIconsRegular.userCircle,

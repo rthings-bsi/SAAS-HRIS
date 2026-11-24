@@ -15,10 +15,14 @@ import 'package:mobile_app/features/attendance/provider/attendance_provider.dart
 import 'package:mobile_app/features/auth/data/auth_repository.dart';
 import 'package:mobile_app/features/auth/provider/auth_provider.dart';
 import 'package:mobile_app/features/home/presentation/home_dashboard_view.dart';
+import 'package:mobile_app/features/home/presentation/home_screen.dart';
 import 'package:mobile_app/features/notification/data/notification_model.dart';
 import 'package:mobile_app/features/notification/data/notification_repository.dart';
 import 'package:mobile_app/features/notification/presentation/notification_sheet.dart';
 import 'package:mobile_app/features/notification/provider/notification_provider.dart';
+import 'package:mobile_app/features/payroll/data/payroll_models.dart';
+import 'package:mobile_app/features/payroll/presentation/payroll_screen.dart';
+import 'package:mobile_app/features/payroll/provider/payroll_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _StubHttpAdapter implements HttpClientAdapter {
@@ -382,12 +386,16 @@ void main() {
                     'id_users': 4,
                     'name': 'Budi',
                     'role': 'employee',
+                    'employee': {'id_employees': 4},
                     'company': {'id_companies': 1, 'name': 'PT SPINDO'},
                   },
                 );
                 return n;
               }),
               notificationRepositoryProvider.overrideWithValue(repo),
+              myPayrollSlipsProvider.overrideWith(
+                (ref) async => const <PayrollSlipModel>[],
+              ),
               todayAttendanceProvider.overrideWith(
                 (ref) async => const TodayAttendanceData(
                   date: '2026-11-11',
@@ -465,11 +473,11 @@ void main() {
       expect(find.text('Pengajuan Cuti Disetujui'), findsNothing);
       expect(find.text('1 Baru'), findsOneWidget);
 
-      // 7. Tap overtime item -> marks read, closes sheet, navigates to tab 1, badge gone!
+      // 7. Tap overtime item -> marks read, closes sheet, navigates to Lembur tab (2), badge gone!
       await tester.tap(find.byKey(const Key('notif_item_101')));
       await tester.pumpAndSettle();
       expect(repo.markReadCalls, 1);
-      expect(navigatedTabs.last, 1);
+      expect(navigatedTabs.last, HomeTabIndex.overtime);
       expect(find.text('2 Baru'), findsNothing);
       expect(find.byType(NotificationSheet), findsNothing);
       // Unread count is now 0 -> no '1' or '2' badge pill on bell
@@ -495,7 +503,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('notif_item_102')));
       await tester.pumpAndSettle();
-      expect(navigatedTabs.last, 2); // Cuti tab = 2
+      expect(navigatedTabs.last, HomeTabIndex.leave); // Cuti tab = 3
 
       await tester.tap(find.byKey(const Key('home_notification_bell_btn')));
       await tester.pumpAndSettle();
@@ -503,7 +511,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('notif_item_103')));
       await tester.pumpAndSettle();
-      expect(navigatedTabs.last, 3); // Gaji tab = 3
+      expect(find.byType(PayrollScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       // 9. Mark all as read while on Unread filter -> clears badge & shows empty state
       await tester.tap(find.byKey(const Key('home_notification_bell_btn')));

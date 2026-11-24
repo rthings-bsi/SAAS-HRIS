@@ -17,6 +17,7 @@ import '../../../core/widgets/hr_hub_logo.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../data/attendance_models.dart';
 import '../provider/attendance_provider.dart';
+import 'admin_attendance_recap_view.dart';
 import 'camera_screen.dart';
 import 'history_screen.dart';
 
@@ -30,6 +31,7 @@ class AttendanceScreen extends ConsumerStatefulWidget {
 class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   Timer? _timer;
   late DateTime _currentTime;
+  int _activeSubTab = 0; // 0: Absensi Saya, 1: Rekap Staf
 
   bool get _isTestEnvironment {
     try {
@@ -68,10 +70,13 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authStateProvider);
-    final isNonEmployee =
-        auth.user != null && (auth.isAdministrator || !auth.hasEmployeeProfile);
+    final canViewRecap = auth.canApproveRequests;
+    final hasEmployeeProfile = auth.user == null || auth.hasEmployeeProfile;
 
-    if (isNonEmployee) {
+    if (auth.user != null && !hasEmployeeProfile) {
+      if (canViewRecap) {
+        return const AdminAttendanceRecapView();
+      }
       return Scaffold(
         backgroundColor: AppColors.surfaceCanvas,
         appBar: AppBar(
@@ -113,16 +118,22 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
       );
     }
 
+    final showModeSwitcher = canViewRecap && hasEmployeeProfile;
+    final isStaffRecap = showModeSwitcher && _activeSubTab == 1;
+
     final todayAsync = ref.watch(todayAttendanceProvider);
     final historyAsync = ref.watch(attendanceHistoryProvider);
     final actionState = ref.watch(attendanceActionProvider);
 
     String todayFormatted;
+    String monthYearLabel;
     try {
       todayFormatted =
           DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(_currentTime);
+      monthYearLabel = DateFormat('MMMM yyyy', 'id_ID').format(_currentTime);
     } catch (_) {
       todayFormatted = DateFormat('yyyy-MM-dd').format(_currentTime);
+      monthYearLabel = DateFormat('yyyy-MM').format(_currentTime);
     }
 
     final clockString =
@@ -210,26 +221,33 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(
-              LucideIcons.history,
-              size: 20,
-              color: AppColors.textBody,
+          if (!isStaffRecap)
+            IconButton(
+              icon: const Icon(
+                LucideIcons.history,
+                size: 20,
+                color: AppColors.textBody,
+              ),
+              tooltip: 'Riwayat Kehadiran',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const HistoryScreen()),
+                );
+              },
             ),
-            tooltip: 'Riwayat Kehadiran',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const HistoryScreen()),
-              );
-            },
-          ),
         ],
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: LayoutBuilder(
+      body: Column(
+        children: [
+          if (showModeSwitcher) _buildModeSwitcher(),
+          Expanded(
+            child: isStaffRecap
+                ? const AdminAttendanceRecapBody()
+                : Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
+                      child: LayoutBuilder(
             builder: (context, viewportConstraints) {
               final double hPad;
               final double vPad;
@@ -947,8 +965,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                       ),
                                       const SizedBox(width: 8),
                                       Text(
-                                        DateFormat('MMMM yyyy', 'id_ID')
-                                            .format(_currentTime),
+                                        monthYearLabel,
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
@@ -1299,6 +1316,119 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 ),
               );
             },
+          ),
+        ),
+      ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModeSwitcher() {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceCard,
+        border: Border(
+          bottom: BorderSide(color: AppColors.borderSubtle, width: 1.0),
+        ),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _AttendanceModeTabButton(
+                    key: const Key('attendance_tab_personal'),
+                    label: 'Absensi Saya',
+                    isSelected: _activeSubTab == 0,
+                    onTap: () {
+                      if (_activeSubTab != 0) {
+                        setState(() => _activeSubTab = 0);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _AttendanceModeTabButton(
+                    key: const Key('attendance_tab_recap'),
+                    label: 'Rekap Staf',
+                    isSelected: _activeSubTab == 1,
+                    onTap: () {
+                      if (_activeSubTab != 1) {
+                        setState(() => _activeSubTab = 1);
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AttendanceModeTabButton extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _AttendanceModeTabButton({
+    super.key,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+      child: AnimatedContainer(
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        constraints: const BoxConstraints(
+          minHeight: AppDimensions.minTouchTarget,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: isSelected
+                  ? AppColors.primaryContainer
+                  : Colors.transparent,
+              width: 2.0,
+            ),
+          ),
+        ),
+        child: Center(
+          child: AnimatedDefaultTextStyle(
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected
+                  ? AppColors.primaryContainer
+                  : const Color(0xFF475569),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
       ),

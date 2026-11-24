@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_app/core/constants/api_endpoints.dart';
 import 'package:mobile_app/core/network/api_client.dart';
 import 'package:mobile_app/core/network/api_exception.dart';
 import 'package:mobile_app/core/network/auth_interceptor.dart';
@@ -61,6 +63,23 @@ class _MockErrorHandler extends Fake implements ErrorInterceptorHandler {
   void next(DioException err) {
     nextCalled = true;
   }
+}
+
+class _StubAdapter implements HttpClientAdapter {
+  final Future<ResponseBody> Function(RequestOptions options) handler;
+
+  _StubAdapter(this.handler);
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) =>
+      handler(options);
+
+  @override
+  void close({bool force = false}) {}
 }
 
 void main() {
@@ -160,6 +179,82 @@ void main() {
       expect(prefs.getString(AuthInterceptor.tokenKey), isNull);
       expect(unauthorizedTriggered, isTrue);
       expect(handler.nextCalled, isTrue);
+    });
+
+    test('AuthInterceptor does not trigger onUnauthorized on 401 from login endpoint', () async {
+      bool unauthorizedTriggered = false;
+      final interceptor = AuthInterceptor(
+        prefsProvider: () => SharedPreferences.getInstance(),
+        onUnauthorized: () {
+          unauthorizedTriggered = true;
+        },
+      );
+
+      final handler = _MockErrorHandler();
+      final exception = DioException(
+        requestOptions: RequestOptions(path: ApiEndpoints.login),
+        response: Response(
+          requestOptions: RequestOptions(path: ApiEndpoints.login),
+          statusCode: 401,
+          data: {'success': false, 'message': 'Email atau password salah.'},
+        ),
+      );
+
+      interceptor.onError(exception, handler);
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      expect(unauthorizedTriggered, isFalse);
+      expect(handler.nextCalled, isTrue);
+    });
+
+    test('ApiClient preserves server error message on 401 login and uses UnauthorizedException for other 401s',
+        () async {
+      final dio = Dio(BaseOptions(baseUrl: 'http://127.0.0.1:8000/api/v1'));
+      dio.httpClientAdapter = _StubAdapter((options) async {
+        if (options.path.endsWith(ApiEndpoints.login)) {
+          return ResponseBody.fromString(
+            jsonEncode({
+              'success': false,
+              'message': 'Email atau password salah.',
+              'data': null,
+              'errors': null,
+            }),
+            401,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        }
+        return ResponseBody.fromString(
+          jsonEncode({'success': false, 'message': 'Unauthenticated.'}),
+          401,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+
+      final client = ApiClient(dio: dio);
+
+      await expectLater(
+        () => client.post(ApiEndpoints.login, data: {'email': 'a@b.com', 'password': 'wrong'}),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.message, 'message', 'Email atau password salah.')
+              .having((e) => e.statusCode, 'statusCode', 401),
+        ),
+      );
+
+      await expectLater(
+        () => client.get(ApiEndpoints.me),
+        throwsA(
+          isA<UnauthorizedException>().having(
+            (e) => e.message,
+            'message',
+            'Sesi telah berakhir. Silakan masuk kembali.',
+          ),
+        ),
+      );
     });
   });
 

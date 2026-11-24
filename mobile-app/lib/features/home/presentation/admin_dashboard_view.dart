@@ -16,6 +16,7 @@ import '../../../core/widgets/hr_hub_logo.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../../notification/presentation/notification_sheet.dart';
 import '../../notification/provider/notification_provider.dart';
+import 'home_screen.dart';
 
 class AdminEmployeeSummary {
   final int id;
@@ -335,7 +336,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
         : 'Super Admin';
     final companyName = auth.companyName.isNotEmpty
         ? auth.companyName
-        : 'PT Steel Pipe Industry of Indonesia Tbk';
+        : 'HR Hub Workspace';
     final roleLabel = auth.roleLabel;
 
     String todayFormatted;
@@ -962,7 +963,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                           : 'Semua telah diproses',
                       isHighlighted: summary.pendingLeavesCount > 0,
                       reduceMotion: reduceMotion,
-                      onTap: () => widget.onNavigateToTab(2),
+                      onTap: () => widget.onNavigateToTab(HomeTabIndex.leave),
                     );
                     final kpi04 = _InteractiveKpiCell(
                       icon: LucideIcons.clockArrowUp,
@@ -973,7 +974,8 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                           : 'Semua telah diproses',
                       isHighlighted: summary.pendingOvertimeCount > 0,
                       reduceMotion: reduceMotion,
-                      onTap: () => widget.onNavigateToTab(1),
+                      onTap: () =>
+                          widget.onNavigateToTab(HomeTabIndex.overtime),
                     );
 
                     if (isNarrow) {
@@ -1252,7 +1254,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                   subtitle: 'Verifikasi jam dan surat tugas lembur tim',
                   pendingCount: summary.pendingOvertimeCount,
                   reduceMotion: reduceMotion,
-                  onTap: () => widget.onNavigateToTab(1),
+                  onTap: () => widget.onNavigateToTab(HomeTabIndex.overtime),
                 ),
                 const Divider(height: 1, color: Color(0xFFF1F5F9)),
                 _InteractiveLedgerRow(
@@ -1261,7 +1263,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                   subtitle: 'Kelola permohonan cuti tahunan dan izin staf',
                   pendingCount: summary.pendingLeavesCount,
                   reduceMotion: reduceMotion,
-                  onTap: () => widget.onNavigateToTab(2),
+                  onTap: () => widget.onNavigateToTab(HomeTabIndex.leave),
                 ),
                 const Divider(height: 1, color: Color(0xFFF1F5F9)),
                 _InteractiveLedgerRow(

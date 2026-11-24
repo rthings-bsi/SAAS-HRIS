@@ -112,20 +112,18 @@ void main() {
 
     expect(find.text('Profil Saya'), findsOneWidget);
     expect(find.text('Ahmad Fauzi'), findsWidgets);
-    expect(find.text('Software Engineer'), findsWidgets);
+    expect(find.text('Software Engineer'), findsOneWidget);
     expect(find.text('Karyawan Tetap'), findsOneWidget);
     expect(find.text('NIK: EMP-001'), findsOneWidget);
     expect(find.text('Tenant Organisasi'), findsNothing);
     expect(find.text('Mulai Bekerja'), findsNothing);
+    expect(find.text('Bantuan & Informasi'), findsNothing);
+    expect(find.text('Geofence Presensi'), findsNothing);
     expect(find.text('Kantor Pusat Jakarta'), findsOneWidget);
     expect(find.text('Engineering'), findsOneWidget);
     expect(find.text('ahmad.fauzi@example.com'), findsOneWidget);
     expect(find.text('08123456789'), findsOneWidget);
-    expect(find.text('Laki-laki'), findsOneWidget);
-    expect(find.text('Bank BCA'), findsOneWidget);
-    expect(find.text('1234567890'), findsOneWidget);
-
-    await tester.scrollUntilVisible(find.text('Keluar dari Akun'), 300);
+    expect(find.text('Bank BCA · 1234567890'), findsOneWidget);
     expect(find.text('Keluar dari Akun'), findsOneWidget);
   });
 
@@ -216,10 +214,11 @@ void main() {
 
     // Verify all 5 tabs exist in floating bottom nav
     expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Absensi'), findsOneWidget);
     expect(find.text('Lembur'), findsOneWidget);
     expect(find.text('Cuti'), findsOneWidget);
-    expect(find.text('Gaji'), findsOneWidget);
     expect(find.text('Profil'), findsOneWidget);
+    expect(find.text('Gaji'), findsNothing);
 
     // Tap Profil tab
     await tester.tap(find.text('Profil'));

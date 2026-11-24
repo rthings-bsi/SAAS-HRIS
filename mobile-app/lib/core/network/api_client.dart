@@ -134,9 +134,6 @@ class ApiClient {
     final response = error.response;
     if (response != null) {
       final statusCode = response.statusCode;
-      if (statusCode == 401) {
-        return const UnauthorizedException();
-      }
 
       dynamic body = response.data;
       if (body is List<int>) {
@@ -144,6 +141,22 @@ class ApiClient {
           final decoded = utf8.decode(body);
           body = jsonDecode(decoded);
         } catch (_) {}
+      }
+
+      if (statusCode == 401) {
+        final isLoginRequest =
+            error.requestOptions.path.endsWith(ApiEndpoints.login);
+        final serverMessage =
+            body is Map ? body['message']?.toString().trim() : null;
+        if (isLoginRequest &&
+            serverMessage != null &&
+            serverMessage.isNotEmpty) {
+          return ApiException(
+            message: serverMessage,
+            statusCode: 401,
+          );
+        }
+        return const UnauthorizedException();
       }
 
       if (body is Map) {

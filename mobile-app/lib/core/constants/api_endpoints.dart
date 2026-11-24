@@ -1,18 +1,44 @@
+import 'package:flutter/foundation.dart';
+
 class ApiEndpoints {
   ApiEndpoints._();
 
-  // Base URL (dapat di-override melalui --dart-define=BASE_URL=...)
-  static const String baseUrl = String.fromEnvironment(
+  static const String _definedBaseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'http://127.0.0.1:8000/api/v1',
+    defaultValue: '',
   );
 
   // Preset live domain URL
-  static const String defaultTunnelUrl = 'https://api-hris.rickysatria.web.id/api/v1';
   static const String defaultLocalhostUrl = 'http://127.0.0.1:8000/api/v1';
   static const String defaultLanUrl = 'http://192.168.5.9:8000/api/v1';
   static const String defaultUsbUrl = 'http://127.0.0.1:8000/api/v1';
   static const String defaultEmulatorUrl = 'http://10.0.2.2:8000/api/v1';
+
+  // Android emulator maps host loopback to 10.0.2.2; web, iOS simulator, and desktop use 127.0.0.1.
+  static String get baseUrl => resolveBaseUrl(
+        definedBaseUrl: _definedBaseUrl,
+        isWeb: kIsWeb,
+        platform: defaultTargetPlatform,
+      );
+
+  static String resolveBaseUrl({
+    required String definedBaseUrl,
+    required bool isWeb,
+    required TargetPlatform platform,
+  }) {
+    final override = definedBaseUrl.trim();
+    if (override.isNotEmpty) {
+      return override.endsWith('/')
+          ? override.substring(0, override.length - 1)
+          : override;
+    }
+
+    if (!isWeb && platform == TargetPlatform.android) {
+      return defaultEmulatorUrl;
+    }
+
+    return defaultLocalhostUrl;
+  }
 
   // Auth
   static const String login = '/auth/login';

@@ -138,7 +138,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                         Text(
-                          'Helpdesk Internal HRIS PT SPINDO',
+                          'Helpdesk Internal HR Hub',
                           style: TextStyle(
                             fontSize: 11.5,
                             color: Color(0xFF64748B),
@@ -187,7 +187,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'admin.hr@spindo.com',
+                            'support@hrhub.id',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
@@ -200,11 +200,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Divider(height: 18, thickness: 1, color: Color(0xFFF1F5F9)),
                     Row(
                       children: [
-                        Icon(Icons.phone_in_talk_rounded, size: 16, color: AppColors.primary),
+                        Icon(Icons.support_agent_rounded, size: 16, color: AppColors.primary),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            '+62 31 740-2345 (Ext. 104)',
+                            'Hubungi tim IT & HR perusahaan Anda',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
@@ -462,18 +462,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         children: [
           const CorporateCornerBackdrop(),
 
-          // Bottom-Right PT SPINDO Factory & Steel Pipes
+          // Bottom building backdrop matching landing page hero
           Positioned(
             bottom: 0,
+            left: 0,
             right: 0,
-            width: 248,
             child: IgnorePointer(
-              child: Image.asset(
-                'assets/images/login-bg-spindo.jpg',
-                fit: BoxFit.contain,
-                alignment: Alignment.bottomRight,
-                errorBuilder: (context, error, stackTrace) =>
-                    const SizedBox.shrink(),
+              child: SizedBox(
+                height: 190,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(
+                      'assets/images/spindo-hero-building.jpg',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.bottomCenter,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const SizedBox.shrink(),
+                    ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xFFFAFCFE),
+                            Color(0xD9FAFCFE),
+                            Color(0x00FAFCFE),
+                          ],
+                          stops: [0.0, 0.28, 0.62],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1032,42 +1054,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 28),
-
-                      // Bottom Brand Bar: "SPINDO | Building a Stronger Future"
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'S P I N D O',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 2.2,
-                              color: Color(0xFF003893),
-                            ),
-                          ),
-                          Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 10),
-                            width: 1,
-                            height: 12,
-                            color: const Color(0xFFCBD5E1),
-                          ),
-                          const Flexible(
-                            child: Text(
-                              'Building a Stronger Future',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF64748B),
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 54),
+                      const SizedBox(height: 96),
                     ],
                   ),
                 ),

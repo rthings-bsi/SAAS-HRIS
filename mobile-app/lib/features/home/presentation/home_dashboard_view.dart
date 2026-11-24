@@ -17,7 +17,9 @@ import '../../attendance/provider/attendance_provider.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../../notification/presentation/notification_sheet.dart';
 import '../../notification/provider/notification_provider.dart';
+import '../../payroll/presentation/payroll_screen.dart';
 import 'admin_dashboard_view.dart';
+import 'home_screen.dart';
 
 class FavoriteMenuDefinition {
   final String id;
@@ -196,7 +198,9 @@ class HomeDashboardView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authStateProvider);
     final isAdminView = auth.isAdministrator ||
-        (auth.user != null && !auth.hasEmployeeProfile);
+        (auth.user != null &&
+            !auth.hasEmployeeProfile &&
+            auth.canApproveRequests);
     if (isAdminView) {
       return AdminDashboardView(onNavigateToTab: onNavigateToTab);
     }
@@ -321,7 +325,7 @@ class HomeDashboardView extends ConsumerWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.zero,
                 children: [
-                // 1. Header Bar: Brand Mark + HR Hub + SPINDO Badge + Search + Notifications
+                // 1. Header Bar: Brand Mark + Company Name + Notifications
                 Container(
                   color: Colors.white,
                   padding: const EdgeInsets.symmetric(
@@ -1525,39 +1529,39 @@ class HomeDashboardView extends ConsumerWidget {
                   label: const Text('Presensi Kerja'),
                   onPressed: () {
                     Navigator.pop(ctx);
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AttendanceScreen(),
-                      ),
-                    );
+                    onNavigateToTab(HomeTabIndex.attendance);
                   },
                 ),
                 ActionChip(
                   label: const Text('Pengajuan Lembur'),
                   onPressed: () {
                     Navigator.pop(ctx);
-                    onNavigateToTab(1);
+                    onNavigateToTab(HomeTabIndex.overtime);
                   },
                 ),
                 ActionChip(
                   label: const Text('Pengajuan Cuti'),
                   onPressed: () {
                     Navigator.pop(ctx);
-                    onNavigateToTab(2);
+                    onNavigateToTab(HomeTabIndex.leave);
                   },
                 ),
                 ActionChip(
                   label: const Text('Slip Gaji'),
                   onPressed: () {
                     Navigator.pop(ctx);
-                    onNavigateToTab(3);
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PayrollScreen(),
+                      ),
+                    );
                   },
                 ),
                 ActionChip(
                   label: const Text('Data Pribadi'),
                   onPressed: () {
                     Navigator.pop(ctx);
-                    onNavigateToTab(4);
+                    onNavigateToTab(HomeTabIndex.profile);
                   },
                 ),
               ],
@@ -1743,26 +1747,26 @@ class HomeDashboardView extends ConsumerWidget {
   }) {
     switch (menuId) {
       case 'overtime':
-        onNavigateToTab(1);
+        onNavigateToTab(HomeTabIndex.overtime);
         break;
       case 'leave':
-        onNavigateToTab(2);
+        onNavigateToTab(HomeTabIndex.leave);
         break;
       case 'payroll':
-        onNavigateToTab(3);
-        break;
-      case 'attendance_camera':
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => const AttendanceScreen(),
+            builder: (_) => const PayrollScreen(),
           ),
         );
+        break;
+      case 'attendance_camera':
+        onNavigateToTab(HomeTabIndex.attendance);
         break;
       case 'on_duty':
         _showOnDutyRequestDialog(context);
         break;
       case 'profile':
-        onNavigateToTab(4);
+        onNavigateToTab(HomeTabIndex.profile);
         break;
       case 'attendance_history':
         Navigator.of(context).push(

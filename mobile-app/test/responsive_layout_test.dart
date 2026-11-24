@@ -499,7 +499,8 @@ void main() {
     expect(find.text('Tenant Organisasi'), findsNothing);
     expect(find.text('Mulai Bekerja'), findsNothing);
     expect(find.text('Radius 50m Aktif'), findsNothing);
-    expect(find.text('Verifikasi Lokasi Aktif'), findsOneWidget);
+    expect(find.text('Verifikasi Lokasi Aktif'), findsNothing);
+    expect(find.text('Bantuan & Informasi'), findsNothing);
 
     final narrowBranchLabel = tester.getTopLeft(find.text('Kantor Cabang'));
     final narrowBranchVal = tester.getTopLeft(find.text('Kantor Pusat'));

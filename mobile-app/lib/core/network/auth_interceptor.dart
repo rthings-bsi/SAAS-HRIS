@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/api_endpoints.dart';
 
 class AuthInterceptor extends QueuedInterceptor {
   final Future<SharedPreferences> Function() _prefsProvider;
@@ -30,7 +31,9 @@ class AuthInterceptor extends QueuedInterceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    if (err.response?.statusCode == 401) {
+    final isLoginRequest =
+        err.requestOptions.path.endsWith(ApiEndpoints.login);
+    if (err.response?.statusCode == 401 && !isLoginRequest) {
       final prefs = await _prefsProvider();
       await prefs.remove(tokenKey);
       onUnauthorized?.call();

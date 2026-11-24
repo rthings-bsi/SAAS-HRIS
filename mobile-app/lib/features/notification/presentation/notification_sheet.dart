@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../attendance/presentation/history_screen.dart';
+import '../../home/presentation/home_screen.dart';
+import '../../payroll/presentation/payroll_screen.dart';
 import '../data/notification_model.dart';
 import '../provider/notification_provider.dart';
 
@@ -113,19 +115,27 @@ class _NotificationSheetState extends ConsumerState<NotificationSheet> {
     final navigateToTab = widget.onNavigateToTab;
     navigator.pop();
 
-    // HomeScreen tabs: 0=Beranda, 1=Lembur, 2=Cuti, 3=Gaji, 4=Profil
+    // HomeScreen tabs: 0=Beranda, 1=Absensi, 2=Lembur, 3=Cuti, 4=Profil
     if (type == 'overtime' || url.startsWith('/overtime')) {
-      navigateToTab?.call(1);
+      navigateToTab?.call(HomeTabIndex.overtime);
     } else if (type == 'leave' || url.startsWith('/leave')) {
-      navigateToTab?.call(2);
+      navigateToTab?.call(HomeTabIndex.leave);
     } else if (type == 'payroll' || url.startsWith('/payroll')) {
-      navigateToTab?.call(3);
-    } else if (type == 'attendance' || url.startsWith('/attendance')) {
       navigator.push(
         MaterialPageRoute(
-          builder: (_) => const HistoryScreen(),
+          builder: (_) => const PayrollScreen(),
         ),
       );
+    } else if (type == 'attendance' || url.startsWith('/attendance')) {
+      if (navigateToTab != null) {
+        navigateToTab(HomeTabIndex.attendance);
+      } else {
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const HistoryScreen(),
+          ),
+        );
+      }
     }
   }
 

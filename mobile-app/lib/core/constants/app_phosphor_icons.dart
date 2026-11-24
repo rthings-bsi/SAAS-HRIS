@@ -84,6 +84,12 @@ class PhosphorIconsRegular {
     fontPackage: _package,
     matchTextDirection: true,
   );
+  static const IconData fingerprint = IconData(
+    0xe23e,
+    fontFamily: _family,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
 }
 
 class PhosphorIconsFill {
@@ -166,6 +172,12 @@ class PhosphorIconsFill {
   );
   static const IconData clipboardText = IconData(
     0xe198,
+    fontFamily: _family,
+    fontPackage: _package,
+    matchTextDirection: true,
+  );
+  static const IconData fingerprint = IconData(
+    0xe23e,
     fontFamily: _family,
     fontPackage: _package,
     matchTextDirection: true,

@@ -113,7 +113,9 @@ void main() {
     expect(find.text('Terintegrasi'), findsOneWidget);
     expect(find.text('Dukungan Profesional'), findsOneWidget);
 
-    // Extra sections (Tentang, Mengapa Memilih, FAQ) should not be present
+    // Extra sections and company-specific SPINDO branding should not be present
+    expect(find.textContaining('SPINDO'), findsNothing);
+    expect(find.textContaining('Steel Pipe'), findsNothing);
     expect(find.text('Tentang HRIS SPINDO'), findsNothing);
     expect(find.text('Mengapa Memilih SPINDO HRIS?'), findsNothing);
 

@@ -51,7 +51,7 @@ class HrHubLogo extends StatelessWidget {
         mark,
         const SizedBox(height: 12),
         const Text(
-          'HRIS SPINDO',
+          'HR Hub',
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,

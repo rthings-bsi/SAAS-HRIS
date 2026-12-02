@@ -10,7 +10,6 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.errors = errors;
     this.status = status;
-    Object.setPrototypeOf(this, ApiError.prototype);
   }
 }
 
@@ -70,5 +69,18 @@ apiClient.interceptors.response.use(
     return Promise.reject(new ApiError(message, errors, status));
   }
 );
+
+export async function downloadPdfBlob(url: string, filename: string): Promise<void> {
+  const res = await apiClient.get(url, { responseType: "blob" });
+  const blob = new Blob([res.data], { type: "application/pdf" });
+  const objectUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(objectUrl);
+}
 
 export default apiClient;

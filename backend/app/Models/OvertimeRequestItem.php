@@ -3,13 +3,11 @@
 namespace App\Models;
 
 use App\Models\Traits\BelongsToCompany;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OvertimeRequestItem extends Model
 {
-    use HasFactory, BelongsToCompany;
+    use BelongsToCompany;
 
     protected $table = 'overtime_request_items';
     protected $primaryKey = 'id_overtime_request_items';
@@ -29,13 +27,4 @@ class OvertimeRequestItem extends Model
         'end_date' => 'date:Y-m-d',
         'duration_hours' => 'float',
     ];
-
-    public function overtimeRequest(): BelongsTo
-    {
-        return $this->belongsTo(
-            OvertimeRequest::class,
-            'id_overtime_requests',
-            'id_overtime_requests'
-        );
-    }
 }

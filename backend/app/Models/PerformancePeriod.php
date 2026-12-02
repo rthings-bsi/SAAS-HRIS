@@ -2,15 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 class PerformancePeriod extends Model
 {
-    use HasFactory;
-
     protected $table = 'performance_periods';
     protected $primaryKey = 'id_performance_periods';
 

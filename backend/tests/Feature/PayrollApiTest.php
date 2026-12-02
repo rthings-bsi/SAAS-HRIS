@@ -8,7 +8,6 @@ use App\Models\Employee;
 use App\Models\PayrollSlip;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -33,98 +32,56 @@ class PayrollApiTest extends TestCase
         parent::setUp();
         Storage::fake('public');
 
-        // Company A
-        $this->companyA = Company::create([
-            'name' => 'PT Nusantara Sejahtera',
-            'slug' => 'pt-nusantara-sejahtera',
-            'email' => 'info@nusantara.test',
-            'subscription_status' => 'active',
-            'latitude' => -6.2088,
-            'longitude' => 106.8456,
-            'radius_meters' => 100,
-        ]);
-
-        $this->ownerA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Owner Nusantara',
-            'email' => 'owner@nusantara.test',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
-        $this->hrA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'HR Nusantara',
-            'email' => 'hr@nusantara.test',
-            'password' => Hash::make('password123'),
-            'role' => 'hr',
-            'is_active' => true,
-        ]);
-
-        $this->userEmpA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Budi Staff',
-            'email' => 'budi@nusantara.test',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeA = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $this->userEmpA->id_users,
+        $this->companyA = $this->createTenant(['name' => 'PT Nusantara Sejahtera']);
+        $this->ownerA = $this->createUser($this->companyA, 'owner');
+        $this->hrA = $this->createUser($this->companyA, 'hr');
+        $this->userEmpA = $this->createUser($this->companyA, 'employee', ['name' => 'Budi Staff']);
+        $this->employeeA = $this->createEmployee($this->companyA, $this->userEmpA, [
             'nik' => 'EMP001',
             'department_name' => 'Teknologi Informasi',
             'job_position_name' => 'Software Engineer',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
             'basic_salary' => 8000000,
             'allowance_fixed' => 1000000,
-            'employment_status' => 'permanent',
         ]);
 
-        // Company B
-        $this->companyB = Company::create([
+        $this->companyB = $this->createTenant([
             'name' => 'PT Maju Makmur Bersama',
-            'slug' => 'pt-maju-makmur-bersama',
-            'email' => 'info@majumakmur.test',
-            'subscription_status' => 'active',
             'latitude' => -6.9175,
             'longitude' => 107.6191,
-            'radius_meters' => 100,
         ]);
-
-        $this->ownerB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Owner Maju',
-            'email' => 'owner@majumakmur.test',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
-        $this->userEmpB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Siti Staff Maju',
-            'email' => 'siti@majumakmur.test',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeB = Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $this->userEmpB->id_users,
+        $this->ownerB = $this->createUser($this->companyB, 'owner');
+        $this->userEmpB = $this->createUser($this->companyB, 'employee', ['name' => 'Siti Staff Maju']);
+        $this->employeeB = $this->createEmployee($this->companyB, $this->userEmpB, [
             'nik' => 'EMP999',
             'department_name' => 'Keuangan',
             'job_position_name' => 'Staff Keuangan',
             'gender' => 'female',
-            'hire_date' => '2024-01-01',
             'basic_salary' => 6000000,
             'allowance_fixed' => 500000,
-            'employment_status' => 'permanent',
         ]);
+    }
+
+    protected function createSlip(Company $company, Employee $employee, array $overrides = []): PayrollSlip
+    {
+        $basic = (float) ($overrides['basic_salary'] ?? $employee->basic_salary ?? 8000000);
+        $allowance = (float) ($overrides['allowance_fixed'] ?? $employee->allowance_fixed ?? 0);
+
+        return PayrollSlip::create(array_merge([
+            'id_companies' => $company->id_companies,
+            'id_employees' => $employee->id_employees,
+            'period_name' => 'Oktober 2026',
+            'start_date' => '2026-10-01',
+            'end_date' => '2026-10-31',
+            'payment_date' => '2026-11-01',
+            'status' => 'draft',
+            'basic_salary' => $basic,
+            'allowance_fixed' => $allowance,
+            'overtime_pay' => 0,
+            'deduction_late' => 0,
+            'deduction_absence' => 0,
+            'deduction_other' => 0,
+            'net_salary' => $basic + $allowance,
+        ], $overrides));
     }
 
     public function test_unauthenticated_user_cannot_access_payroll_endpoints(): void
@@ -186,38 +143,19 @@ class PayrollApiTest extends TestCase
 
     public function test_hr_or_owner_can_list_payroll_periods_scoped_to_tenant(): void
     {
-        PayrollSlip::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_employees' => $this->employeeA->id_employees,
+        $this->createSlip($this->companyA, $this->employeeA, [
             'period_name' => 'September 2026',
             'start_date' => '2026-09-01',
             'end_date' => '2026-09-30',
             'payment_date' => '2026-10-01',
             'status' => 'finalized',
-            'basic_salary' => 8000000,
-            'allowance_fixed' => 1000000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 9000000,
         ]);
 
-        PayrollSlip::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_employees' => $this->employeeB->id_employees,
+        $this->createSlip($this->companyB, $this->employeeB, [
             'period_name' => 'September 2026 Maju',
             'start_date' => '2026-09-01',
             'end_date' => '2026-09-30',
             'payment_date' => '2026-10-01',
-            'status' => 'draft',
-            'basic_salary' => 6000000,
-            'allowance_fixed' => 500000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 6500000,
         ]);
 
         Sanctum::actingAs($this->ownerA);
@@ -232,22 +170,7 @@ class PayrollApiTest extends TestCase
 
     public function test_hr_can_calculate_payroll_for_a_period(): void
     {
-        $slip = PayrollSlip::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_employees' => $this->employeeA->id_employees,
-            'period_name' => 'Oktober 2026',
-            'start_date' => '2026-10-01',
-            'end_date' => '2026-10-31',
-            'payment_date' => '2026-11-01',
-            'status' => 'draft',
-            'basic_salary' => 8000000,
-            'allowance_fixed' => 1000000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 9000000,
-        ]);
+        $slip = $this->createSlip($this->companyA, $this->employeeA);
 
         Sanctum::actingAs($this->hrA);
 
@@ -271,22 +194,7 @@ class PayrollApiTest extends TestCase
 
     public function test_payroll_calculation_correctly_computes_deductions_from_attendance(): void
     {
-        $slip = PayrollSlip::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_employees' => $this->employeeA->id_employees,
-            'period_name' => 'Oktober 2026',
-            'start_date' => '2026-10-01',
-            'end_date' => '2026-10-31',
-            'payment_date' => '2026-11-01',
-            'status' => 'draft',
-            'basic_salary' => 8000000,
-            'allowance_fixed' => 1000000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 9000000,
-        ]);
+        $slip = $this->createSlip($this->companyA, $this->employeeA);
 
         // Buat data absensi: hadir 20 hari dengan terlambat 30 menit
         Attendance::create([
@@ -313,22 +221,7 @@ class PayrollApiTest extends TestCase
 
     public function test_hr_can_review_slips_for_a_period(): void
     {
-        $slip = PayrollSlip::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_employees' => $this->employeeA->id_employees,
-            'period_name' => 'Oktober 2026',
-            'start_date' => '2026-10-01',
-            'end_date' => '2026-10-31',
-            'payment_date' => '2026-11-01',
-            'status' => 'draft',
-            'basic_salary' => 8000000,
-            'allowance_fixed' => 1000000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 9000000,
-        ]);
+        $slip = $this->createSlip($this->companyA, $this->employeeA);
 
         Sanctum::actingAs($this->hrA);
 
@@ -344,22 +237,7 @@ class PayrollApiTest extends TestCase
 
     public function test_hr_can_finalize_payroll_period_and_generate_pdf(): void
     {
-        $slip = PayrollSlip::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_employees' => $this->employeeA->id_employees,
-            'period_name' => 'Oktober 2026',
-            'start_date' => '2026-10-01',
-            'end_date' => '2026-10-31',
-            'payment_date' => '2026-11-01',
-            'status' => 'calculated',
-            'basic_salary' => 8000000,
-            'allowance_fixed' => 1000000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 9000000,
-        ]);
+        $slip = $this->createSlip($this->companyA, $this->employeeA, ['status' => 'calculated']);
 
         Sanctum::actingAs($this->hrA);
 
@@ -385,22 +263,7 @@ class PayrollApiTest extends TestCase
 
     public function test_cannot_recalculate_already_finalized_payroll_period(): void
     {
-        $slip = PayrollSlip::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_employees' => $this->employeeA->id_employees,
-            'period_name' => 'Oktober 2026',
-            'start_date' => '2026-10-01',
-            'end_date' => '2026-10-31',
-            'payment_date' => '2026-11-01',
-            'status' => 'finalized',
-            'basic_salary' => 8000000,
-            'allowance_fixed' => 1000000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 9000000,
-        ]);
+        $slip = $this->createSlip($this->companyA, $this->employeeA, ['status' => 'finalized']);
 
         Sanctum::actingAs($this->hrA);
 
@@ -414,22 +277,7 @@ class PayrollApiTest extends TestCase
 
     public function test_employee_can_view_their_own_payroll_slips(): void
     {
-        PayrollSlip::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_employees' => $this->employeeA->id_employees,
-            'period_name' => 'Oktober 2026',
-            'start_date' => '2026-10-01',
-            'end_date' => '2026-10-31',
-            'payment_date' => '2026-11-01',
-            'status' => 'finalized',
-            'basic_salary' => 8000000,
-            'allowance_fixed' => 1000000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 9000000,
-        ]);
+        $this->createSlip($this->companyA, $this->employeeA, ['status' => 'finalized']);
 
         Sanctum::actingAs($this->userEmpA);
 
@@ -445,22 +293,7 @@ class PayrollApiTest extends TestCase
 
     public function test_employee_can_download_their_own_payroll_slip_pdf(): void
     {
-        $slip = PayrollSlip::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_employees' => $this->employeeA->id_employees,
-            'period_name' => 'Oktober 2026',
-            'start_date' => '2026-10-01',
-            'end_date' => '2026-10-31',
-            'payment_date' => '2026-11-01',
-            'status' => 'finalized',
-            'basic_salary' => 8000000,
-            'allowance_fixed' => 1000000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 9000000,
-        ]);
+        $slip = $this->createSlip($this->companyA, $this->employeeA, ['status' => 'finalized']);
 
         Sanctum::actingAs($this->userEmpA);
 
@@ -472,22 +305,7 @@ class PayrollApiTest extends TestCase
 
     public function test_employee_cannot_download_another_employees_slip(): void
     {
-        $slipB = PayrollSlip::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_employees' => $this->employeeB->id_employees,
-            'period_name' => 'Oktober 2026',
-            'start_date' => '2026-10-01',
-            'end_date' => '2026-10-31',
-            'payment_date' => '2026-11-01',
-            'status' => 'finalized',
-            'basic_salary' => 6000000,
-            'allowance_fixed' => 500000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 6500000,
-        ]);
+        $slipB = $this->createSlip($this->companyB, $this->employeeB, ['status' => 'finalized']);
 
         Sanctum::actingAs($this->userEmpA);
 
@@ -497,22 +315,7 @@ class PayrollApiTest extends TestCase
 
     public function test_tenant_isolation_tenant_a_cannot_view_or_calculate_tenant_b_payroll(): void
     {
-        $slipB = PayrollSlip::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_employees' => $this->employeeB->id_employees,
-            'period_name' => 'Oktober 2026 B',
-            'start_date' => '2026-10-01',
-            'end_date' => '2026-10-31',
-            'payment_date' => '2026-11-01',
-            'status' => 'draft',
-            'basic_salary' => 6000000,
-            'allowance_fixed' => 500000,
-            'overtime_pay' => 0,
-            'deduction_late' => 0,
-            'deduction_absence' => 0,
-            'deduction_other' => 0,
-            'net_salary' => 6500000,
-        ]);
+        $slipB = $this->createSlip($this->companyB, $this->employeeB, ['period_name' => 'Oktober 2026 B']);
 
         Sanctum::actingAs($this->ownerA);
 

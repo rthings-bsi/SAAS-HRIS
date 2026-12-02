@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_error_state.dart';
 import '../../../core/widgets/app_skeleton.dart';
+import '../../../core/widgets/responsive_page_body.dart';
 import '../data/attendance_models.dart';
 import '../provider/attendance_provider.dart';
 
@@ -28,8 +29,10 @@ class HistoryScreen extends ConsumerWidget {
     final historyAsync = ref.watch(attendanceHistoryProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.surfaceMuted,
+      backgroundColor: const Color(0xFFEEF1F6),
       appBar: AppBar(
+        backgroundColor: const Color(0xFFEEF1F6),
+        surfaceTintColor: Colors.transparent,
         title: const Text(
           'Riwayat Kehadiran',
           style: TextStyle(
@@ -41,29 +44,21 @@ class HistoryScreen extends ConsumerWidget {
         ),
         elevation: 0,
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: LayoutBuilder(
-            builder: (context, viewportConstraints) {
-              final double hPad = viewportConstraints.maxWidth < 310
-                  ? 12
-                  : (viewportConstraints.maxWidth < 470
-                      ? AppDimensions.space16
-                      : 20);
-
-              return RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(attendanceHistoryProvider);
-                },
-                child: historyAsync.when(
+      body: ResponsivePageBody(
+        builder: (context, _, hPad) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(attendanceHistoryProvider);
+          },
+          child: historyAsync.when(
                   loading: () => ListView.separated(
                     padding: EdgeInsets.all(hPad),
                     itemCount: 6,
                     separatorBuilder: (_, index) =>
                         const SizedBox(height: AppDimensions.space8),
-                    itemBuilder: (_, index) => const AppSkeleton(height: 72),
+                    itemBuilder: (_, index) => const AppSkeleton(
+                      height: 76,
+                      borderRadius: BorderRadius.all(Radius.circular(20)),
+                    ),
                   ),
                   error: (error, _) => Center(
                     child: SingleChildScrollView(
@@ -116,14 +111,14 @@ class HistoryScreen extends ConsumerWidget {
                           padding: const EdgeInsets.all(AppDimensions.space16),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceCard,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: AppColors.borderSubtle,
+                              color: const Color(0x0E0F172A),
                               width: 1.0,
                             ),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x04000000),
+                                color: Color(0x0A0F172A),
                                 blurRadius: 6,
                                 offset: Offset(0, 2),
                               ),
@@ -136,13 +131,13 @@ class HistoryScreen extends ConsumerWidget {
                                 width: 40,
                                 height: 40,
                                 decoration: BoxDecoration(
-                                  color: AppColors.emeraldTint,
-                                  borderRadius: BorderRadius.circular(10),
+                                  color: const Color(0xFFEFF6FF),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: const Icon(
                                   LucideIcons.calendar,
                                   size: 18,
-                                  color: AppColors.actionAccent,
+                                  color: Color(0xFF003893),
                                 ),
                               ),
                               const SizedBox(width: AppDimensions.space12),
@@ -241,11 +236,8 @@ class HistoryScreen extends ConsumerWidget {
                     );
                   },
                 ),
-              );
-            },
-          ),
-        ),
-      ),
+              ),
+            ),
     );
   }
 }

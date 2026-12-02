@@ -126,7 +126,6 @@ class AppErrorState extends StatelessWidget {
             text: retryText,
             onPressed: onRetry,
             width: 160,
-            variant: AppButtonVariant.primary,
           ),
         ],
       ],

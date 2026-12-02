@@ -4,14 +4,12 @@ import '../constants/app_colors.dart';
 class HrHubLogo extends StatelessWidget {
   final double size;
   final bool showText;
-  final String? subtitle;
   final bool isSquircleCard;
 
   const HrHubLogo({
     super.key,
     this.size = 40.0,
     this.showText = false,
-    this.subtitle,
     this.isSquircleCard = false,
   });
 
@@ -59,37 +57,21 @@ class HrHubLogo extends StatelessWidget {
             color: AppColors.corporateNavyDark,
           ),
         ),
-        if (subtitle != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            subtitle!,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: AppColors.inkMuted,
-            ),
-          ),
-        ],
       ],
     );
   }
 }
 
-/// HR Hub Two-People Collaboration Mark (Human Collaboration 'H' glyph)
-/// Distinctive modern mark: two people linked arm-in-arm forming the letter 'H'
 class HrTwoPeopleLogo extends StatelessWidget {
   final double size;
   final Color leftColor;
   final Color rightColor;
-  final Color? bridgeColor;
 
   const HrTwoPeopleLogo({
     super.key,
     this.size = 28.0,
     this.leftColor = const Color(0xFF0284C7),
     this.rightColor = const Color(0xFF00B4D8),
-    this.bridgeColor,
   });
 
   @override
@@ -101,7 +83,7 @@ class HrTwoPeopleLogo extends StatelessWidget {
         painter: HrTwoPeopleLogoPainter(
           leftColor: leftColor,
           rightColor: rightColor,
-          bridgeColor: bridgeColor ?? leftColor,
+          bridgeColor: leftColor,
         ),
       ),
     );

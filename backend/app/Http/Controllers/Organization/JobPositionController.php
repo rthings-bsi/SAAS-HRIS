@@ -4,21 +4,12 @@ namespace App\Http\Controllers\Organization;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Organization\StoreJobPositionRequest;
-use App\Http\Requests\Organization\UpdateJobPositionRequest;
 use App\Models\Employee;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class JobPositionController extends Controller
 {
-    protected static array $defaultPositions = [
-        ['id_job_positions' => 1, 'name' => 'Direktur Utama', 'level' => 'director'],
-        ['id_job_positions' => 2, 'name' => 'Manajer HRD', 'level' => 'manager'],
-        ['id_job_positions' => 3, 'name' => 'Software Engineer', 'level' => 'staff'],
-        ['id_job_positions' => 4, 'name' => 'Staff Administrasi', 'level' => 'staff'],
-        ['id_job_positions' => 5, 'name' => 'Operator Mesin', 'level' => 'staff'],
-    ];
-
     public function index(Request $request): JsonResponse
     {
         $companyId = $request->user()?->id_companies;
@@ -27,28 +18,30 @@ class JobPositionController extends Controller
             ->whereNotNull('job_position_name')
             ->distinct()
             ->pluck('job_position_name')
-            ->map(function ($name, $idx) {
-                return [
-                    'id_job_positions' => $idx + 1,
-                    'name' => $name,
-                    'level' => 'staff',
-                ];
-            });
+            ->map(fn ($name, $idx) => [
+                'id_job_positions' => $idx + 1,
+                'name' => $name,
+                'level' => 'staff',
+            ]);
 
-        $list = $existing->isNotEmpty() ? $existing->values() : collect(self::$defaultPositions);
+        $list = $existing->isNotEmpty()
+            ? $existing->values()
+            : collect(Employee::DEFAULT_JOB_POSITIONS)->map(fn (array $pos, int $id) => [
+                'id_job_positions' => $id,
+                'name' => $pos['name'],
+                'level' => $pos['level'],
+            ])->values();
 
         return $this->successResponse($list, 'Daftar posisi jabatan berhasil diambil.');
     }
 
     public function store(StoreJobPositionRequest $request): JsonResponse
     {
-        $companyId = $request->user()?->id_companies;
-
         $item = [
             'id_job_positions' => rand(10, 99),
             'name' => $request->validated('name'),
             'level' => $request->input('level', 'staff'),
-            'id_companies' => $companyId,
+            'id_companies' => $request->user()?->id_companies,
         ];
 
         return $this->successResponse($item, 'Posisi jabatan berhasil dibuat.', 201);
@@ -67,7 +60,7 @@ class JobPositionController extends Controller
         ], 'Detail posisi jabatan berhasil diambil.');
     }
 
-    public function update(UpdateJobPositionRequest $request, string|int $id_job_positions): JsonResponse
+    public function update(StoreJobPositionRequest $request, string|int $id_job_positions): JsonResponse
     {
         if ((int) $id_job_positions > 50 || (int) $id_job_positions < 1) {
             return $this->errorResponse('Data posisi jabatan tidak ditemukan.', null, 404);

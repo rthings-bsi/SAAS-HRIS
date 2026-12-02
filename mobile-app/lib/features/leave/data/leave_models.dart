@@ -68,19 +68,6 @@ extension LeaveStatusX on LeaveStatus {
         return const Color(0xFFF1F5F9);
     }
   }
-
-  Color get borderColor {
-    switch (this) {
-      case LeaveStatus.pending:
-        return AppColors.warningBorder;
-      case LeaveStatus.approved:
-        return AppColors.successBorder;
-      case LeaveStatus.rejected:
-        return AppColors.dangerBorder;
-      case LeaveStatus.cancelled:
-        return const Color(0xFFCBD5E1);
-    }
-  }
 }
 
 class LeaveTypeModel {
@@ -114,15 +101,6 @@ class LeaveTypeModel {
       quota_days: quota,
       is_paid: paid,
     );
-  }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'id_leave_types': id_leave_types,
-      'name': name,
-      'quota_days': quota_days,
-      'is_paid': is_paid,
-    };
   }
 }
 
@@ -176,17 +154,6 @@ class LeaveBalanceModel {
       remaining_days: remaining,
       pending_days: pending,
     );
-  }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'id_leave_types': id_leave_types,
-      'name': name,
-      'total_quota': total_quota,
-      'used_days': used_days,
-      'remaining_days': remaining_days,
-      'pending_days': pending_days,
-    };
   }
 }
 
@@ -372,29 +339,5 @@ class LeaveRequestModel {
       rejection_note: rejectionNote,
       created_at: map['created_at'] as String?,
     );
-  }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'id_leave_requests': id_leave_requests,
-      'request_number': request_number,
-      'id_employees': id_employees,
-      'employee_name': employee_name,
-      'employee_nik': employee_nik,
-      'employee_department': employee_department,
-      'employee_position': employee_position,
-      'approver_name': approver_name,
-      'leave_type': leave_type,
-      'id_leave_types': id_leave_types,
-      'is_paid': is_paid,
-      'start_date': start_date,
-      'end_date': end_date,
-      'total_days': total_days,
-      'reason': reason,
-      'status': status.name,
-      'attachment_url': attachment_url,
-      'rejection_note': rejection_note,
-      'created_at': created_at,
-    };
   }
 }

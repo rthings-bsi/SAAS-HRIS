@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -20,8 +20,23 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { User, Company } from "@/types";
+import { clearAuthSession, useCurrentUser } from "@/lib/useCurrentUser";
+import { cn, getInitials } from "@/lib/utils";
+
+const SIDEBAR_EVENT = "hris-sidebar-change";
+
+function subscribeSidebar(cb: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", cb);
+  window.addEventListener(SIDEBAR_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(SIDEBAR_EVENT, cb);
+  };
+}
+
+const getSidebarSnapshot = () =>
+  typeof window !== "undefined" && localStorage.getItem("hris_sidebar_collapsed") === "true";
 
 interface NavItem {
   name: string;
@@ -92,40 +107,16 @@ const employeeNavGroups: NavGroup[] = [
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-
-  const [currentUser, setCurrentUser] = useState<(User & { company?: Company }) | null>(null);
-  const [isCollapsed, setIsCollapsed] = useState(false);
-
-  // Load user data & saved sidebar collapse preference
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User & { company?: Company });
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-
-      const savedCollapsed = localStorage.getItem("hris_sidebar_collapsed");
-      if (savedCollapsed === "true") {
-        setIsCollapsed(true);
-      }
-    }
-  }, []);
+  const { user: currentUser, isEmployee } = useCurrentUser();
+  const isCollapsed = useSyncExternalStore(subscribeSidebar, getSidebarSnapshot, () => false);
 
   const toggleCollapsed = useCallback(() => {
-    setIsCollapsed((prev) => {
-      const next = !prev;
-      if (typeof window !== "undefined") {
-        localStorage.setItem("hris_sidebar_collapsed", String(next));
-      }
-      return next;
-    });
+    if (typeof window === "undefined") return;
+    const next = localStorage.getItem("hris_sidebar_collapsed") !== "true";
+    localStorage.setItem("hris_sidebar_collapsed", String(next));
+    window.dispatchEvent(new Event(SIDEBAR_EVENT));
   }, []);
 
-  // Keyboard shortcut Ctrl+B or Cmd+B to toggle sidebar collapse
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
@@ -138,25 +129,11 @@ export function Sidebar() {
   }, [toggleCollapsed]);
 
   const handleLogout = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("hris_token");
-      localStorage.removeItem("hris_user");
-      localStorage.removeItem("token");
-      router.push("/login");
-    }
+    clearAuthSession();
+    router.push("/login");
   };
 
-  const currentNavGroups =
-    currentUser?.role === "employee" ? employeeNavGroups : navGroups;
-
-  const getInitials = (name?: string) => {
-    if (!name) return "SR";
-    const parts = name.trim().split(" ");
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  };
+  const currentNavGroups = isEmployee ? employeeNavGroups : navGroups;
 
   const getRoleMeta = (role?: string) => {
     switch (role) {
@@ -221,7 +198,6 @@ export function Sidebar() {
             isCollapsed && "justify-center"
           )}
         >
-          {/* Logo Mark Matching 12.webp */}
           <div
             className="relative w-8 h-8 flex items-center justify-center flex-shrink-0"
             aria-hidden="true"
@@ -233,7 +209,6 @@ export function Sidebar() {
             </svg>
           </div>
 
-          {/* Brand Title & Enterprise Badge (Visible when expanded) */}
           {!isCollapsed && (
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1.5">
@@ -251,7 +226,6 @@ export function Sidebar() {
           )}
         </Link>
 
-        {/* In-Rail Collapse/Expand Toggle Button (Anti-Slop R-32 & No Orphaned Header Buttons) */}
         {!isCollapsed && (
           <button
             type="button"

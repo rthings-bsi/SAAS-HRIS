@@ -13,14 +13,37 @@ import {
   Clock,
   Award,
   Save,
-  CheckCircle2,
   FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
+import { ToastBanner, useToast } from "@/components/ui/ToastBanner";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import apiClient from "@/lib/axios";
+import { unwrapList } from "@/lib/utils";
 import type { ApiResponse, Employee, Department, Branch } from "@/types";
+
+interface CompanyProfileForm {
+  name: string;
+  industry: string;
+  address: string;
+  phone: string;
+  email: string;
+  website: string;
+  director_name: string;
+  hr_manager_name: string;
+}
+
+const DEFAULT_PROFILE: CompanyProfileForm = {
+  name: "PT. Steel Pipe Industry Of Indonesia",
+  industry: "Manufaktur & Fabrikasi Pipa Baja",
+  address: "Gedung Baja Lt. 7, Jl. Pangeran Jayakarta No. 55, Jakarta Pusat",
+  phone: "021-5258900",
+  email: "spindo@spindo.com",
+  website: "https://spindo.com",
+  director_name: "Ibnu Susanto",
+  hr_manager_name: "Ricky Satria, S.T.",
+};
 
 export default function CompanyProfilePage() {
   return (
@@ -35,83 +58,48 @@ export default function CompanyProfilePage() {
 }
 
 function CompanyProfileContent() {
-  const [isSaved, setIsSaved] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const { toast, showToast, dismiss: dismissToast } = useToast();
+  const [draft, setDraft] = useState<Partial<CompanyProfileForm>>({});
 
-  // Form states
-  const [companyName, setCompanyName] = useState("PT. Steel Pipe Industry Of Indonesia");
-  const [industry, setIndustry] = useState("Manufaktur & Fabrikasi Pipa Baja");
-  const [address, setAddress] = useState(
-    "Gedung Baja Lt. 7, Jl. Pangeran Jayakarta No. 55, Jakarta Pusat"
-  );
-  const [phone, setPhone] = useState("021-5258900");
-  const [email, setEmail] = useState("spindo@spindo.com");
-  const [website, setWebsite] = useState("https://spindo.com");
-  const [directorName, setDirectorName] = useState("Ibnu Susanto");
-  const [hrManagerName, setHrManagerName] = useState("Ricky Satria, S.T.");
-
-  // Query company profile from backend
   const { data: profile } = useQuery({
     queryKey: ["company-profile"],
     queryFn: async () => {
-      const res = await apiClient.get<ApiResponse<{
-        name: string;
-        industry?: string;
-        address?: string;
-        phone?: string;
-        email?: string;
-        website?: string;
-        director_name?: string;
-        hr_manager_name?: string;
-      }>>("/company-profile");
+      const res = await apiClient.get<ApiResponse<Partial<CompanyProfileForm>>>("/company-profile");
       return res.data.success ? res.data.data : null;
     },
   });
 
-  React.useEffect(() => {
-    if (profile) {
-      if (profile.name) setCompanyName(profile.name);
-      if (profile.industry) setIndustry(profile.industry);
-      if (profile.address) setAddress(profile.address);
-      if (profile.phone) setPhone(profile.phone);
-      if (profile.email) setEmail(profile.email);
-      if (profile.website) setWebsite(profile.website);
-      if (profile.director_name) setDirectorName(profile.director_name);
-      if (profile.hr_manager_name) setHrManagerName(profile.hr_manager_name);
-    }
-  }, [profile]);
+  const companyName = draft.name ?? profile?.name ?? DEFAULT_PROFILE.name;
+  const industry = draft.industry ?? profile?.industry ?? DEFAULT_PROFILE.industry;
+  const address = draft.address ?? profile?.address ?? DEFAULT_PROFILE.address;
+  const phone = draft.phone ?? profile?.phone ?? DEFAULT_PROFILE.phone;
+  const email = draft.email ?? profile?.email ?? DEFAULT_PROFILE.email;
+  const website = draft.website ?? profile?.website ?? DEFAULT_PROFILE.website;
+  const directorName = draft.director_name ?? profile?.director_name ?? DEFAULT_PROFILE.director_name;
+  const hrManagerName = draft.hr_manager_name ?? profile?.hr_manager_name ?? DEFAULT_PROFILE.hr_manager_name;
 
-  // Save Mutation
+  const updateField = <K extends keyof CompanyProfileForm>(key: K, value: CompanyProfileForm[K]) => {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
   const saveMutation = useMutation({
-    mutationFn: async (payload: {
-      name: string;
-      industry: string;
-      address: string;
-      phone: string;
-      email: string;
-      website: string;
-      director_name: string;
-      hr_manager_name: string;
-    }) => {
+    mutationFn: async (payload: CompanyProfileForm) => {
       const res = await apiClient.put<ApiResponse<unknown>>("/company-profile", payload);
       return res.data;
     },
     onSuccess: () => {
-      setIsSaved(true);
-      setSaveError(null);
-      setTimeout(() => setIsSaved(false), 4000);
+      showToast("success", "Profil perusahaan berhasil diperbarui.");
     },
     onError: (err: unknown) => {
-      setSaveError(err instanceof Error ? err.message : "Gagal menyimpan profil perusahaan.");
+      showToast("error", err instanceof Error ? err.message : "Gagal menyimpan profil perusahaan.", 0);
     },
   });
 
-  // Query counts for enterprise summary
   const { data: employees = [] } = useQuery({
     queryKey: ["profile-employees"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<Employee[]>>("/employees");
-      return res.data.success && Array.isArray(res.data.data) ? res.data.data : [];
+      return res.data.success ? unwrapList<Employee>(res.data.data) : [];
     },
   });
 
@@ -119,7 +107,7 @@ function CompanyProfileContent() {
     queryKey: ["profile-departments"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<Department[]>>("/departments");
-      return res.data.success && Array.isArray(res.data.data) ? res.data.data : [];
+      return res.data.success ? unwrapList<Department>(res.data.data) : [];
     },
   });
 
@@ -127,13 +115,12 @@ function CompanyProfileContent() {
     queryKey: ["profile-branches"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<Branch[]>>("/branches");
-      return res.data.success && Array.isArray(res.data.data) ? res.data.data : [];
+      return res.data.success ? unwrapList<Branch>(res.data.data) : [];
     },
   });
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaveError(null);
     saveMutation.mutate({
       name: companyName,
       industry,
@@ -148,7 +135,6 @@ function CompanyProfileContent() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0B2545]">
@@ -166,18 +152,7 @@ function CompanyProfileContent() {
         </div>
       </div>
 
-      {isSaved && (
-        <div className="flex items-center gap-2 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-medium text-emerald-800 animate-in fade-in">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-          <span>Profil perusahaan berhasil diperbarui.</span>
-        </div>
-      )}
-
-      {saveError && (
-        <div className="flex items-center gap-2 p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm font-medium text-rose-800 animate-in fade-in">
-          <span>{saveError}</span>
-        </div>
-      )}
+      <ToastBanner toast={toast} onDismiss={dismissToast} />
 
       {/* Overview Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -250,7 +225,7 @@ function CompanyProfileContent() {
                 type="text"
                 required
                 value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
+                onChange={(e) => updateField("name", e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all font-medium"
               />
             </div>
@@ -262,7 +237,7 @@ function CompanyProfileContent() {
               <input
                 type="text"
                 value={industry}
-                onChange={(e) => setIndustry(e.target.value)}
+                onChange={(e) => updateField("industry", e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all"
               />
             </div>
@@ -274,7 +249,7 @@ function CompanyProfileContent() {
               <textarea
                 rows={3}
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(e) => updateField("address", e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all"
               />
             </div>
@@ -288,7 +263,7 @@ function CompanyProfileContent() {
                 <input
                   type="text"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => updateField("phone", e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all"
                 />
               </div>
@@ -300,7 +275,7 @@ function CompanyProfileContent() {
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => updateField("email", e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all"
                 />
               </div>
@@ -314,13 +289,12 @@ function CompanyProfileContent() {
               <input
                 type="text"
                 value={website}
-                onChange={(e) => setWebsite(e.target.value)}
+                onChange={(e) => updateField("website", e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition-all"
               />
             </div>
           </div>
 
-          {/* Pejabat Penandatangan Resmi & Pengesahan */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
             <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
               <ShieldCheck className="w-5 h-5 text-sky-600" />
@@ -347,7 +321,7 @@ function CompanyProfileContent() {
                   <input
                     type="text"
                     value={directorName}
-                    onChange={(e) => setDirectorName(e.target.value)}
+                    onChange={(e) => updateField("director_name", e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium"
                   />
                 </div>
@@ -367,7 +341,7 @@ function CompanyProfileContent() {
                   <input
                     type="text"
                     value={hrManagerName}
-                    onChange={(e) => setHrManagerName(e.target.value)}
+                    onChange={(e) => updateField("hr_manager_name", e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium"
                   />
                 </div>

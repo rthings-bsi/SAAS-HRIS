@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/circular_reveal_transition.dart';
 import '../../../core/widgets/corporate_corner_backdrop.dart';
 import '../../../core/widgets/hr_hub_logo.dart';
 import '../../home/presentation/home_screen.dart';
@@ -23,6 +24,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _loginButtonKey = GlobalKey();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
@@ -30,9 +32,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordFocusNode = FocusNode();
 
   bool _obscurePassword = true;
-  bool _rememberMe = true;
   bool _hasEmailText = false;
-  String _selectedLanguage = 'ID';
+  bool _isSuccessMorphing = false;
 
   @override
   void initState() {
@@ -61,29 +62,62 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  Offset? _captureLoginButtonCenter() {
+    final renderObj = _loginButtonKey.currentContext?.findRenderObject();
+    if (renderObj is RenderBox && renderObj.hasSize) {
+      return renderObj.localToGlobal(renderObj.size.center(Offset.zero));
+    }
+    return null;
+  }
+
   Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
     HapticFeedback.lightImpact();
 
+    final revealCenter = _captureLoginButtonCenter();
+    ref.read(loginRevealOriginProvider.notifier).state = revealCenter;
+
     final success = await ref.read(authStateProvider.notifier).login(
           _emailController.text.trim(),
           _passwordController.text,
         );
 
-    if (success && mounted) {
-      if (widget.returnToRootOnSuccess) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      } else if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
-      }
+    if (!mounted) return;
+
+    if (!success) {
+      ref.read(loginRevealOriginProvider.notifier).state = null;
+      return;
+    }
+
+    setState(() {
+      _isSuccessMorphing = true;
+    });
+
+    if (widget.returnToRootOnSuccess) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } else if (Navigator.of(context).canPop()) {
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
+      Navigator.of(context).pushReplacement(
+        buildCircularRevealRoute(
+          builder: (_) => const HomeScreen(),
+          revealCenter: revealCenter,
+          reduceMotion: reduceMotion,
+        ),
+      );
     }
   }
 
-  void _showForgotPasswordSheet() {
+  void _showInfoSheet({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBgColor,
+    required String title,
+    required String subtitle,
+    required List<Widget> body,
+    required String buttonText,
+  }) {
     HapticFeedback.lightImpact();
     showModalBottomSheet<void>(
       context: context,
@@ -115,31 +149,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEEF2FF),
+                      color: iconBgColor,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
-                      Icons.support_agent_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
+                    child: Icon(icon, color: iconColor, size: 20),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Bantuan Akun & Kata Sandi',
-                          style: TextStyle(
+                          title,
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF0F172A),
                           ),
                         ),
                         Text(
-                          'Helpdesk Internal HR Hub',
-                          style: TextStyle(
+                          subtitle,
+                          style: const TextStyle(
                             fontSize: 11.5,
                             color: Color(0xFF64748B),
                           ),
@@ -155,71 +185,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: const Text(
-                  'Untuk keamanan data perusahaan, perubahan kata sandi diproses langsung oleh IT & HR Administrator.',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF475569),
-                    height: 1.45,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: const Column(
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.mail_rounded, size: 16, color: AppColors.primary),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'support@hrhub.id',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Divider(height: 18, thickness: 1, color: Color(0xFFF1F5F9)),
-                    Row(
-                      children: [
-                        Icon(Icons.support_agent_rounded, size: 16, color: AppColors.primary),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Hubungi tim IT & HR perusahaan Anda',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+              ...body,
               const SizedBox(height: 16),
               AppButton(
-                text: 'Tutup',
+                text: buttonText,
                 onPressed: () => Navigator.of(ctx).pop(),
               ),
             ],
@@ -229,102 +198,106 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  void _showPrivacyPolicySheet() {
-    HapticFeedback.lightImpact();
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      backgroundColor: Colors.white,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+  void _showForgotPasswordSheet() {
+    _showInfoSheet(
+      icon: Icons.support_agent_rounded,
+      iconColor: AppColors.primary,
+      iconBgColor: const Color(0xFFEEF2FF),
+      title: 'Bantuan Akun & Kata Sandi',
+      subtitle: 'Helpdesk Internal HR Hub',
+      buttonText: 'Tutup',
+      body: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: const Text(
+            'Untuk keamanan data perusahaan, perubahan kata sandi diproses langsung oleh IT & HR Administrator.',
+            style: TextStyle(
+              fontSize: 12.5,
+              color: Color(0xFF475569),
+              height: 1.45,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: const Column(
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
-                      borderRadius: BorderRadius.circular(10),
+                  Icon(Icons.mail_rounded, size: 16, color: AppColors.primary),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'support@hrhub.id',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF0F172A),
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.verified_user_rounded,
-                      color: Color(0xFF059669),
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Kebijakan Privasi & Ketentuan',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                        Text(
-                          'Standar Perlindungan Data Enterprise',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Color(0xFF94A3B8)),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    tooltip: 'Tutup',
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              _buildPrivacyPoint(
-                icon: Icons.lock_rounded,
-                iconColor: const Color(0xFF1D4ED8),
-                bgColor: const Color(0xFFEFF6FF),
-                title: 'Keamanan Data Enterprise',
-                desc: 'Data presensi dienkripsi dengan standar TLS 256-bit dan terisolasi per tenant perusahaan.',
-              ),
-              const SizedBox(height: 10),
-              _buildPrivacyPoint(
-                icon: Icons.location_on_rounded,
-                iconColor: const Color(0xFF059669),
-                bgColor: const Color(0xFFECFDF5),
-                title: 'Akses Lokasi (Geofencing)',
-                desc: 'GPS hanya diakses saat Clock In / Clock Out untuk memverifikasi radius kantor.',
-              ),
-              const SizedBox(height: 16),
-              AppButton(
-                text: 'Saya Mengerti',
-                onPressed: () => Navigator.of(ctx).pop(),
+              Divider(height: 18, thickness: 1, color: Color(0xFFF1F5F9)),
+              Row(
+                children: [
+                  Icon(Icons.support_agent_rounded, size: 16, color: AppColors.primary),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Hubungi tim IT & HR perusahaan Anda',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-      ),
+      ],
+    );
+  }
+
+  void _showPrivacyPolicySheet() {
+    _showInfoSheet(
+      icon: Icons.verified_user_rounded,
+      iconColor: const Color(0xFF059669),
+      iconBgColor: const Color(0xFFECFDF5),
+      title: 'Kebijakan Privasi & Ketentuan',
+      subtitle: 'Standar Perlindungan Data Enterprise',
+      buttonText: 'Saya Mengerti',
+      body: [
+        _buildPrivacyPoint(
+          icon: Icons.lock_rounded,
+          iconColor: const Color(0xFF1D4ED8),
+          bgColor: const Color(0xFFEFF6FF),
+          title: 'Keamanan Data Enterprise',
+          desc: 'Data presensi dienkripsi dengan standar TLS 256-bit dan terisolasi per tenant perusahaan.',
+        ),
+        const SizedBox(height: 10),
+        _buildPrivacyPoint(
+          icon: Icons.location_on_rounded,
+          iconColor: const Color(0xFF059669),
+          bgColor: const Color(0xFFECFDF5),
+          title: 'Akses Lokasi (Geofencing)',
+          desc: 'GPS hanya diakses saat Clock In / Clock Out untuk memverifikasi radius kantor.',
+        ),
+      ],
     );
   }
 
@@ -383,78 +356,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _buildLanguageSelector() {
-    return Semantics(
-      button: true,
-      label: 'Pilih Bahasa',
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            setState(() {
-              _selectedLanguage = _selectedLanguage == 'ID' ? 'EN' : 'ID';
-            });
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  _selectedLanguage == 'ID'
-                      ? 'Bahasa diubah ke Bahasa Indonesia'
-                      : 'Language switched to English',
-                ),
-                duration: const Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          },
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 36),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xEBFFFFFF),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFCBD5E1), width: 1.0),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0A0F172A),
-                  blurRadius: 4,
-                  offset: Offset(0, 1),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.language_rounded, size: 15, color: Color(0xFF475569)),
-                const SizedBox(width: 5),
-                Text(
-                  _selectedLanguage,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-                const SizedBox(width: 3),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 15,
-                  color: Color(0xFF64748B),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
     final emailFocused = _emailFocusNode.hasFocus;
     final passwordFocused = _passwordFocusNode.hasFocus;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
       backgroundColor: const Color(0xFFFAFCFE),
@@ -500,7 +407,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
 
-          // 4. Main Scrollable Content
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -515,33 +421,55 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Centered Brand Identity: HR HUB Logo
+                      // Centered Brand Identity: HR HUB Logo (Hero morph from Landing)
                       Center(
-                        child: Container(
-                          width: 58,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF003893),
-                            borderRadius: BorderRadius.circular(18),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x22003893),
-                                blurRadius: 12,
-                                offset: Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          alignment: Alignment.center,
-                          child: const HrTwoPeopleLogo(
-                            size: 34,
-                            leftColor: Colors.white,
-                            rightColor: Colors.white,
+                        child: Hero(
+                          tag: 'hr_hub_brand_logo',
+                          child: Container(
+                            width: 58,
+                            height: 58,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF003893),
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x22003893),
+                                  blurRadius: 12,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            alignment: Alignment.center,
+                            child: const HrTwoPeopleLogo(
+                              size: 34,
+                              leftColor: Colors.white,
+                              rightColor: Colors.white,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0.0, end: 1.0),
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, t, child) {
+                          return Opacity(
+                            opacity: t.clamp(0.0, 1.0),
+                            child: Transform.translate(
+                              offset: Offset(0, 14 * (1.0 - t)),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 16),
 
-                      // Centered Heading: "Selamat Datang" (Datang in Blue)
+                            // Centered Heading: "Selamat Datang" (Datang in Blue)
                       Center(
                         child: RichText(
                           textAlign: TextAlign.center,
@@ -816,153 +744,140 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                               const SizedBox(height: 12),
 
-                              // Options Row: Ingat Saya & Lupa Kata Sandi
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Flexible(
-                                    child: InkWell(
-                                      onTap: () {
-                                        HapticFeedback.selectionClick();
-                                        setState(() {
-                                          _rememberMe = !_rememberMe;
-                                        });
-                                      },
-                                      borderRadius: BorderRadius.circular(6),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 4,
-                                          horizontal: 2,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child: Checkbox(
-                                                value: _rememberMe,
-                                                onChanged: (val) {
-                                                  setState(() {
-                                                    _rememberMe = val ?? false;
-                                                  });
-                                                },
-                                                activeColor: const Color(0xFF0040C1),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.circular(4),
-                                                ),
-                                                materialTapTargetSize:
-                                                    MaterialTapTargetSize.shrinkWrap,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            const Flexible(
-                                              child: Text(
-                                                'Ingat saya',
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 12.5,
-                                                  color: Color(0xFF334155),
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: _showForgotPasswordSheet,
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 4,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: const Text(
+                                    'Lupa kata sandi?',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF0040C1),
                                     ),
                                   ),
-                                  TextButton(
-                                    onPressed: _showForgotPasswordSheet,
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 4,
-                                      ),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: const Text(
-                                      'Lupa kata sandi?',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0040C1),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                               const SizedBox(height: 16),
 
-                              // Primary CTA Button: Masuk
-                              Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFF0040C1),
-                                      Color(0xFF1E60E6),
-                                    ],
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x350040C1),
-                                      blurRadius: 14,
-                                      offset: Offset(0, 5),
-                                    ),
-                                  ],
-                                ),
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: authState.isLoading ? null : _handleLogin,
-                                    borderRadius: BorderRadius.circular(14),
-                                    splashColor: Colors.white24,
-                                    child: Container(
-                                      constraints: const BoxConstraints(minHeight: 48),
-                                      alignment: Alignment.center,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 13,
-                                        horizontal: 16,
+                              // Primary CTA Button: Masuk (Morphs to 48x48 circle on submit)
+                              LayoutBuilder(
+                                builder: (context, buttonConstraints) {
+                                  final isMorphed =
+                                      authState.isLoading || _isSuccessMorphing;
+                                  final targetWidth = isMorphed
+                                      ? AppDimensions.minTouchTarget
+                                      : buttonConstraints.maxWidth;
+
+                                  return Center(
+                                    child: AnimatedContainer(
+                                      key: _loginButtonKey,
+                                      duration: reduceMotion
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 220),
+                                      curve: Curves.easeOutCubic,
+                                      width: targetWidth,
+                                      height: AppDimensions.minTouchTarget,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF003893),
+                                        borderRadius: BorderRadius.circular(
+                                          isMorphed ? 24 : 14,
+                                        ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x1F0F172A),
+                                            blurRadius: 8,
+                                            offset: Offset(0, 3),
+                                          ),
+                                        ],
                                       ),
-                                      child: authState.isLoading
-                                          ? const SizedBox(
-                                              width: 20,
-                                              height: 20,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2.0,
-                                                valueColor: AlwaysStoppedAnimation<Color>(
-                                                  Colors.white,
-                                                ),
-                                              ),
-                                            )
-                                          : const Row(
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  'Masuk',
-                                                  style: TextStyle(
-                                                    fontSize: 15,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: Colors.white,
-                                                    letterSpacing: 0.3,
-                                                  ),
-                                                ),
-                                                SizedBox(width: 8),
-                                                Icon(
-                                                  Icons.arrow_forward_rounded,
-                                                  size: 18,
-                                                  color: Colors.white,
-                                                ),
-                                              ],
+                                      clipBehavior: Clip.antiAlias,
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          onTap: isMorphed ? null : _handleLogin,
+                                          borderRadius: BorderRadius.circular(
+                                            isMorphed ? 24 : 14,
+                                          ),
+                                          splashColor: Colors.white24,
+                                          child: OverflowBox(
+                                            minWidth: 0,
+                                            maxWidth: buttonConstraints.maxWidth,
+                                            alignment: Alignment.center,
+                                            child: AnimatedSwitcher(
+                                              duration: reduceMotion
+                                                  ? Duration.zero
+                                                  : const Duration(
+                                                      milliseconds: 100,
+                                                    ),
+                                              child: _isSuccessMorphing
+                                                  ? const Icon(
+                                                      Icons.check_rounded,
+                                                      key: ValueKey('check'),
+                                                      size: 22,
+                                                      color: Colors.white,
+                                                    )
+                                                  : authState.isLoading
+                                                      ? const SizedBox(
+                                                          key:
+                                                              ValueKey('load'),
+                                                          width: 20,
+                                                          height: 20,
+                                                          child:
+                                                              CircularProgressIndicator(
+                                                            strokeWidth: 2.0,
+                                                            valueColor:
+                                                                AlwaysStoppedAnimation<
+                                                                    Color>(
+                                                              Colors.white,
+                                                            ),
+                                                          ),
+                                                        )
+                                                      : const Row(
+                                                          key:
+                                                              ValueKey('label'),
+                                                          mainAxisAlignment:
+                                                              MainAxisAlignment
+                                                                  .center,
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Text(
+                                                              'Masuk',
+                                                              style: TextStyle(
+                                                                fontSize: 15,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                                color: Colors
+                                                                    .white,
+                                                              ),
+                                                            ),
+                                                            SizedBox(width: 8),
+                                                            Icon(
+                                                              Icons
+                                                                  .arrow_forward_rounded,
+                                                              size: 18,
+                                                              color:
+                                                                  Colors.white,
+                                                            ),
+                                                          ],
+                                                        ),
                                             ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
+                                  );
+                                },
                               ),
                               const SizedBox(height: 16),
 
@@ -1055,6 +970,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 96),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1069,14 +987,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               left: 16,
               child: Semantics(
                 button: true,
-                label: _selectedLanguage == 'ID'
-                    ? 'Kembali ke beranda pengenalan'
-                    : 'Back to welcome screen',
+                label: 'Kembali ke beranda pengenalan',
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
                     key: const Key('login_back_to_landing_btn'),
-                    onTap: () => Navigator.of(context).maybePop(),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      ref.read(loginRevealOriginProvider.notifier).state = null;
+                      Navigator.of(context).maybePop();
+                    },
                     borderRadius: BorderRadius.circular(20),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(
@@ -1118,13 +1038,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
             ),
-
-          // 5. Top-Right Language Selector (Anchored to top-right corner)
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + 12,
-            right: 16,
-            child: _buildLanguageSelector(),
-          ),
         ],
       ),
     );

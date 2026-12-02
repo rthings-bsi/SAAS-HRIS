@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mobile_app/core/constants/app_dimensions.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/widgets/ios_glass_menu_icon.dart';
@@ -56,10 +57,18 @@ void main() {
     expect(find.text('Gaji'), findsNothing);
 
     final berandaX = tester.getCenter(find.text('Beranda')).dx;
-    final absensiX = tester.getCenter(find.text('Absensi')).dx;
     final lemburX = tester.getCenter(find.text('Lembur')).dx;
-    expect(absensiX, greaterThan(berandaX));
-    expect(absensiX, lessThan(lemburX));
+    final absensiX = tester.getCenter(find.text('Absensi')).dx;
+    final cutiX = tester.getCenter(find.text('Cuti')).dx;
+    final profilX = tester.getCenter(find.text('Profil')).dx;
+    expect(lemburX, greaterThan(berandaX));
+    expect(absensiX, greaterThan(lemburX));
+    expect(cutiX, greaterThan(absensiX));
+    expect(profilX, greaterThan(cutiX));
+
+    final berandaY = tester.getCenter(find.byIcon(LucideIcons.layoutGrid)).dy;
+    final absensiY = tester.getCenter(find.byIcon(LucideIcons.fingerprint)).dy;
+    expect(absensiY, lessThan(berandaY));
   });
 
   Widget buildDashboardHarness({double textScale = 1.0}) {
@@ -494,15 +503,10 @@ void main() {
     expect(find.text('Hadir Hari Ini'), findsOneWidget);
     expect(find.text('Persetujuan Cuti'), findsOneWidget);
     expect(find.text('Persetujuan Lembur'), findsOneWidget);
-    expect(find.text('Estimasi Beban Payroll Bulanan'), findsOneWidget);
+    expect(find.text('Estimasi Beban Payroll Bulanan'), findsNothing);
     expect(find.text('Pantauan Presensi Hari Ini'), findsOneWidget);
     expect(find.text('Ricky Satria'), findsOneWidget);
     expect(find.text('Budi Pratama'), findsOneWidget);
-
-    // Test interactive payroll breakdown mode toggle
-    await tester.tap(find.byKey(const Key('admin_payroll_mode_toggle')));
-    await tester.pumpAndSettle();
-    expect(find.text('Per Departemen'), findsOneWidget);
 
     await tester.tap(find.text('Total Karyawan'));
     await tester.pumpAndSettle();

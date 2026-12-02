@@ -8,10 +8,7 @@ class ApiEndpoints {
     defaultValue: '',
   );
 
-  // Preset live domain URL
   static const String defaultLocalhostUrl = 'http://127.0.0.1:8000/api/v1';
-  static const String defaultLanUrl = 'http://192.168.5.9:8000/api/v1';
-  static const String defaultUsbUrl = 'http://127.0.0.1:8000/api/v1';
   static const String defaultEmulatorUrl = 'http://10.0.2.2:8000/api/v1';
 
   // Android emulator maps host loopback to 10.0.2.2; web, iOS simulator, and desktop use 127.0.0.1.
@@ -71,7 +68,6 @@ class ApiEndpoints {
 
   // Payroll
   static const String payrollMySlips = '/payroll/my-slips';
-  static String payrollDownloadSlip(int id) => '/payroll/my-slips/$id/download';
   static String payrollMySlipDownload(int id) => '/payroll/my-slips/$id/download';
 
   // Notifications

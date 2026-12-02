@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -18,37 +18,25 @@ import {
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { MobileFab } from "@/components/ui/MobileFab";
 import { TableSkeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { PeriodDateRangePicker } from "@/components/performance/PeriodDateRangePicker";
-import apiClient from "@/lib/axios";
-import type { ApiResponse, PerformancePeriod, User } from "@/types";
+import { SingleDateRangePicker } from "@/components/ui/SingleDateRangePicker";
+import apiClient, { downloadPdfBlob } from "@/lib/axios";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+import {
+  formatShortDate,
+  getLocalDateIso,
+  toLocalDateIso,
+  unwrapList,
+} from "@/lib/utils";
+import type { ApiResponse, PerformancePeriod } from "@/types";
 
 export default function PerformancePage() {
   const queryClient = useQueryClient();
-
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User);
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-    }
-  }, []);
-
-  const isEmployee = currentUser?.role === "employee";
-  const canManage =
-    currentUser?.role &&
-    ["owner", "hr", "manager", "superadmin", "super_admin"].includes(
-      currentUser.role
-    );
+  const { isEmployee, canManage } = useCurrentUser();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [periodName, setPeriodName] = useState("");
@@ -73,10 +61,7 @@ export default function PerformancePage() {
       const response = await apiClient.get<ApiResponse<PerformancePeriod[]>>(
         "/performance/periods"
       );
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<PerformancePeriod>(response.data.data) : [];
     },
   });
 
@@ -162,45 +147,15 @@ export default function PerformancePage() {
       return;
     }
 
-    // 2. Validasi rentang tanggal saling bertabrakan / overlap
-    const normalizeIso = (val: string) => {
-      if (!val) return "";
-      if (val.includes("T")) {
-        const d = new Date(val);
-        if (isNaN(d.getTime())) return "";
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, "0");
-        const day = String(d.getDate()).padStart(2, "0");
-        return `${y}-${m}-${day}`;
-      }
-      return val.substring(0, 10);
-    };
-
     const overlapPeriod = periods.find((p) => {
-      const pStart = normalizeIso(p.start_date);
-      const pEnd = normalizeIso(p.end_date);
+      const pStart = toLocalDateIso(p.start_date);
+      const pEnd = toLocalDateIso(p.end_date);
       return pStart <= endDate && pEnd >= startDate;
     });
 
     if (overlapPeriod) {
-      const overlapStart = new Date(overlapPeriod.start_date).toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        }
-      );
-      const overlapEnd = new Date(overlapPeriod.end_date).toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        }
-      );
       setCreateError(
-        `Rentang tanggal bertabrakan dengan periode '${overlapPeriod.name}' (${overlapStart} - ${overlapEnd}). Periode penilaian kinerja tidak boleh berada pada tanggal yang sama.`
+        `Rentang tanggal bertabrakan dengan periode '${overlapPeriod.name}' (${formatShortDate(overlapPeriod.start_date)} - ${formatShortDate(overlapPeriod.end_date)}). Periode penilaian kinerja tidak boleh berada pada tanggal yang sama.`
       );
       return;
     }
@@ -214,30 +169,13 @@ export default function PerformancePage() {
 
   const handleDownloadPdf = (id: number) => {
     setDownloadError(null);
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("hris_token") : null;
-    const url = `${
-      process.env.NEXT_PUBLIC_API_URL || "/api/v1"
-    }/performance/periods/${id}/pdf`;
-
-    fetch(url, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Gagal mengunduh dokumen PDF.");
-        return res.blob();
-      })
-      .then((blob) => {
-        const fileUrl = window.URL.createObjectURL(blob);
-        window.open(fileUrl, "_blank");
-      })
-      .catch((err) => {
+    downloadPdfBlob(`/performance/periods/${id}/pdf`, `laporan-kinerja-${id}.pdf`).catch(
+      (err: Error) => {
         setDownloadError(
           err.message || "Terjadi kesalahan saat mengunduh PDF."
         );
-      });
+      }
+    );
   };
 
   const totalPeriods = periods.length;
@@ -303,7 +241,6 @@ export default function PerformancePage() {
         </div>
       )}
 
-      {/* 3. Apple Fitness / Health Style KPI Metric Cards (Sembunyikan saat mode mobile) */}
       <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Total Sesi */}
         <div className="rounded-3xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between">
@@ -612,7 +549,6 @@ export default function PerformancePage() {
         )}
       </div>
 
-      {/* 5. Modal Buka Periode Baru (Apple Sheet Style) */}
       {isCreateOpen && (
         <Modal
           isOpen={true}
@@ -680,118 +616,76 @@ export default function PerformancePage() {
             </div>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="block text-xs font-semibold text-slate-700">
-                  Rentang Waktu Evaluasi <span className="text-rose-500">*</span>
-                </span>
-                <span className="text-[11px] text-slate-500">
-                  Pilih rentang tanggal pada kalender
-                </span>
-              </div>
-              <PeriodDateRangePicker
+              <SingleDateRangePicker
+                label="Rentang Waktu Evaluasi"
+                required
                 startDate={startDate}
                 endDate={endDate}
-                onStartDateChange={setStartDate}
-                onEndDateChange={setEndDate}
-                existingPeriods={periods}
+                onChange={({ startDate: s, endDate: e }) => {
+                  setStartDate(s);
+                  setEndDate(e);
+                }}
+                disabledRanges={periods.map((p) => ({
+                  startDate: p.start_date.includes("T") ? getLocalDateIso(new Date(p.start_date)) : p.start_date.substring(0, 10),
+                  endDate: p.end_date.includes("T") ? getLocalDateIso(new Date(p.end_date)) : p.end_date.substring(0, 10),
+                  label: p.name,
+                  status: p.status,
+                }))}
+                helperText={
+                  periods.length > 0
+                    ? `${periods.length} periode evaluasi sudah terdaftar & ditandai abu-abu pada kalender.`
+                    : "Pilih rentang tanggal mulai hingga selesai evaluasi."
+                }
               />
-              <input type="hidden" name="start_date" value={startDate} />
-              <input type="hidden" name="end_date" value={endDate} />
             </div>
           </form>
         </Modal>
       )}
 
-      {/* 6. Modal Konfirmasi Hapus Periode */}
-      {deletingPeriod && (
-        <Modal
-          isOpen={true}
-          onClose={() => {
-            if (!deleteMutation.isPending) {
-              setDeletingPeriod(null);
-              setDeleteError(null);
-            }
-          }}
-          title="Hapus Periode Penilaian Kinerja"
-          description="Konfirmasi penghapusan sesi evaluasi karyawan."
-          maxWidth="sm"
-          footer={
-            <div className="flex items-center justify-end gap-2 w-full">
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                disabled={deleteMutation.isPending}
-                onClick={() => {
-                  setDeletingPeriod(null);
-                  setDeleteError(null);
-                }}
-                className="min-h-[44px] rounded-xl"
-              >
-                Batal
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                size="md"
-                isLoading={deleteMutation.isPending}
-                onClick={() => {
-                  if (deletingPeriod) {
-                    deleteMutation.mutate(
-                      deletingPeriod.id_performance_periods
-                    );
-                  }
-                }}
-                className="min-h-[44px] rounded-xl font-bold bg-rose-600 hover:bg-rose-700 text-white"
-              >
-                Hapus Periode
-              </Button>
-            </div>
+      <ConfirmModal
+        isOpen={Boolean(deletingPeriod)}
+        onClose={() => {
+          setDeletingPeriod(null);
+          setDeleteError(null);
+        }}
+        onConfirm={() => {
+          if (deletingPeriod) {
+            deleteMutation.mutate(deletingPeriod.id_performance_periods);
           }
-        >
-          {deleteError && (
-            <div
-              role="alert"
-              className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-700 font-medium"
-            >
-              {deleteError}
-            </div>
-          )}
-          <div className="flex items-start gap-3 py-2">
-            <div className="p-2.5 rounded-2xl bg-rose-50 text-rose-600 flex-shrink-0">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs sm:text-sm text-slate-800">
-                Apakah Anda yakin ingin menghapus periode{" "}
-                <strong className="text-slate-900 font-bold">
-                  {deletingPeriod.name}
-                </strong>
-                ?
-              </p>
-              <p className="text-xs text-slate-500">
-                Seluruh data penilaian pegawai yang tersinkronisasi dalam periode
-                ini akan dihapus permanen. Periode yang telah berstatus final
-                (dikunci) tidak dapat dihapus.
-              </p>
-            </div>
-          </div>
-        </Modal>
-      )}
+        }}
+        title="Hapus Periode Penilaian Kinerja"
+        description="Konfirmasi penghapusan sesi evaluasi karyawan."
+        confirmLabel="Hapus Periode"
+        confirmVariant="danger"
+        iconTone="rose"
+        maxWidth="sm"
+        isLoading={deleteMutation.isPending}
+        error={deleteError}
+      >
+        <div className="space-y-1">
+          <p className="text-xs sm:text-sm text-slate-800">
+            Apakah Anda yakin ingin menghapus periode{" "}
+            <strong className="text-slate-900 font-bold">
+              {deletingPeriod?.name}
+            </strong>
+            ?
+          </p>
+          <p className="text-xs text-slate-500">
+            Seluruh data penilaian pegawai yang tersinkronisasi dalam periode ini
+            akan dihapus permanen. Periode yang telah berstatus final (dikunci)
+            tidak dapat dihapus.
+          </p>
+        </div>
+      </ConfirmModal>
 
-      {/* Floating Action Button (FAB) + Mobile */}
       {canManage && (
-        <button
-          type="button"
+        <MobileFab
           onClick={() => {
             setCreateError(null);
             setIsCreateOpen(true);
           }}
-          aria-label="Buka Periode Penilaian Baru"
-          className="sm:hidden fixed bottom-20 right-4 z-40 w-14 h-14 rounded-full bg-[#16A34A] hover:bg-[#15803D] active:scale-90 text-white shadow-[0_8px_24px_rgba(22,163,74,0.35)] flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"
-        >
-          <Plus className="w-7 h-7 stroke-[2.5]" aria-hidden="true" />
-        </button>
+          ariaLabel="Buka Periode Penilaian Baru"
+        />
       )}
     </div>
   );

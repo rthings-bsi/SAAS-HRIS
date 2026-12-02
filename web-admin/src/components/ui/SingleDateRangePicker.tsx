@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   RotateCcw,
@@ -17,15 +16,13 @@ export interface DisabledDateRange {
   status?: string; // "approved" | "pending"
 }
 
-export interface SingleDateRangePickerProps {
+interface SingleDateRangePickerProps {
   startDate: string; // Format: YYYY-MM-DD
   endDate: string; // Format: YYYY-MM-DD
   onChange: (range: { startDate: string; endDate: string }) => void;
   singleDateMode?: boolean; // When true: single click selects the date (startDate = endDate = dateStr)
   label?: string;
   required?: boolean;
-  minDate?: string; // Optional: YYYY-MM-DD
-  maxDate?: string; // Optional: YYYY-MM-DD
   disabledRanges?: DisabledDateRange[];
   helperText?: string;
   defaultExpanded?: boolean;
@@ -85,8 +82,6 @@ export function SingleDateRangePicker({
   singleDateMode = false,
   label = "Rentang Tanggal Cuti",
   required = false,
-  minDate,
-  maxDate,
   disabledRanges,
   helperText,
   defaultExpanded = true,
@@ -264,9 +259,7 @@ export function SingleDateRangePicker({
       );
       const isBooked = Boolean(matchedBooking);
 
-      const isDisabled =
-        isBooked ||
-        Boolean((minDate && dateStr < minDate) || (maxDate && dateStr > maxDate));
+      const isDisabled = isBooked;
 
       const isSelectedStart = startDate === dateStr;
       const isSelectedEnd = endDate === dateStr;
@@ -321,7 +314,7 @@ export function SingleDateRangePicker({
     }
 
     return cells;
-  }, [currentYear, currentMonth, minDate, maxDate, startDate, endDate, selectionStep, hoveredDate, disabledRanges]);
+  }, [currentYear, currentMonth, startDate, endDate, selectionStep, hoveredDate, disabledRanges]);
 
   // Generate Year options (current - 2 to current + 3)
   const yearOptions = useMemo(() => {
@@ -426,9 +419,9 @@ export function SingleDateRangePicker({
 
       {/* Interactive Single Calendar Container */}
       {isExpanded && (
-        <div className="p-3.5 rounded-2xl border border-slate-200/80 bg-white shadow-xs space-y-3 animate-in fade-in duration-150">
+        <div className="p-3.5 rounded-2xl border border-slate-200/80 bg-white shadow-xs space-y-3">
           {/* Quick Presets Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] scrollbar-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px]">
             <span className="text-slate-400 text-[10px] font-medium mr-0.5">Pintasan:</span>
             <button
               type="button"

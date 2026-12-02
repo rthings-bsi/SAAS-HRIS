@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, Suspense } from "react";
+import React, { useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Users, Trash2, Edit2, Building2, Wallet, AlertCircle, AlertTriangle, Search, X } from "lucide-react";
+import { Plus, Users, Trash2, Edit2, Building2, Wallet, AlertCircle, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -11,8 +11,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { TableSkeleton } from "@/components/ui/LoadingSkeleton";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { MobileFab } from "@/components/ui/MobileFab";
 import { RoleGuard } from "@/components/auth/RoleGuard";
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah, unwrapList } from "@/lib/utils";
 import { apiClient, ApiError } from "@/lib/axios";
 import type { ApiResponse, Employee, Branch, Department, JobPosition } from "@/types";
 
@@ -24,35 +26,50 @@ export default function EmployeesPage() {
       fallbackMessage="Halaman Manajemen Data Karyawan hanya dapat diakses oleh Administrator, HRD, dan Manager. Silakan gunakan Layanan Mandiri Karyawan di Dashboard."
     >
       <Suspense fallback={<TableSkeleton rows={5} columns={6} />}>
-        <EmployeesContent />
+        <EmployeesRouteWrapper />
       </Suspense>
     </RoleGuard>
   );
 }
 
-function EmployeesContent() {
-  const queryClient = useQueryClient();
+function EmployeesRouteWrapper() {
   const searchParams = useSearchParams();
   const urlSearch = searchParams.get("search") || "";
   const urlAction = searchParams.get("action") || "";
 
-  const [searchQuery, setSearchQuery] = useState(urlSearch);
+  return (
+    <EmployeesContent
+      key={`${urlSearch}|${urlAction}`}
+      initialSearch={urlSearch}
+      autoOpenCreate={urlAction === "add"}
+    />
+  );
+}
 
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
+function EmployeesContent({
+  initialSearch,
+  autoOpenCreate,
+}: {
+  initialSearch: string;
+  autoOpenCreate: boolean;
+}) {
+  const queryClient = useQueryClient();
+
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
+
+  const [isModalOpen, setIsModalOpen] = useState(autoOpenCreate);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [deletingEmployee, setDeletingEmployee] = useState<Employee | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
-  // Form Fields
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState(autoOpenCreate ? "Password123!" : "");
   const [role, setRole] = useState<"employee" | "manager" | "hr">("employee");
-  const [nik, setNik] = useState("");
-  const [phone, setPhone] = useState("");
+  const [nik, setNik] = useState(autoOpenCreate ? "EMP-001" : "");
+  const [phone, setPhone] = useState(autoOpenCreate ? "08123456789" : "");
   const [gender, setGender] = useState<"male" | "female">("male");
   const [hireDate, setHireDate] = useState("2026-10-01");
   const [employmentStatus, setEmploymentStatus] = useState<"permanent" | "contract" | "probation">("contract");
@@ -62,7 +79,6 @@ function EmployeesContent() {
   const [idDepartment, setIdDepartment] = useState<string>("");
   const [idPosition, setIdPosition] = useState<string>("");
 
-  // Query Employees
   const {
     data: employees = [],
     isLoading,
@@ -73,46 +89,31 @@ function EmployeesContent() {
     queryKey: ["employees"],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<Employee[]>>("/employees");
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<Employee>(response.data.data) : [];
     },
   });
 
-  // Query Branches
   const { data: branches = [] } = useQuery({
     queryKey: ["branches"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<Branch[]>>("/branches");
-      if (res.data.success && Array.isArray(res.data.data)) {
-        return res.data.data;
-      }
-      return [];
+      return res.data.success ? unwrapList<Branch>(res.data.data) : [];
     },
   });
 
-  // Query Departments
   const { data: departments = [] } = useQuery({
     queryKey: ["departments"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<Department[]>>("/departments");
-      if (res.data.success && Array.isArray(res.data.data)) {
-        return res.data.data;
-      }
-      return [];
+      return res.data.success ? unwrapList<Department>(res.data.data) : [];
     },
   });
 
-  // Query Job Positions
   const { data: positions = [] } = useQuery({
     queryKey: ["job-positions"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<JobPosition[]>>("/job-positions");
-      if (res.data.success && Array.isArray(res.data.data)) {
-        return res.data.data;
-      }
-      return [];
+      return res.data.success ? unwrapList<JobPosition>(res.data.data) : [];
     },
   });
 
@@ -259,18 +260,6 @@ function EmployeesContent() {
     setFieldErrors({});
     setIsModalOpen(true);
   };
-
-  useEffect(() => {
-    if (urlSearch) {
-      setSearchQuery(urlSearch);
-    }
-  }, [urlSearch]);
-
-  useEffect(() => {
-    if (urlAction === "add" && !isModalOpen) {
-      handleOpenCreateModal();
-    }
-  }, [urlAction]);
 
   const filteredEmployees = useMemo(() => {
     if (!searchQuery.trim()) return employees;
@@ -867,7 +856,7 @@ function EmployeesContent() {
                 <select
                   id="emp-branch"
                   required
-                  value={idBranch}
+                  value={idBranch || (branches[0] ? String(branches[0].id_branches) : "")}
                   onChange={(e) => {
                     setIdBranch(e.target.value);
                     clearFieldError("id_branches");
@@ -1074,71 +1063,29 @@ function EmployeesContent() {
         </form>
       </Modal>
 
-      {/* Confirmation Modal for Delete */}
-      <Modal
+      <ConfirmModal
         isOpen={!!deletingEmployee}
         onClose={() => {
           setDeletingEmployee(null);
           setDeleteError(null);
         }}
+        onConfirm={confirmDelete}
         title="Konfirmasi Hapus Data Karyawan"
-        maxWidth="md"
-        footer={
-          <div className="flex items-center justify-end gap-2 w-full">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setDeletingEmployee(null);
-                setDeleteError(null);
-              }}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              isLoading={deleteMutation.isPending}
-              onClick={confirmDelete}
-            >
-              Hapus Karyawan
-            </Button>
-          </div>
-        }
+        confirmLabel="Hapus Karyawan"
+        isLoading={deleteMutation.isPending}
+        error={deleteError}
       >
-        {deleteError && (
-          <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-            {deleteError}
-          </div>
-        )}
-        <div className="flex items-start gap-3 py-2">
-          <div className="p-2 rounded-xl bg-rose-50 text-rose-600 flex-shrink-0">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-sm text-slate-700">
-              Apakah Anda yakin ingin menghapus data staf{" "}
-              <strong className="text-slate-900">{deletingEmployee?.user?.name || "ini"}</strong> (
-              <span className="font-mono text-slate-600">{deletingEmployee?.nik}</span>)?
-            </p>
-            <p className="text-xs text-slate-500 mt-1.5">
-              Tindakan ini akan menghapus data profil kepegawaian dan akun autentikasi login terkait secara permanen.
-            </p>
-          </div>
-        </div>
-      </Modal>
+        <p className="text-sm text-slate-700">
+          Apakah Anda yakin ingin menghapus data staf{" "}
+          <strong className="text-slate-900">{deletingEmployee?.user?.name || "ini"}</strong> (
+          <span className="font-mono text-slate-600">{deletingEmployee?.nik}</span>)?
+        </p>
+        <p className="text-xs text-slate-500 mt-1.5">
+          Tindakan ini akan menghapus data profil kepegawaian dan akun autentikasi login terkait secara permanen.
+        </p>
+      </ConfirmModal>
 
-      {/* Floating Action Button (FAB) + Mobile */}
-      <button
-        type="button"
-        onClick={handleOpenCreateModal}
-        aria-label="Tambah Karyawan Baru"
-        className="sm:hidden fixed bottom-20 right-4 z-40 w-14 h-14 rounded-full bg-[#16A34A] hover:bg-[#15803D] active:scale-90 text-white shadow-[0_8px_24px_rgba(22,163,74,0.35)] flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"
-      >
-        <Plus className="w-7 h-7 stroke-[2.5]" aria-hidden="true" />
-      </button>
+      <MobileFab onClick={handleOpenCreateModal} ariaLabel="Tambah Karyawan Baru" />
     </div>
   );
 }

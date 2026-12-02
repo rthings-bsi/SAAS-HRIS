@@ -158,13 +158,11 @@ final overtimeApprovalsProvider =
 
 class OvertimeActionState {
   final bool isLoading;
-  final bool isSuccess;
   final String? errorMessage;
   final String? successMessage;
 
   const OvertimeActionState({
     this.isLoading = false,
-    this.isSuccess = false,
     this.errorMessage,
     this.successMessage,
   });
@@ -177,59 +175,22 @@ class OvertimeActionNotifier extends StateNotifier<OvertimeActionState> {
   OvertimeActionNotifier(this._repository, this._ref)
       : super(const OvertimeActionState());
 
-  Future<bool> applyOvertime({
-    required String date,
-    required String startTime,
-    required String endTime,
-    required String reason,
-  }) async {
+  Future<bool> _runAction(
+    Future<Map<String, dynamic>> Function() request,
+    String fallbackMessage,
+  ) async {
     state = const OvertimeActionState(isLoading: true);
     try {
-      final res = await _repository.applyOvertime(
-        date: date,
-        startTime: startTime,
-        endTime: endTime,
-        reason: reason,
-      );
+      final res = await request();
       _ref.invalidate(myOvertimeListProvider);
       _ref.invalidate(overtimeApprovalsProvider);
-      final msg = res['message'] as String? ?? 'Permohonan lembur berhasil diajukan.';
-      state = OvertimeActionState(isSuccess: true, successMessage: msg);
+      final msg = res['message'] as String? ?? fallbackMessage;
+      state = OvertimeActionState(successMessage: msg);
       return true;
     } catch (e) {
-      final String errorMsg;
-      if (e is ApiException) {
-        errorMsg = e.userFriendlyMessage;
-      } else {
-        errorMsg = e.toString().replaceFirst('Exception: ', '');
-      }
-      state = OvertimeActionState(isLoading: false, errorMessage: errorMsg);
-      return false;
-    }
-  }
-
-  Future<bool> applyOvertimeBatch({
-    required List<Map<String, dynamic>> entries,
-    required String reason,
-  }) async {
-    state = const OvertimeActionState(isLoading: true);
-    try {
-      final res = await _repository.applyOvertimeBatch(
-        entries: entries,
-        reason: reason,
-      );
-      _ref.invalidate(myOvertimeListProvider);
-      _ref.invalidate(overtimeApprovalsProvider);
-      final msg = res['message'] as String? ?? 'Permohonan lembur berhasil diajukan.';
-      state = OvertimeActionState(isSuccess: true, successMessage: msg);
-      return true;
-    } catch (e) {
-      final String errorMsg;
-      if (e is ApiException) {
-        errorMsg = e.userFriendlyMessage;
-      } else {
-        errorMsg = e.toString().replaceFirst('Exception: ', '');
-      }
+      final errorMsg = e is ApiException
+          ? e.userFriendlyMessage
+          : e.toString().replaceFirst('Exception: ', '');
       state = OvertimeActionState(isLoading: false, errorMessage: errorMsg);
       return false;
     }
@@ -243,35 +204,19 @@ class OvertimeActionNotifier extends StateNotifier<OvertimeActionState> {
     String? attachmentPath,
     Uint8List? attachmentBytes,
     String? attachmentName,
-  }) async {
-    state = const OvertimeActionState(isLoading: true);
-    try {
-      final res = await _repository.submitOvertimeForm(
-        entries: entries,
-        reason: reason,
-        overtimeType: overtimeType,
-        reasonCategory: reasonCategory,
-        attachmentPath: attachmentPath,
-        attachmentBytes: attachmentBytes,
-        attachmentName: attachmentName,
+  }) =>
+      _runAction(
+        () => _repository.submitOvertimeForm(
+          entries: entries,
+          reason: reason,
+          overtimeType: overtimeType,
+          reasonCategory: reasonCategory,
+          attachmentPath: attachmentPath,
+          attachmentBytes: attachmentBytes,
+          attachmentName: attachmentName,
+        ),
+        'Permohonan lembur berhasil dikirim.',
       );
-      _ref.invalidate(myOvertimeListProvider);
-      _ref.invalidate(overtimeApprovalsProvider);
-      final msg =
-          res['message'] as String? ?? 'Permohonan lembur berhasil dikirim.';
-      state = OvertimeActionState(isSuccess: true, successMessage: msg);
-      return true;
-    } catch (e) {
-      final String errorMsg;
-      if (e is ApiException) {
-        errorMsg = e.userFriendlyMessage;
-      } else {
-        errorMsg = e.toString().replaceFirst('Exception: ', '');
-      }
-      state = OvertimeActionState(isLoading: false, errorMessage: errorMsg);
-      return false;
-    }
-  }
 
   Future<bool> updateOvertime({
     required int id,
@@ -287,104 +232,50 @@ class OvertimeActionNotifier extends StateNotifier<OvertimeActionState> {
     Uint8List? attachmentBytes,
     String? attachmentName,
     bool removeAttachment = false,
-  }) async {
-    state = const OvertimeActionState(isLoading: true);
-    try {
-      final res = await _repository.updateOvertime(
-        id: id,
-        date: date,
-        endDate: endDate,
-        startTime: startTime,
-        endTime: endTime,
-        reason: reason,
-        entries: entries,
-        overtimeType: overtimeType,
-        reasonCategory: reasonCategory,
-        attachmentPath: attachmentPath,
-        attachmentBytes: attachmentBytes,
-        attachmentName: attachmentName,
-        removeAttachment: removeAttachment,
+  }) =>
+      _runAction(
+        () => _repository.updateOvertime(
+          id: id,
+          date: date,
+          endDate: endDate,
+          startTime: startTime,
+          endTime: endTime,
+          reason: reason,
+          entries: entries,
+          overtimeType: overtimeType,
+          reasonCategory: reasonCategory,
+          attachmentPath: attachmentPath,
+          attachmentBytes: attachmentBytes,
+          attachmentName: attachmentName,
+          removeAttachment: removeAttachment,
+        ),
+        'Permohonan lembur berhasil diperbarui.',
       );
-      _ref.invalidate(myOvertimeListProvider);
-      _ref.invalidate(overtimeApprovalsProvider);
-      final msg =
-          res['message'] as String? ?? 'Permohonan lembur berhasil diperbarui.';
-      state = OvertimeActionState(isSuccess: true, successMessage: msg);
-      return true;
-    } catch (e) {
-      final String errorMsg;
-      if (e is ApiException) {
-        errorMsg = e.userFriendlyMessage;
-      } else {
-        errorMsg = e.toString().replaceFirst('Exception: ', '');
-      }
-      state = OvertimeActionState(isLoading: false, errorMessage: errorMsg);
-      return false;
-    }
-  }
 
   Future<bool> cancelOvertime({
     required int id,
     String? reason,
-  }) async {
-    state = const OvertimeActionState(isLoading: true);
-    try {
-      final res = await _repository.cancelOvertime(
-        id: id,
-        reason: reason,
+  }) =>
+      _runAction(
+        () => _repository.cancelOvertime(id: id, reason: reason),
+        'Permohonan lembur berhasil dibatalkan.',
       );
-      _ref.invalidate(myOvertimeListProvider);
-      _ref.invalidate(overtimeApprovalsProvider);
-      final msg = res['message'] as String? ?? 'Permohonan lembur berhasil dibatalkan.';
-      state = OvertimeActionState(isSuccess: true, successMessage: msg);
-      return true;
-    } catch (e) {
-      final String errorMsg;
-      if (e is ApiException) {
-        errorMsg = e.userFriendlyMessage;
-      } else {
-        errorMsg = e.toString().replaceFirst('Exception: ', '');
-      }
-      state = OvertimeActionState(isLoading: false, errorMessage: errorMsg);
-      return false;
-    }
-  }
 
   Future<bool> processApproval({
     required int id,
     required String action,
     String? notes,
-  }) async {
-    state = const OvertimeActionState(isLoading: true);
-    try {
-      final res = await _repository.takeApprovalAction(
-        id: id,
-        action: action,
-        notes: notes,
+  }) =>
+      _runAction(
+        () => _repository.takeApprovalAction(
+          id: id,
+          action: action,
+          notes: notes,
+        ),
+        action == 'approved'
+            ? 'Pengajuan lembur berhasil disetujui.'
+            : 'Pengajuan lembur telah ditolak.',
       );
-      _ref.invalidate(overtimeApprovalsProvider);
-      _ref.invalidate(myOvertimeListProvider);
-      final defaultMsg = action == 'approved'
-          ? 'Pengajuan lembur berhasil disetujui.'
-          : 'Pengajuan lembur telah ditolak.';
-      final msg = res['message'] as String? ?? defaultMsg;
-      state = OvertimeActionState(isSuccess: true, successMessage: msg);
-      return true;
-    } catch (e) {
-      final String errorMsg;
-      if (e is ApiException) {
-        errorMsg = e.userFriendlyMessage;
-      } else {
-        errorMsg = e.toString().replaceFirst('Exception: ', '');
-      }
-      state = OvertimeActionState(isLoading: false, errorMessage: errorMsg);
-      return false;
-    }
-  }
-
-  void reset() {
-    state = const OvertimeActionState();
-  }
 }
 
 final overtimeActionProvider =

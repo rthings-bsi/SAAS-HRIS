@@ -69,10 +69,6 @@ class AttendanceActionNotifier extends StateNotifier<AttendanceActionState> {
     this._ref,
   ) : super(const AttendanceActionState());
 
-  void clearMessages() {
-    state = state.copyWith(errorMessage: null, successMessage: null);
-  }
-
   Future<bool> recordAttendance({
     required bool isClockIn,
     String? overridePhotoPath,
@@ -81,10 +77,8 @@ class AttendanceActionNotifier extends StateNotifier<AttendanceActionState> {
     state = state.copyWith(isLoading: true, errorMessage: null, successMessage: null);
 
     try {
-      // 1. Request & retrieve GPS coordinates via geolocator
       final position = await _locationService.getCurrentPosition();
 
-      // 2. Check position.isMocked: immediately halt if fake GPS detected
       if (position.isMocked) {
         state = state.copyWith(
           isLoading: false,
@@ -94,14 +88,12 @@ class AttendanceActionNotifier extends StateNotifier<AttendanceActionState> {
         return false;
       }
 
-      // 3. Request camera and capture selfie
       String? photoPath = overridePhotoPath;
       Uint8List? photoBytes = overridePhotoBytes;
 
       if (photoPath == null && photoBytes == null) {
         final photo = await _cameraService.capturePhoto();
         if (photo == null) {
-          // User cancelled photo capture
           state = state.copyWith(isLoading: false);
           return false;
         }
@@ -112,7 +104,6 @@ class AttendanceActionNotifier extends StateNotifier<AttendanceActionState> {
         }
       }
 
-      // 4. Send multipart request to backend
       if (isClockIn) {
         await _repo.clockIn(
           latitude: position.latitude,
@@ -131,7 +122,6 @@ class AttendanceActionNotifier extends StateNotifier<AttendanceActionState> {
         );
       }
 
-      // 5. Success feedback & refresh today's attendance status
       final successMsg = isClockIn
           ? 'Presensi masuk berhasil dicatat.'
           : 'Presensi pulang berhasil dicatat.';

@@ -7,7 +7,6 @@ use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -163,7 +162,7 @@ class DatabaseSeeder extends Seeder
                 'id_companies' => $company->id_companies,
                 'name' => $item['name'],
                 'email' => $item['email'],
-                'password' => Hash::make('password'),
+                'password' => 'password',
                 'role' => $item['role'],
                 'is_active' => true,
             ]);

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
@@ -9,61 +9,42 @@ import {
   FileText,
   ExternalLink,
   CheckCircle2,
-  AlertCircle,
   CalendarCheck,
   CalendarDays,
   Clock,
-  Sparkles,
-  ArrowUpRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Modal } from "@/components/ui/Modal";
-import { TableSkeleton, Skeleton } from "@/components/ui/LoadingSkeleton";
+import { MobileFab } from "@/components/ui/MobileFab";
+import { ToastBanner, useToast } from "@/components/ui/ToastBanner";
+import { TableSkeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { SingleDateRangePicker } from "@/components/ui/SingleDateRangePicker";
 import apiClient from "@/lib/axios";
-import { cn, formatDate } from "@/lib/utils";
-import type { ApiResponse, LeaveRequest, LeaveType, LeaveBalance, User } from "@/types";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+import { cn, formatDate, unwrapList } from "@/lib/utils";
+import type { ApiResponse, LeaveRequest, LeaveType, LeaveBalance } from "@/types";
 
 export default function LeavesPage() {
   const queryClient = useQueryClient();
-
-  // 1. Role Detection
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User);
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-    }
-  }, []);
-
-  const isEmployee = currentUser?.role === "employee";
+  const { isEmployee } = useCurrentUser();
 
   const [activeTab, setActiveTab] = useState<"approvals" | "types">("approvals");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  // Approval / Rejection Modal State
   const [actionTarget, setActionTarget] = useState<LeaveRequest | null>(null);
   const [actionType, setActionType] = useState<"approved" | "rejected" | null>(null);
   const [rejectionNotes, setRejectionNotes] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Create Leave Type Modal State
   const [isCreateTypeOpen, setIsCreateTypeOpen] = useState(false);
   const [newTypeName, setNewTypeName] = useState("");
   const [newTypeQuota, setNewTypeQuota] = useState("12");
   const [newTypeIsPaid, setNewTypeIsPaid] = useState(true);
   const [createTypeError, setCreateTypeError] = useState<string | null>(null);
 
-  // Apply Leave Modal State (Employee self-service)
   const [isApplyLeaveOpen, setIsApplyLeaveOpen] = useState(false);
   const [applyLeaveTypeId, setApplyLeaveTypeId] = useState("");
   const [applyStartDate, setApplyStartDate] = useState("");
@@ -71,9 +52,8 @@ export default function LeavesPage() {
   const [applyReason, setApplyReason] = useState("");
   const [applyAttachment, setApplyAttachment] = useState<File | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
-  const [toastNotice, setToastNotice] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const { toast: toastNotice, showToast, dismiss: dismissToast } = useToast();
 
-  // Queries
   const {
     data: leaveRequests = [],
     isLoading: isRequestsLoading,
@@ -90,22 +70,8 @@ export default function LeavesPage() {
       }
       const response = await apiClient.get<
         ApiResponse<LeaveRequest[] | { data: LeaveRequest[] }>
-      >(endpoint, {
-        params,
-      });
-      if (response.data.success && response.data.data) {
-        if (Array.isArray(response.data.data)) {
-          return response.data.data;
-        }
-        if (
-          typeof response.data.data === "object" &&
-          "data" in response.data.data &&
-          Array.isArray(response.data.data.data)
-        ) {
-          return response.data.data.data;
-        }
-      }
-      return [];
+      >(endpoint, { params });
+      return response.data.success ? unwrapList<LeaveRequest>(response.data.data) : [];
     },
     enabled: activeTab === "approvals" || isEmployee,
   });
@@ -120,51 +86,27 @@ export default function LeavesPage() {
     queryKey: ["leave-types"],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<LeaveType[]>>("/leave/types");
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<LeaveType>(response.data.data) : [];
     },
     enabled: activeTab === "types" || isApplyLeaveOpen,
   });
 
-  // Leave Balances (untuk kalkulasi kuota cuti karyawan)
-  const {
-    data: leaveBalances = [],
-    isLoading: isBalancesLoading,
-    refetch: refetchBalances,
-  } = useQuery({
+  const { data: leaveBalances = [] } = useQuery({
     queryKey: ["employee-leave-balances"],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<LeaveBalance[]>>("/leave/balance");
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<LeaveBalance>(response.data.data) : [];
     },
     enabled: isEmployee,
   });
 
-  // User's own leave requests for disabling booked dates in Apply Leave Calendar
   const { data: myOwnRequests = [] } = useQuery({
     queryKey: ["my-own-leave-requests"],
     queryFn: async () => {
       const response = await apiClient.get<
         ApiResponse<LeaveRequest[] | { data: LeaveRequest[] }>
       >("/leave/my-requests");
-      if (response.data.success && response.data.data) {
-        if (Array.isArray(response.data.data)) {
-          return response.data.data;
-        }
-        if (
-          typeof response.data.data === "object" &&
-          "data" in response.data.data &&
-          Array.isArray(response.data.data.data)
-        ) {
-          return response.data.data.data;
-        }
-      }
-      return [];
+      return response.data.success ? unwrapList<LeaveRequest>(response.data.data) : [];
     },
     enabled: isApplyLeaveOpen,
   });
@@ -232,11 +174,7 @@ export default function LeavesPage() {
       setActionType(null);
       setRejectionNotes("");
       setActionError(null);
-      setToastNotice({
-        type: "success",
-        message: "Status permohonan cuti berhasil diperbarui.",
-      });
-      setTimeout(() => setToastNotice(null), 4000);
+      showToast("success", "Status permohonan cuti berhasil diperbarui.");
     },
     onError: (err: { response?: { data?: { message?: string } }; message?: string }) => {
       const msg = err.response?.data?.message || err.message || "Gagal memproses permohonan.";
@@ -256,11 +194,7 @@ export default function LeavesPage() {
       setNewTypeQuota("12");
       setNewTypeIsPaid(true);
       setCreateTypeError(null);
-      setToastNotice({
-        type: "success",
-        message: "Tipe cuti baru berhasil ditambahkan.",
-      });
-      setTimeout(() => setToastNotice(null), 4000);
+      showToast("success", "Tipe cuti baru berhasil ditambahkan.");
     },
     onError: (err: { response?: { data?: { message?: string } }; message?: string }) => {
       const msg = err.response?.data?.message || err.message || "Gagal membuat jenis cuti.";
@@ -292,11 +226,10 @@ export default function LeavesPage() {
       setApplyReason("");
       setApplyAttachment(null);
       setApplyError(null);
-      setToastNotice({
-        type: "success",
-        message: "Permohonan izin cuti berhasil diajukan dan sedang menunggu persetujuan atasan.",
-      });
-      setTimeout(() => setToastNotice(null), 4000);
+      showToast(
+        "success",
+        "Permohonan izin cuti berhasil diajukan dan sedang menunggu persetujuan atasan."
+      );
     },
     onError: (err: { response?: { data?: { message?: string } }; message?: string }) => {
       setApplyError(
@@ -392,7 +325,6 @@ export default function LeavesPage() {
         </div>
 
         <div className="hidden sm:flex items-center gap-2 self-start sm:self-auto">
-          {/* Tombol Utama Ajukan Cuti (Apple HIG 48px touch target) */}
           <button
             type="button"
             onClick={() => {
@@ -421,34 +353,7 @@ export default function LeavesPage() {
         </div>
       </div>
 
-      {/* 2. Toast Notice */}
-      {toastNotice && (
-        <div
-          role="status"
-          className={cn(
-            "flex items-center justify-between p-3.5 sm:p-4 rounded-2xl text-xs sm:text-sm font-medium border shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all",
-            toastNotice.type === "success"
-              ? "bg-emerald-50/90 border-emerald-200 text-emerald-800"
-              : "bg-rose-50/90 border-rose-200 text-rose-800"
-          )}
-        >
-          <div className="flex items-center gap-2.5">
-            {toastNotice.type === "success" ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-            ) : (
-              <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
-            )}
-            <span>{toastNotice.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastNotice(null)}
-            className="text-xs font-semibold hover:underline cursor-pointer ml-3"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
+      <ToastBanner toast={toastNotice} onDismiss={dismissToast} />
 
       {/* 3. Summary Metric Cards (Sembunyikan saat mode mobile) */}
       <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -679,15 +584,7 @@ export default function LeavesPage() {
                           </div>
                         </div>
                       </div>
-                      <StatusBadge
-                        status={
-                          item.status === "approved"
-                            ? "disetujui"
-                            : item.status === "rejected"
-                            ? "ditolak"
-                            : "menunggu"
-                        }
-                      />
+                      <StatusBadge status={item.status} />
                     </div>
 
                     {/* Durasi & Alasan */}
@@ -812,15 +709,7 @@ export default function LeavesPage() {
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-center">
-                          <StatusBadge
-                            status={
-                              item.status === "approved"
-                                ? "disetujui"
-                                : item.status === "rejected"
-                                ? "ditolak"
-                                : "menunggu"
-                            }
-                          />
+                          <StatusBadge status={item.status} />
                         </td>
                         <td className="px-4 py-3.5 text-right">
                           {isEmployee ? (
@@ -955,7 +844,6 @@ export default function LeavesPage() {
         </div>
       )}
 
-      {/* 7. Modal: Ajukan Cuti Mandiri (Apple HIG Sheet Style) */}
       {isApplyLeaveOpen && (
         <Modal
           isOpen={true}
@@ -1046,8 +934,6 @@ export default function LeavesPage() {
                     : undefined
                 }
               />
-              <input type="hidden" name="start_date" value={applyStartDate} />
-              <input type="hidden" name="end_date" value={applyEndDate} />
             </div>
 
             <div>
@@ -1325,18 +1211,13 @@ export default function LeavesPage() {
         </Modal>
       )}
 
-      {/* Floating Action Button (FAB) + Mobile */}
-      <button
-        type="button"
+      <MobileFab
         onClick={() => {
           setApplyError(null);
           setIsApplyLeaveOpen(true);
         }}
-        aria-label="Ajukan Cuti Baru"
-        className="sm:hidden fixed bottom-20 right-4 z-40 w-14 h-14 rounded-full bg-[#16A34A] hover:bg-[#15803D] active:scale-90 text-white shadow-[0_8px_24px_rgba(22,163,74,0.35)] flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"
-      >
-        <Plus className="w-7 h-7 stroke-[2.5]" aria-hidden="true" />
-      </button>
+        ariaLabel="Ajukan Cuti Baru"
+      />
     </div>
   );
 }

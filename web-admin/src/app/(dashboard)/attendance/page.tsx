@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Clock,
@@ -8,26 +8,30 @@ import {
   Camera,
   CheckCircle2,
   AlertCircle,
-  Upload,
   X,
   Navigation,
-  Sparkles,
-  Calendar,
-  ShieldCheck,
-  Radio,
   Timer,
-  Check,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ToastBanner, useToast } from "@/components/ui/ToastBanner";
 import { TableSkeleton, Skeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Modal } from "@/components/ui/Modal";
 import apiClient from "@/lib/axios";
-import { formatDate, formatTime, getLocalDateIso, getLocalMonthIso, cn } from "@/lib/utils";
-import type { ApiResponse, Attendance, TodayAttendance, User } from "@/types";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+import {
+  formatDate,
+  formatTime,
+  getLocalDateIso,
+  getLocalDateTimeSql,
+  getLocalMonthIso,
+  unwrapList,
+  cn,
+} from "@/lib/utils";
+import type { ApiResponse, Attendance, TodayAttendance } from "@/types";
 
 // Fungsi hitung jarak 2 koordinat (Haversine formula dalam meter)
 function calculateDistanceInMeters(
@@ -52,75 +56,35 @@ function calculateDistanceInMeters(
 
 export default function AttendancePage() {
   const queryClient = useQueryClient();
+  const { user: currentUser, isEmployee, canManage } = useCurrentUser();
 
-  // 1. Role Detection
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User);
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-    }
-  }, []);
-
-  const isEmployee = currentUser?.role === "employee";
-  const canManage =
-    currentUser?.role &&
-    ["owner", "hr", "manager", "superadmin", "super_admin"].includes(
-      currentUser.role
-    );
-
-  // Tab State: HR/Manager/Owner dapat beralih antara "recap" dan "my-attendance"
-  const [selectedTab, setSelectedTab] = useState<"recap" | "my-attendance">(
-    "recap"
-  );
+  const [selectedTab, setSelectedTab] = useState<"recap" | "my-attendance">("recap");
   const activeTab = isEmployee ? "my-attendance" : selectedTab;
   const isViewingSelf = activeTab === "my-attendance";
 
-  // Tanggal Hari Ini (Waktu Lokal Klien)
   const todayIso = useMemo(() => getLocalDateIso(), []);
   const currentMonthIso = useMemo(() => getLocalMonthIso(), []);
 
-  // Filter Tanggal untuk Admin/HR (Rekap Harian)
   const [selectedDate, setSelectedDate] = useState(todayIso);
-
-  // Filter Bulan untuk Presensi Mandiri (Riwayat Bulanan)
   const [selectedMonth, setSelectedMonth] = useState(currentMonthIso);
+  const { toast: toastNotice, showToast, dismiss: dismissToast } = useToast();
 
-  // Toast Notifikasi
-  const [toastNotice, setToastNotice] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
-
-  // 2. Query Status Presensi Hari Ini
   const {
     data: todayAttendance,
     isLoading: isTodayLoading,
     isError: isTodayError,
-    error: todayError,
-    refetch: refetchToday,
   } = useQuery({
     queryKey: ["employee-today-attendance-page", todayIso],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<TodayAttendance>>("/attendance/today", {
         params: { date: todayIso },
       });
-      if (res.data.success && res.data.data) {
-        return res.data.data;
-      }
-      return null;
+      return res.data.success && res.data.data ? res.data.data : null;
     },
-    enabled: isViewingSelf || Boolean(canManage),
+    enabled: isViewingSelf || canManage,
     retry: false,
   });
 
-  // 3. Query Log Riwayat Presensi (Cabang Mandiri vs Cabang Admin)
   const {
     data: attendances = [],
     isLoading,
@@ -133,44 +97,18 @@ export default function AttendancePage() {
       : ["attendance-recap", selectedDate],
     queryFn: async () => {
       if (isViewingSelf) {
-        const response = await apiClient.get<
-          ApiResponse<{ data?: Attendance[] } | Attendance[]>
-        >("/attendance/history", {
-          params: { month: selectedMonth, per_page: 31 },
-        });
-        if (response.data.success && response.data.data) {
-          if (Array.isArray(response.data.data)) {
-            return response.data.data;
-          }
-          if (
-            typeof response.data.data === "object" &&
-            "data" in response.data.data &&
-            Array.isArray(response.data.data.data)
-          ) {
-            return response.data.data.data;
-          }
-        }
-        return [];
-      } else {
-        const response = await apiClient.get<
-          ApiResponse<Attendance[] | { attendances: Attendance[] }>
-        >("/attendance/recap", {
-          params: { date: selectedDate },
-        });
-        if (response.data.success && response.data.data) {
-          if (Array.isArray(response.data.data)) {
-            return response.data.data;
-          }
-          if (
-            typeof response.data.data === "object" &&
-            "attendances" in response.data.data &&
-            Array.isArray(response.data.data.attendances)
-          ) {
-            return response.data.data.attendances;
-          }
-        }
-        return [];
+        const response = await apiClient.get<ApiResponse<{ data?: Attendance[] } | Attendance[]>>(
+          "/attendance/history",
+          { params: { month: selectedMonth, per_page: 31 } }
+        );
+        return response.data.success ? unwrapList<Attendance>(response.data.data) : [];
       }
+      const response = await apiClient.get<
+        ApiResponse<Attendance[] | { attendances: Attendance[] }>
+      >("/attendance/recap", { params: { date: selectedDate } });
+      return response.data.success
+        ? unwrapList<Attendance>(response.data.data, "attendances")
+        : [];
     },
   });
 
@@ -257,14 +195,12 @@ export default function AttendancePage() {
       queryClient.invalidateQueries({ queryKey: ["employee-attendance-history-month"] });
       queryClient.invalidateQueries({ queryKey: ["employee-attendance-history-recent"] });
       setIsClockModalOpen(false);
-      setToastNotice({
-        type: "success",
-        message:
-          data.data?.status === "late"
-            ? `Clock-in berhasil! Tercatat terlambat ${data.data.late_duration_minutes} menit.`
-            : "Clock-in berhasil tepat waktu!",
-      });
-      setTimeout(() => setToastNotice(null), 4000);
+      showToast(
+        "success",
+        data.data?.status === "late"
+          ? `Clock-in berhasil! Tercatat terlambat ${data.data.late_duration_minutes} menit.`
+          : "Clock-in berhasil tepat waktu!"
+      );
     },
     onError: (err: { response?: { data?: { message?: string } }; message?: string }) => {
       setClockError(
@@ -294,11 +230,7 @@ export default function AttendancePage() {
       queryClient.invalidateQueries({ queryKey: ["employee-attendance-history-month"] });
       queryClient.invalidateQueries({ queryKey: ["employee-attendance-history-recent"] });
       setIsClockModalOpen(false);
-      setToastNotice({
-        type: "success",
-        message: "Clock-out kepulangan kerja berhasil disimpan!",
-      });
-      setTimeout(() => setToastNotice(null), 4000);
+      showToast("success", "Clock-out kepulangan kerja berhasil disimpan!");
     },
     onError: (err: { response?: { data?: { message?: string } }; message?: string }) => {
       setClockError(
@@ -353,29 +285,21 @@ export default function AttendancePage() {
         return;
       }
 
-      const pad = (n: number) => String(n).padStart(2, "0");
-      const now = new Date();
-      const deviceTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-
       const formData = new FormData();
       formData.append("latitude", lat.toString());
       formData.append("longitude", lon.toString());
       formData.append("photo", photoFile);
-      formData.append("device_time", deviceTime);
+      formData.append("device_time", getLocalDateTimeSql());
 
       clockInMutation.mutate(formData);
     } else {
-      const pad = (n: number) => String(n).padStart(2, "0");
-      const now = new Date();
-      const deviceTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-
       const formData = new FormData();
       formData.append("latitude", lat.toString());
       formData.append("longitude", lon.toString());
       if (clockPhoto) {
         formData.append("photo", clockPhoto);
       }
-      formData.append("device_time", deviceTime);
+      formData.append("device_time", getLocalDateTimeSql());
 
       clockOutMutation.mutate(formData);
     }
@@ -419,7 +343,6 @@ export default function AttendancePage() {
           </p>
         </div>
 
-        {/* Filter Toolbar (Apple HIG Segmented & 44px Touch Targets) */}
         <div className="flex items-center gap-2 self-start sm:self-auto">
           {isViewingSelf ? (
             <input
@@ -510,36 +433,8 @@ export default function AttendancePage() {
         </div>
       )}
 
-      {/* 2. Toast Feedback */}
-      {toastNotice && (
-        <div
-          role="status"
-          className={cn(
-            "flex items-center justify-between p-3.5 sm:p-4 rounded-2xl text-xs sm:text-sm font-medium border shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all",
-            toastNotice.type === "success"
-              ? "bg-emerald-50/90 border-emerald-200 text-emerald-800"
-              : "bg-rose-50/90 border-rose-200 text-rose-800"
-          )}
-        >
-          <div className="flex items-center gap-2.5">
-            {toastNotice.type === "success" ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-            ) : (
-              <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
-            )}
-            <span>{toastNotice.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastNotice(null)}
-            className="text-xs font-semibold hover:underline cursor-pointer ml-3"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
+      <ToastBanner toast={toastNotice} onDismiss={dismissToast} />
 
-      {/* 3. Apple Live Activity Widget: Status Hari Ini (Presensi Mandiri) */}
       {isViewingSelf && (
         <div className="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
@@ -552,17 +447,7 @@ export default function AttendancePage() {
                 Live Status Presensi Hari Ini
               </h2>
               {currentAtt ? (
-                <StatusBadge
-                  status={
-                    currentAtt.status === "present"
-                      ? "hadir"
-                      : currentAtt.status === "late"
-                      ? "terlambat"
-                      : currentAtt.status === "on_time"
-                      ? "on_time"
-                      : "alpha"
-                  }
-                />
+                <StatusBadge status={currentAtt.status} />
               ) : (
                 <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200/80">
                   Belum Absen
@@ -580,7 +465,6 @@ export default function AttendancePage() {
                 </strong>
               </span>
 
-              {/* Tombol Utama Presensi Masuk / Pulang (Apple HIG 48px Touch Target) */}
               {!currentAtt?.clock_in_time ? (
                 <button
                   type="button"
@@ -786,19 +670,7 @@ export default function AttendancePage() {
                         </div>
                       </div>
                     </div>
-                    <StatusBadge
-                      status={
-                        item.status === "on_time"
-                          ? "on_time"
-                          : item.status === "present"
-                          ? "hadir"
-                          : item.status === "late"
-                          ? "terlambat"
-                          : item.status === "absent"
-                          ? "alpha"
-                          : "cuti"
-                      }
-                    />
+                    <StatusBadge status={item.status} />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-[11px] p-2.5 rounded-xl bg-slate-50/80 border border-slate-100 font-mono">
@@ -890,19 +762,7 @@ export default function AttendancePage() {
                           : "-"}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <StatusBadge
-                          status={
-                            item.status === "on_time"
-                              ? "on_time"
-                              : item.status === "present"
-                              ? "hadir"
-                              : item.status === "late"
-                              ? "terlambat"
-                              : item.status === "absent"
-                              ? "alpha"
-                              : "cuti"
-                          }
-                        />
+                        <StatusBadge status={item.status} />
                       </td>
                     </tr>
                   ))}
@@ -913,7 +773,6 @@ export default function AttendancePage() {
         )}
       </div>
 
-      {/* 5. Modal: Presensi Mandiri (Apple Sheet Style) */}
       {isClockModalOpen && (
         <Modal
           isOpen={true}

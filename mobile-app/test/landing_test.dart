@@ -103,23 +103,54 @@ void main() {
     await pumpLanding(const Size(640, 900));
     expect(tester.takeException(), isNull);
 
-    // Standard 375px phone: verify all SPINDO HRIS sections & interactive controls
+    // Standard 375px phone: verify Bento HRIS sections & interactive controls
     await pumpLanding(const Size(375, 844));
     expect(tester.takeException(), isNull);
 
-    // Hero & 4 Value Strip pillars
-    expect(find.text('Aman & Terpercaya'), findsOneWidget);
-    expect(find.text('Akses Mudah'), findsOneWidget);
-    expect(find.text('Terintegrasi'), findsOneWidget);
-    expect(find.text('Dukungan Profesional'), findsOneWidget);
+    // Hero & 4 Bento feature cards + bottom banner
+    expect(find.text('Masuk Sekarang'), findsOneWidget);
+    expect(find.text('Absensi &\nPresensi'), findsOneWidget);
+    expect(find.text('Pengajuan\n& Approval'), findsOneWidget);
+    expect(find.text('Data Karyawan'), findsOneWidget);
+    expect(find.text('Laporan &\nAnalitik'), findsOneWidget);
+    expect(find.text('HR Digital untuk\nProduktivitas Lebih Baik'), findsOneWidget);
+    expect(find.text('Learn More'), findsOneWidget);
 
-    // Extra sections and company-specific SPINDO branding should not be present
+    // Extra sections, removed header/hero pills & quick-tour overlay, and company-specific SPINDO branding should not be present
+    expect(find.byKey(const Key('landing_top_login_btn')), findsNothing);
+    expect(find.byKey(const Key('landing_status_pill_btn')), findsNothing);
+    expect(find.text('Platform SDM Terintegrasi'), findsNothing);
+    expect(find.text('Together for a Better Tomorrow'), findsNothing);
+    expect(find.text('Check-In Geofence Akurat'), findsNothing);
     expect(find.textContaining('SPINDO'), findsNothing);
     expect(find.textContaining('Steel Pipe'), findsNothing);
     expect(find.text('Tentang HRIS SPINDO'), findsNothing);
     expect(find.text('Mengapa Memilih SPINDO HRIS?'), findsNothing);
 
-    // Tap 'Pelajari Lebih Lanjut' -> opens 'Informasi Akses Akun' sheet
+    // Tapping Hero building card should not open removed quick-tour overlay
+    await tester.tap(find.byKey(const Key('landing_hero_building_card')));
+    await tester.pumpAndSettle();
+    expect(find.text('Check-In Geofence Akurat'), findsNothing);
+
+    // Tap Bento feature card -> interactive sandbox sheet
+    await tester.ensureVisible(find.byKey(const Key('landing_bento_feature_0')));
+    await tester.tap(find.byKey(const Key('landing_bento_feature_0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Simulasi Presensi GPS'), findsOneWidget);
+    await tester.tap(find.text('Clock In'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clock In 08:01 · Radius 14m'), findsOneWidget);
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+
+    // Tap tilted phone illustration -> cycles productivity highlight chip
+    await tester.ensureVisible(find.byKey(const Key('landing_phone_interactive')));
+    await tester.tap(find.byKey(const Key('landing_phone_interactive')));
+    await tester.pumpAndSettle();
+    expect(find.text('Presensi GPS Anti-Mock'), findsOneWidget);
+
+    // Tap 'Learn More' -> opens 'Informasi Akses Akun' sheet
+    await tester.ensureVisible(find.byKey(const Key('landing_learn_more_btn')));
     await tester.tap(find.byKey(const Key('landing_learn_more_btn')));
     await tester.pumpAndSettle();
     expect(find.text('Informasi Akses Akun'), findsOneWidget);
@@ -183,7 +214,7 @@ void main() {
     expect(find.byType(MobileLandingScreen), findsOneWidget);
     expect(find.byType(LoginScreen), findsNothing);
 
-    await tester.tap(find.byKey(const Key('landing_top_login_btn')));
+    await tester.tap(find.byKey(const Key('landing_login_cta')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextFormField).at(0),

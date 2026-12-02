@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -13,30 +13,24 @@ import {
   FileText,
   Sliders,
   Users,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
   Info,
-  Calendar,
-  Sparkles,
   TrendingUp,
-  ShieldCheck,
-  UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Modal } from "@/components/ui/Modal";
+import { ToastBanner, useToast } from "@/components/ui/ToastBanner";
 import { TableSkeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import apiClient from "@/lib/axios";
+import apiClient, { downloadPdfBlob } from "@/lib/axios";
+import { useCurrentUser } from "@/lib/useCurrentUser";
 import { cn } from "@/lib/utils";
 import type {
   ApiResponse,
   PerformancePeriod,
   PerformanceCriterion,
   PerformanceEvaluation,
-  User,
 } from "@/types";
 
 interface PeriodDetailResponse {
@@ -49,46 +43,19 @@ export default function PerformanceDetailPage() {
   const params = useParams();
   const periodId = Number(params.id);
   const queryClient = useQueryClient();
+  const { user: currentUser, isEmployee, canManage } = useCurrentUser();
 
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User);
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-    }
-  }, []);
-
-  const isEmployee = currentUser?.role === "employee";
-  const canManage =
-    currentUser?.role &&
-    ["owner", "hr", "manager", "superadmin", "super_admin"].includes(
-      currentUser.role
-    );
-
-  const [activeTab, setActiveTab] = useState<
+  const [selectedTab, setSelectedTab] = useState<
     "ranking" | "scoring" | "criteria" | "my-report"
-  >(isEmployee ? "my-report" : "ranking");
+  >("ranking");
+  const activeTab = isEmployee ? "my-report" : selectedTab;
+  const setActiveTab = setSelectedTab;
 
-  useEffect(() => {
-    if (isEmployee) {
-      setActiveTab("my-report");
-    }
-  }, [isEmployee]);
-
-  // Local state for scoring form
-  const [localScores, setLocalScores] = useState<Record<string, number>>({});
-  const [isDirty, setIsDirty] = useState(false);
-  const [notification, setNotification] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
+  const [scoreOverrides, setScoreOverrides] = useState<Record<string, number>>(
+    {}
+  );
+  const isDirty = Object.keys(scoreOverrides).length > 0;
+  const { toast, showToast, dismiss } = useToast(0);
 
   // Criteria Edit Modal
   const [editingCriterion, setEditingCriterion] =
@@ -122,10 +89,10 @@ export default function PerformanceDetailPage() {
 
   const period = data?.period;
   const criteria = data?.criteria || [];
-  const evaluations = data?.evaluations || [];
+  const evaluations = useMemo(() => data?.evaluations ?? [], [data?.evaluations]);
 
   // Identify employee's own evaluation record
-  const myEvaluation = React.useMemo(() => {
+  const myEvaluation = useMemo(() => {
     if (!currentUser || evaluations.length === 0) return null;
     return (
       evaluations.find(
@@ -136,22 +103,29 @@ export default function PerformanceDetailPage() {
     );
   }, [currentUser, evaluations]);
 
-  // Populate local scores from evaluations
-  useEffect(() => {
-    if (evaluations.length > 0) {
-      const initial: Record<string, number> = {};
-      evaluations.forEach((evalItem) => {
-        evalItem.details?.forEach((detail) => {
-          const key = `${evalItem.id_performance_evaluations}_${detail.id_performance_criteria}`;
-          initial[key] = Number(detail.raw_score);
-        });
+  const baseScores = useMemo(() => {
+    const initial: Record<string, number> = {};
+    evaluations.forEach((evalItem) => {
+      evalItem.details?.forEach((detail) => {
+        const key = `${evalItem.id_performance_evaluations}_${detail.id_performance_criteria}`;
+        initial[key] = Number(detail.raw_score);
       });
-      setLocalScores(initial);
-      setIsDirty(false);
-    }
+    });
+    return initial;
   }, [evaluations]);
 
-  // Mutations
+  const localScores = useMemo(
+    () => ({ ...baseScores, ...scoreOverrides }),
+    [baseScores, scoreOverrides]
+  );
+
+  const handleMutationError = (
+    err: { response?: { data?: { message?: string } }; message?: string },
+    fallback: string
+  ) => {
+    showToast("error", err.response?.data?.message || err.message || fallback);
+  };
+
   const syncMutation = useMutation({
     mutationFn: async () => {
       const response = await apiClient.post<
@@ -163,24 +137,16 @@ export default function PerformanceDetailPage() {
       queryClient.invalidateQueries({
         queryKey: ["performance-period", periodId],
       });
-      setNotification({
-        type: "success",
-        message:
-          res.message || "Berhasil mensinkronkan pegawai dan data presensi.",
-      });
+      setScoreOverrides({});
+      showToast(
+        "success",
+        res.message || "Berhasil mensinkronkan pegawai dan data presensi."
+      );
     },
     onError: (err: {
       response?: { data?: { message?: string } };
       message?: string;
-    }) => {
-      setNotification({
-        type: "error",
-        message:
-          err.response?.data?.message ||
-          err.message ||
-          "Gagal sinkronisasi data pegawai.",
-      });
-    },
+    }) => handleMutationError(err, "Gagal sinkronisasi data pegawai."),
   });
 
   const calculateMutation = useMutation({
@@ -194,24 +160,16 @@ export default function PerformanceDetailPage() {
       queryClient.invalidateQueries({
         queryKey: ["performance-period", periodId],
       });
-      setNotification({
-        type: "success",
-        message: res.message || "Kalkulasi SMART berhasil diperbarui.",
-      });
+      showToast(
+        "success",
+        res.message || "Kalkulasi SMART berhasil diperbarui."
+      );
       setActiveTab("ranking");
     },
     onError: (err: {
       response?: { data?: { message?: string } };
       message?: string;
-    }) => {
-      setNotification({
-        type: "error",
-        message:
-          err.response?.data?.message ||
-          err.message ||
-          "Gagal menjalankan kalkulasi SMART.",
-      });
-    },
+    }) => handleMutationError(err, "Gagal menjalankan kalkulasi SMART."),
   });
 
   const finalizeMutation = useMutation({
@@ -225,23 +183,15 @@ export default function PerformanceDetailPage() {
       queryClient.invalidateQueries({
         queryKey: ["performance-period", periodId],
       });
-      setNotification({
-        type: "success",
-        message: "Periode evaluasi berhasil difinalisasi dan dikunci.",
-      });
+      showToast(
+        "success",
+        "Periode evaluasi berhasil difinalisasi dan dikunci."
+      );
     },
     onError: (err: {
       response?: { data?: { message?: string } };
       message?: string;
-    }) => {
-      setNotification({
-        type: "error",
-        message:
-          err.response?.data?.message ||
-          err.message ||
-          "Gagal memfinalisasi periode.",
-      });
-    },
+    }) => handleMutationError(err, "Gagal memfinalisasi periode."),
   });
 
   const saveScoresMutation = useMutation({
@@ -264,25 +214,16 @@ export default function PerformanceDetailPage() {
       queryClient.invalidateQueries({
         queryKey: ["performance-period", periodId],
       });
-      setIsDirty(false);
-      setNotification({
-        type: "success",
-        message:
-          "Nilai kinerja berhasil disimpan. Jalankan kalkulasi untuk melihat pembaruan peringkat.",
-      });
+      setScoreOverrides({});
+      showToast(
+        "success",
+        "Nilai kinerja berhasil disimpan. Jalankan kalkulasi untuk melihat pembaruan peringkat."
+      );
     },
     onError: (err: {
       response?: { data?: { message?: string } };
       message?: string;
-    }) => {
-      setNotification({
-        type: "error",
-        message:
-          err.response?.data?.message ||
-          err.message ||
-          "Gagal menyimpan nilai kinerja.",
-      });
-    },
+    }) => handleMutationError(err, "Gagal menyimpan nilai kinerja."),
   });
 
   const updateCriterionMutation = useMutation({
@@ -306,23 +247,12 @@ export default function PerformanceDetailPage() {
         queryKey: ["performance-period", periodId],
       });
       setEditingCriterion(null);
-      setNotification({
-        type: "success",
-        message: "Bobot kriteria berhasil diperbarui.",
-      });
+      showToast("success", "Bobot kriteria berhasil diperbarui.");
     },
     onError: (err: {
       response?: { data?: { message?: string } };
       message?: string;
-    }) => {
-      setNotification({
-        type: "error",
-        message:
-          err.response?.data?.message ||
-          err.message ||
-          "Gagal memperbarui kriteria.",
-      });
-    },
+    }) => handleMutationError(err, "Gagal memperbarui kriteria."),
   });
 
   const resetCriteriaMutation = useMutation({
@@ -336,23 +266,15 @@ export default function PerformanceDetailPage() {
       queryClient.invalidateQueries({
         queryKey: ["performance-period", periodId],
       });
-      setNotification({
-        type: "success",
-        message: "Kriteria berhasil direset ke standar default (K1-K4).",
-      });
+      showToast(
+        "success",
+        "Kriteria berhasil direset ke standar default (K1-K4)."
+      );
     },
     onError: (err: {
       response?: { data?: { message?: string } };
       message?: string;
-    }) => {
-      setNotification({
-        type: "error",
-        message:
-          err.response?.data?.message ||
-          err.message ||
-          "Gagal mereset kriteria default.",
-      });
-    },
+    }) => handleMutationError(err, "Gagal mereset kriteria default."),
   });
 
   const handleScoreChange = (
@@ -361,8 +283,7 @@ export default function PerformanceDetailPage() {
     val: number
   ) => {
     const key = `${evalId}_${critId}`;
-    setLocalScores((prev) => ({ ...prev, [key]: val }));
-    setIsDirty(true);
+    setScoreOverrides((prev) => ({ ...prev, [key]: val }));
   };
 
   const handleSaveAllScores = () => {
@@ -387,31 +308,12 @@ export default function PerformanceDetailPage() {
   };
 
   const handleDownloadPdf = () => {
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("hris_token") : null;
-    const url = `${
-      process.env.NEXT_PUBLIC_API_URL || "/api/v1"
-    }/performance/periods/${periodId}/pdf`;
-
-    fetch(url, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Gagal mengunduh dokumen PDF.");
-        return res.blob();
-      })
-      .then((blob) => {
-        const fileUrl = window.URL.createObjectURL(blob);
-        window.open(fileUrl, "_blank");
-      })
-      .catch((err) => {
-        setNotification({
-          type: "error",
-          message: err.message || "Terjadi kesalahan saat mengunduh PDF.",
-        });
-      });
+    downloadPdfBlob(
+      `/performance/periods/${periodId}/pdf`,
+      `laporan-kinerja-${periodId}.pdf`
+    ).catch((err: Error) => {
+      showToast("error", err.message || "Terjadi kesalahan saat mengunduh PDF.");
+    });
   };
 
   if (isLoading) return <TableSkeleton rows={8} />;
@@ -438,7 +340,6 @@ export default function PerformanceDetailPage() {
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto">
-      {/* 1. Header & Navigation (Apple HIG Large Title with Back Pill) */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
@@ -518,36 +419,8 @@ export default function PerformanceDetailPage() {
         </div>
       </div>
 
-      {/* 2. Notification Alert */}
-      {notification && (
-        <div
-          role="status"
-          className={cn(
-            "flex items-center justify-between p-3.5 sm:p-4 rounded-2xl text-xs sm:text-sm font-medium border shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all",
-            notification.type === "success"
-              ? "bg-emerald-50/90 border-emerald-200 text-emerald-800"
-              : "bg-rose-50/90 border-rose-200 text-rose-800"
-          )}
-        >
-          <div className="flex items-center gap-2.5">
-            {notification.type === "success" ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0" />
-            ) : (
-              <AlertCircle className="h-4 w-4 text-rose-600 flex-shrink-0" />
-            )}
-            <span>{notification.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotification(null)}
-            className="text-xs font-semibold hover:underline cursor-pointer ml-3"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
+      <ToastBanner toast={toast} onDismiss={dismiss} />
 
-      {/* 3. Apple Segmented Control Tabs */}
       <div className="inline-flex p-1 bg-slate-200/60 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)] overflow-x-auto max-w-full">
         {isEmployee && (
           <button
@@ -626,14 +499,10 @@ export default function PerformanceDetailPage() {
         )}
       </div>
 
-      {/* ============================================================== */}
-      {/* TAB 0: RAPOR KINERJA SAYA (Apple Inset Personal Scorecard) */}
-      {/* ============================================================== */}
       {activeTab === "my-report" && (
         <div className="space-y-4">
           {myEvaluation ? (
             <div className="space-y-4">
-              {/* Apple HIG Hero Scorecard Banner */}
               <div className="rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-sky-50/40 p-5 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
                   <div className="flex items-center gap-3">
@@ -766,9 +635,6 @@ export default function PerformanceDetailPage() {
         </div>
       )}
 
-      {/* ============================================================== */}
-      {/* TAB 1: HASIL RANKING & REKOMENDASI (EXECUTIVE DASHBOARD) */}
-      {/* ============================================================== */}
       {activeTab === "ranking" && (
         <div className="space-y-4">
           {evaluations.length === 0 ? (
@@ -1014,9 +880,6 @@ export default function PerformanceDetailPage() {
         </div>
       )}
 
-      {/* ============================================================== */}
-      {/* TAB 2: INPUT NILAI PEGAWAI (MANAGEMENT ONLY) */}
-      {/* ============================================================== */}
       {activeTab === "scoring" && canManage && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-sky-50/70 border border-sky-100 p-4 rounded-3xl">
@@ -1131,9 +994,6 @@ export default function PerformanceDetailPage() {
         </div>
       )}
 
-      {/* ============================================================== */}
-      {/* TAB 3: BOBOT KRITERIA SMART (MANAGEMENT ONLY) */}
-      {/* ============================================================== */}
       {activeTab === "criteria" && canManage && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -1242,7 +1102,6 @@ export default function PerformanceDetailPage() {
         </div>
       )}
 
-      {/* Modal Edit Kriteria (Apple Sheet Style) */}
       {editingCriterion && (
         <Modal
           isOpen={!!editingCriterion}

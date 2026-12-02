@@ -10,7 +10,6 @@ use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class EmployeeController extends Controller
 {
@@ -26,44 +25,26 @@ class EmployeeController extends Controller
     public function store(StoreEmployeeRequest $request): JsonResponse
     {
         $employee = DB::transaction(function () use ($request) {
-            $companyId = auth()->user()?->id_companies ?? 1;
+            $companyId = $this->currentUser()?->id_companies ?? 1;
 
             $user = User::create([
                 'id_companies' => $companyId,
                 'name' => $request->input('name'),
                 'email' => $request->input('email'),
-                'password' => Hash::make($request->input('password')),
+                'password' => $request->input('password'),
                 'role' => $request->input('role', 'employee'),
                 'is_active' => true,
             ]);
 
-            $deptName = $request->input('department_name');
-            if (!$deptName && $request->filled('id_departments')) {
-                $deptMap = [
-                    1 => 'Teknologi Informasi',
-                    2 => 'Sumber Daya Manusia',
-                    3 => 'Operasional & Produksi',
-                    4 => 'Keuangan & Akuntansi',
-                    5 => 'Pemasaran & Penjualan',
-                ];
-                $deptName = $deptMap[$request->input('id_departments')] ?? ('Departemen ' . $request->input('id_departments'));
-            }
+            $deptName = $request->input('department_name')
+                ?: ($request->filled('id_departments') ? Employee::resolveDepartmentName($request->input('id_departments')) : null);
 
-            $posName = $request->input('job_position_name');
-            if (!$posName && $request->filled('id_job_positions')) {
-                $posMap = [
-                    1 => 'Direktur Utama',
-                    2 => 'Manajer HRD',
-                    3 => 'Software Engineer',
-                    4 => 'Staff Administrasi',
-                    5 => 'Operator Mesin',
-                ];
-                $posName = $posMap[$request->input('id_job_positions')] ?? ('Jabatan ' . $request->input('id_job_positions'));
-            }
+            $posName = $request->input('job_position_name')
+                ?: ($request->filled('id_job_positions') ? Employee::resolveJobPositionName($request->input('id_job_positions')) : null);
 
             $shiftId = $request->input('id_shifts') ?? Shift::first()?->id_shifts;
 
-            $employee = Employee::create([
+            return Employee::create([
                 'id_companies' => $companyId,
                 'id_users' => $user->id_users,
                 'department_name' => $deptName,
@@ -82,8 +63,6 @@ class EmployeeController extends Controller
                 'bank_account_number' => $request->input('bank_account_number'),
                 'bank_account_holder' => $request->input('bank_account_holder'),
             ]);
-
-            return $employee;
         });
 
         $employee->load(['user', 'shift']);
@@ -104,27 +83,18 @@ class EmployeeController extends Controller
         $employee = Employee::findOrFail($id_employees);
 
         DB::transaction(function () use ($request, $employee) {
-            $user = $employee->user;
-            if ($user) {
-                $userData = [];
-                if ($request->filled('name')) {
-                    $userData['name'] = $request->input('name');
-                }
-                if ($request->filled('email')) {
-                    $userData['email'] = $request->input('email');
-                }
-                if ($request->filled('password')) {
-                    $userData['password'] = Hash::make($request->input('password'));
-                }
-                if ($request->filled('role')) {
-                    $userData['role'] = $request->input('role');
-                }
-                if (!empty($userData)) {
+            if ($user = $employee->user) {
+                $userData = array_filter(
+                    $request->only(['name', 'email', 'password', 'role']),
+                    fn ($value, $key) => $request->filled($key),
+                    ARRAY_FILTER_USE_BOTH
+                );
+                if (! empty($userData)) {
                     $user->update($userData);
                 }
             }
 
-            $employeeFields = [
+            $employeeData = $request->only([
                 'nik',
                 'phone',
                 'gender',
@@ -138,37 +108,21 @@ class EmployeeController extends Controller
                 'bank_account_holder',
                 'annual_leave_quota',
                 'id_shifts',
-            ];
-
-            $employeeData = $request->only($employeeFields);
+            ]);
 
             if ($request->has('department_name')) {
                 $employeeData['department_name'] = $request->input('department_name');
             } elseif ($request->filled('id_departments')) {
-                $deptMap = [
-                    1 => 'Teknologi Informasi',
-                    2 => 'Sumber Daya Manusia',
-                    3 => 'Operasional & Produksi',
-                    4 => 'Keuangan & Akuntansi',
-                    5 => 'Pemasaran & Penjualan',
-                ];
-                $employeeData['department_name'] = $deptMap[$request->input('id_departments')] ?? ('Departemen ' . $request->input('id_departments'));
+                $employeeData['department_name'] = Employee::resolveDepartmentName($request->input('id_departments'));
             }
 
             if ($request->has('job_position_name')) {
                 $employeeData['job_position_name'] = $request->input('job_position_name');
             } elseif ($request->filled('id_job_positions')) {
-                $posMap = [
-                    1 => 'Direktur Utama',
-                    2 => 'Manajer HRD',
-                    3 => 'Software Engineer',
-                    4 => 'Staff Administrasi',
-                    5 => 'Operator Mesin',
-                ];
-                $employeeData['job_position_name'] = $posMap[$request->input('id_job_positions')] ?? ('Jabatan ' . $request->input('id_job_positions'));
+                $employeeData['job_position_name'] = Employee::resolveJobPositionName($request->input('id_job_positions'));
             }
 
-            if (!empty($employeeData)) {
+            if (! empty($employeeData)) {
                 $employee->update($employeeData);
             }
         });
@@ -193,4 +147,3 @@ class EmployeeController extends Controller
         return $this->successResponse(null, 'Karyawan berhasil dihapus.');
     }
 }
-

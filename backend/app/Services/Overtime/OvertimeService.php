@@ -16,17 +16,16 @@ use Illuminate\Validation\ValidationException;
 class OvertimeService
 {
     public function __construct(
-        protected ?NotificationService $notificationService = null
-    ) {
-        $this->notificationService = $notificationService ?? app(NotificationService::class);
-    }
+        protected NotificationService $notificationService
+    ) {}
 
-    private function resolveDateString(mixed $value): string
+    public static function resolveDateString(mixed $value): string
     {
         if ($value instanceof Carbon) {
             return $value->format('Y-m-d');
         }
         $str = (string) $value;
+
         return strlen($str) >= 10 ? substr($str, 0, 10) : $str;
     }
 
@@ -39,19 +38,6 @@ class OvertimeService
         return [$startDt, $endDt, $resolvedEndDate];
     }
 
-    /**
-     * Memvalidasi, mengecek tumpang tindih, dan mengurutkan daftar sesi lembur.
-     *
-     * @param  array<int, array{date: string, end_date?: ?string, start_time: string, end_time: string}>  $entries
-     * @return array{
-     *   items: array<int, array{date: string, end_date: string, start_time: string, end_time: string, duration_hours: float}>,
-     *   header_date: string,
-     *   header_end_date: string,
-     *   header_start_time: string,
-     *   header_end_time: string,
-     *   total_duration: float
-     * }
-     */
     private function normalizeAndValidateEntries(int $employeeId, array $entries, ?int $ignoreId = null): array
     {
         if (empty($entries)) {
@@ -60,7 +46,6 @@ class OvertimeService
             ]);
         }
 
-        /** @var array<int, array{start: Carbon, end: Carbon}> $batchWindows */
         $batchWindows = [];
         $normalized = [];
 
@@ -110,6 +95,7 @@ class OvertimeService
 
         usort($normalized, static function (array $a, array $b): int {
             $cmp = $a['_start_ts'] <=> $b['_start_ts'];
+
             return $cmp !== 0 ? $cmp : ($a['_end_ts'] <=> $b['_end_ts']);
         });
 
@@ -142,9 +128,6 @@ class OvertimeService
         ];
     }
 
-    /**
-     * Menghitung total durasi lembur dalam satuan jam (mendukung lintas hari).
-     */
     public function calculateDurationHours(string $startTime, string $endTime, ?string $startDate = null, ?string $endDate = null): float
     {
         $sDate = $startDate ?: '2000-01-01';
@@ -167,9 +150,6 @@ class OvertimeService
         return round($minutes / 60, 2);
     }
 
-    /**
-     * Memeriksa tumpang tindih interval waktu lembur terhadap pengajuan aktif di database.
-     */
     public function checkOverlap(
         int $employeeId,
         string $date,
@@ -213,8 +193,8 @@ class OvertimeService
             $windows = $existing->items->isNotEmpty() ? $existing->items : collect([$existing]);
 
             foreach ($windows as $win) {
-                $exDate = $this->resolveDateString($win->date);
-                $exEndDate = $win->end_date ? $this->resolveDateString($win->end_date) : $exDate;
+                $exDate = self::resolveDateString($win->date);
+                $exEndDate = $win->end_date ? self::resolveDateString($win->end_date) : $exDate;
                 [$exStart, $exEnd] = $this->parseWindow($exDate, $exEndDate, $win->start_time, $win->end_time);
 
                 if ($exStart->lt($candEnd) && $exEnd->gt($candStart)) {
@@ -226,88 +206,23 @@ class OvertimeService
         }
     }
 
-    /**
-     * Mengajukan permohonan lembur baru (satu sesi).
-     */
     public function applyOvertime(Employee $employee, array $data, ?UploadedFile $attachment = null): OvertimeRequest
     {
-        $endDate = ! empty($data['end_date']) ? $data['end_date'] : $data['date'];
-
-        $duration = $this->calculateDurationHours(
-            $data['start_time'],
-            $data['end_time'],
-            $data['date'],
-            $endDate
-        );
-
-        $this->checkOverlap(
-            $employee->id_employees,
-            $data['date'],
-            $data['start_time'],
-            $data['end_time'],
-            null,
-            $endDate
-        );
-
-        $attachmentPath = $attachment
-            ? $attachment->store("{$employee->id_companies}/overtimes", 'public')
-            : null;
-
-        $overtime = DB::transaction(function () use ($employee, $data, $endDate, $duration, $attachmentPath): OvertimeRequest {
-            $header = OvertimeRequest::create([
-                'id_companies' => $employee->id_companies,
-                'id_employees' => $employee->id_employees,
+        return $this->applyOvertimeBatch(
+            $employee,
+            [[
                 'date' => $data['date'],
-                'end_date' => $endDate,
+                'end_date' => $data['end_date'] ?? null,
                 'start_time' => $data['start_time'],
                 'end_time' => $data['end_time'],
-                'duration_hours' => $duration,
-                'overtime_type' => $data['overtime_type'] ?? null,
-                'reason_category' => $data['reason_category'] ?? null,
-                'reason' => $data['reason'],
-                'attachment_path' => $attachmentPath,
-                'status' => 'pending',
-            ]);
-
-            OvertimeRequestItem::create([
-                'id_companies' => $employee->id_companies,
-                'id_overtime_requests' => $header->id_overtime_requests,
-                'date' => $data['date'],
-                'end_date' => $endDate,
-                'start_time' => $data['start_time'],
-                'end_time' => $data['end_time'],
-                'duration_hours' => $duration,
-            ]);
-
-            return $header;
-        });
-
-        try {
-            $employeeName = $employee->user?->name ?? 'Karyawan';
-            $this->notificationService->notifyAdmins(
-                $employee->id_companies,
-                'overtime',
-                'Pengajuan Lembur Baru',
-                "{$employeeName} mengajukan permohonan lembur pada {$data['date']} ({$data['start_time']} - {$data['end_time']}, {$duration} jam).",
-                [
-                    'url' => '/overtime',
-                    'id_overtime_requests' => $overtime->id_overtime_requests,
-                    'status' => 'pending',
-                ],
-                $employee->id_users
-            );
-        } catch (\Throwable) {
-            // Abaikan kegagalan notifikasi agar transaksi lembur tidak terputus
-        }
-
-        return $overtime->fresh(['items', 'employee.user', 'employee.shift']);
+            ]],
+            $data['reason'],
+            $data['overtime_type'] ?? null,
+            $data['reason_category'] ?? null,
+            $attachment
+        );
     }
 
-    /**
-     * Mengajukan permohonan lembur konsolidasi untuk satu atau beberapa hari / sesi.
-     *
-     * @param  array<int, array{date: string, end_date?: ?string, start_time: string, end_time: string}>  $entries
-     */
     public function applyOvertimeBatch(
         Employee $employee,
         array $entries,
@@ -393,9 +308,6 @@ class OvertimeService
         return $overtime->fresh(['items', 'employee.user', 'employee.shift']);
     }
 
-    /**
-     * Memproses persetujuan atau penolakan pengajuan lembur.
-     */
     public function processApproval(OvertimeRequest $request, User $user, string $action, ?string $notes = null): OvertimeRequest
     {
         if ($request->id_companies !== $user->id_companies) {
@@ -423,8 +335,8 @@ class OvertimeService
         try {
             $empUserId = $fresh->employee?->id_users;
             if ($empUserId) {
-                $dateStr = $this->resolveDateString($fresh->date);
-                $endStr = $fresh->end_date ? $this->resolveDateString($fresh->end_date) : $dateStr;
+                $dateStr = self::resolveDateString($fresh->date);
+                $endStr = $fresh->end_date ? self::resolveDateString($fresh->end_date) : $dateStr;
                 $dateLabel = $endStr !== $dateStr ? "{$dateStr} s/d {$endStr}" : $dateStr;
                 $statusText = $isApproved ? 'Disetujui' : 'Ditolak';
                 $message = $isApproved
@@ -451,9 +363,6 @@ class OvertimeService
         return $fresh;
     }
 
-    /**
-     * Merevisi pengajuan lembur yang masih berstatus pending.
-     */
     public function updateOvertime(
         OvertimeRequest $request,
         Employee $employee,
@@ -479,7 +388,6 @@ class OvertimeService
             || array_key_exists('end_time', $data);
 
         $bundle = null;
-        $singleSchedule = null;
 
         if ($hasEntries) {
             $bundle = $this->normalizeAndValidateEntries(
@@ -488,20 +396,20 @@ class OvertimeService
                 $request->id_overtime_requests
             );
         } elseif ($hasScheduleFields) {
-            $origDate = $this->resolveDateString($request->date);
+            $origDate = self::resolveDateString($request->date);
             $date = $data['date'] ?? $origDate;
 
             if (array_key_exists('end_date', $data) && ! empty($data['end_date'])) {
                 $endDate = $data['end_date'];
             } elseif (isset($data['date']) && $data['date'] !== $origDate) {
-                $origEnd = $request->end_date ? $this->resolveDateString($request->end_date) : $origDate;
+                $origEnd = $request->end_date ? self::resolveDateString($request->end_date) : $origDate;
                 $dayOffset = Carbon::createFromFormat('Y-m-d', $origDate)->startOfDay()
                     ->diffInDays(Carbon::createFromFormat('Y-m-d', $origEnd)->startOfDay(), false);
                 $endDate = Carbon::createFromFormat('Y-m-d', $date)
                     ->addDays(max(0, (int) $dayOffset))
                     ->format('Y-m-d');
             } else {
-                $endDate = $request->end_date ? $this->resolveDateString($request->end_date) : $date;
+                $endDate = $request->end_date ? self::resolveDateString($request->end_date) : $date;
             }
 
             $startDay = Carbon::createFromFormat('Y-m-d', $date)->startOfDay();
@@ -525,12 +433,19 @@ class OvertimeService
                 $endDate
             );
 
-            $singleSchedule = [
-                'date' => $date,
-                'end_date' => $endDate,
-                'start_time' => $startTime,
-                'end_time' => $endTime,
-                'duration_hours' => $duration,
+            $bundle = [
+                'items' => [[
+                    'date' => $date,
+                    'end_date' => $endDate,
+                    'start_time' => $startTime,
+                    'end_time' => $endTime,
+                    'duration_hours' => $duration,
+                ]],
+                'header_date' => $date,
+                'header_end_date' => $endDate,
+                'header_start_time' => $startTime,
+                'header_end_time' => $endTime,
+                'total_duration' => $duration,
             ];
         }
 
@@ -549,48 +464,33 @@ class OvertimeService
             'attachment_path' => $attachmentPath,
         ];
 
-        DB::transaction(function () use ($request, $employee, $bundle, $singleSchedule, $commonFields): void {
-            if ($bundle !== null) {
-                $request->update(array_merge($commonFields, [
-                    'date' => $bundle['header_date'],
-                    'end_date' => $bundle['header_end_date'],
-                    'start_time' => $bundle['header_start_time'],
-                    'end_time' => $bundle['header_end_time'],
-                    'duration_hours' => $bundle['total_duration'],
-                ]));
+        DB::transaction(function () use ($request, $employee, $bundle, $commonFields): void {
+            if ($bundle === null) {
+                $request->update($commonFields);
 
-                $request->items()->delete();
-                foreach ($bundle['items'] as $item) {
-                    OvertimeRequestItem::create([
-                        'id_companies' => $employee->id_companies,
-                        'id_overtime_requests' => $request->id_overtime_requests,
-                        'date' => $item['date'],
-                        'end_date' => $item['end_date'],
-                        'start_time' => $item['start_time'],
-                        'end_time' => $item['end_time'],
-                        'duration_hours' => $item['duration_hours'],
-                    ]);
-                }
                 return;
             }
 
-            if ($singleSchedule !== null) {
-                $request->update(array_merge($commonFields, $singleSchedule));
+            $request->update(array_merge($commonFields, [
+                'date' => $bundle['header_date'],
+                'end_date' => $bundle['header_end_date'],
+                'start_time' => $bundle['header_start_time'],
+                'end_time' => $bundle['header_end_time'],
+                'duration_hours' => $bundle['total_duration'],
+            ]));
 
-                $request->items()->delete();
+            $request->items()->delete();
+            foreach ($bundle['items'] as $item) {
                 OvertimeRequestItem::create([
                     'id_companies' => $employee->id_companies,
                     'id_overtime_requests' => $request->id_overtime_requests,
-                    'date' => $singleSchedule['date'],
-                    'end_date' => $singleSchedule['end_date'],
-                    'start_time' => $singleSchedule['start_time'],
-                    'end_time' => $singleSchedule['end_time'],
-                    'duration_hours' => $singleSchedule['duration_hours'],
+                    'date' => $item['date'],
+                    'end_date' => $item['end_date'],
+                    'start_time' => $item['start_time'],
+                    'end_time' => $item['end_time'],
+                    'duration_hours' => $item['duration_hours'],
                 ]);
-                return;
             }
-
-            $request->update($commonFields);
         });
 
         if ($oldAttachmentPath && $oldAttachmentPath !== $attachmentPath) {
@@ -603,9 +503,6 @@ class OvertimeService
         return $request->fresh(['items', 'employee.user', 'employee.shift', 'approver']);
     }
 
-    /**
-     * Membatalkan pengajuan lembur yang masih berstatus pending oleh karyawan pembuat.
-     */
     public function cancelOvertime(OvertimeRequest $request, Employee $employee, ?string $reason = null): OvertimeRequest
     {
         if ($request->id_employees !== $employee->id_employees || $request->id_companies !== $employee->id_companies) {

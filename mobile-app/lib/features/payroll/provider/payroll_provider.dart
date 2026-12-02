@@ -14,9 +14,6 @@ final myPayrollSlipsProvider = FutureProvider.autoDispose<List<PayrollSlipModel>
   return repo.getMySlips();
 });
 
-// Alias for backwards compatibility
-final mySlipsProvider = myPayrollSlipsProvider;
-
 class PayrollDownloadState {
   final bool isLoading;
   final bool isSuccess;
@@ -66,6 +63,3 @@ final payrollDownloadNotifierProvider =
   final repo = ref.watch(payrollRepositoryProvider);
   return PayrollDownloadNotifier(repo);
 });
-
-// Alias matching prompt name
-final payrollDownloadProvider = payrollDownloadNotifierProvider;

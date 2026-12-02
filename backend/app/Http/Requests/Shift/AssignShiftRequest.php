@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Shift;
 
 use App\Http\Requests\BaseFormRequest;
-use Carbon\CarbonPeriod;
 use Illuminate\Validation\Rule;
 
 class AssignShiftRequest extends BaseFormRequest
@@ -83,31 +82,5 @@ class AssignShiftRequest extends BaseFormRequest
             'end_date.required_with' => 'Tanggal selesai wajib diisi jika tanggal mulai ditentukan.',
             'end_date.after_or_equal' => 'Tanggal selesai harus setelah atau sama dengan tanggal mulai.',
         ];
-    }
-
-    public function getDates(): array
-    {
-        if ($this->filled('start_date') && $this->filled('end_date')) {
-            $period = CarbonPeriod::create($this->input('start_date'), $this->input('end_date'));
-            $dates = [];
-            foreach ($period as $date) {
-                $dates[] = $date->format('Y-m-d');
-            }
-            return $dates;
-        }
-
-        if ($this->filled('dates') && is_array($this->input('dates'))) {
-            return array_values(array_unique($this->input('dates')));
-        }
-
-        if ($this->filled('date')) {
-            $date = $this->input('date');
-            if (is_array($date)) {
-                return array_values(array_unique($date));
-            }
-            return [$date];
-        }
-
-        return [];
     }
 }

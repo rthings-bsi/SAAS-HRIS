@@ -2,15 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Collection;
 
 class PerformanceEvaluation extends Model
 {
-    use HasFactory;
-
     protected $table = 'performance_evaluations';
     protected $primaryKey = 'id_performance_evaluations';
 
@@ -39,19 +36,9 @@ class PerformanceEvaluation extends Model
         ];
     }
 
-    public function period(): BelongsTo
-    {
-        return $this->belongsTo(PerformancePeriod::class, 'id_performance_periods', 'id_performance_periods');
-    }
-
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class, 'id_employees', 'id_employees');
-    }
-
-    public function evaluator(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'evaluated_by', 'id_users');
     }
 
     public function getDetailsAttribute(): Collection

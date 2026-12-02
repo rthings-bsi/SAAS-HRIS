@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_phosphor_icons.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_error_state.dart';
 import '../../../core/widgets/app_skeleton.dart';
-import '../../../core/widgets/hr_hub_logo.dart';
+import '../../../core/widgets/request_ui_components.dart';
+import '../../../core/widgets/responsive_page_body.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../data/payroll_models.dart';
 import '../provider/payroll_provider.dart';
@@ -249,7 +249,7 @@ class _PayrollHistoryScreenState extends ConsumerState<PayrollHistoryScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
-                      PhosphorIconsRegular.receipt,
+                      LucideIcons.receiptText,
                       size: 20,
                       color: AppColors.primary,
                     ),
@@ -334,54 +334,28 @@ class _PayrollHistoryScreenState extends ConsumerState<PayrollHistoryScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authStateProvider);
     final isNonEmployee = auth.user != null && !auth.hasEmployeeProfile;
+    final appBar = buildBrandAppBar(
+      title: 'Slip Gaji',
+      showPipe: true,
+      logoSize: 26,
+      titleFontSize: 17,
+    );
 
     if (isNonEmployee) {
       return Scaffold(
         backgroundColor: AppColors.surfaceCanvas,
-        appBar: AppBar(
-          backgroundColor: AppColors.surfaceCard,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1.0),
-            child: Container(color: AppColors.borderSubtle, height: 1.0),
-          ),
-          title: Row(
-            children: [
-              const HrHubLogo(size: 26),
-              const SizedBox(width: 10),
-              Container(width: 1, height: 16, color: AppColors.borderStrong),
-              const SizedBox(width: 10),
-              const Flexible(
-                child: Text(
-                  'Slip Gaji',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        body: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppDimensions.space24),
-                child: AppEmptyState(
-                  icon: PhosphorIconsRegular.receipt,
-                  title: 'Slip Gaji Khusus Karyawan',
-                  description:
-                      'Akun Anda (${auth.roleLabel}) terdaftar sebagai akun pengelola. Fitur slip gaji pada aplikasi mobile ini diperuntukkan bagi karyawan operasional. Untuk mengelola penggajian seluruh staf, silakan buka Web Admin.',
-                  actionText: 'Keluar & Ganti Akun',
-                  onAction: () => ref.read(authStateProvider.notifier).logout(),
-                ),
+        appBar: appBar,
+        body: ResponsivePageBody(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppDimensions.space24),
+              child: AppEmptyState(
+                icon: LucideIcons.receiptText,
+                title: 'Slip Gaji Khusus Karyawan',
+                description:
+                    'Akun Anda (${auth.roleLabel}) terdaftar sebagai akun pengelola. Fitur slip gaji pada aplikasi mobile ini diperuntukkan bagi karyawan operasional. Untuk mengelola penggajian seluruh staf, silakan buka Web Admin.',
+                actionText: 'Keluar & Ganti Akun',
+                onAction: () => ref.read(authStateProvider.notifier).logout(),
               ),
             ),
           ),
@@ -393,136 +367,94 @@ class _PayrollHistoryScreenState extends ConsumerState<PayrollHistoryScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
-      appBar: AppBar(
-        backgroundColor: AppColors.surfaceCard,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1.0),
-          child: Container(color: AppColors.borderSubtle, height: 1.0),
-        ),
-        title: Row(
-          children: [
-            const HrHubLogo(size: 26),
-            const SizedBox(width: 10),
-            Container(width: 1, height: 16, color: AppColors.borderStrong),
-            const SizedBox(width: 10),
-            const Flexible(
-              child: Text(
-                'Slip Gaji',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  letterSpacing: -0.3,
+      appBar: appBar,
+      body: ResponsivePageBody(
+        builder: (context, _, hPad) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(myPayrollSlipsProvider);
+          },
+          child: slipsAsync.when(
+            loading: () => ListView(
+              padding: EdgeInsets.all(hPad),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                AppSkeleton(height: 140),
+                SizedBox(height: AppDimensions.space16),
+                AppSkeleton(height: 20, width: 140),
+                SizedBox(height: AppDimensions.space12),
+                AppSkeleton(height: 76),
+                SizedBox(height: AppDimensions.space8),
+                AppSkeleton(height: 76),
+                SizedBox(height: AppDimensions.space8),
+                AppSkeleton(height: 76),
+              ],
+            ),
+            error: (error, _) => Center(
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Padding(
+                  padding: EdgeInsets.all(hPad),
+                  child: AppErrorState(
+                    isCard: true,
+                    title: 'Gagal Memuat Slip Gaji',
+                    message: error.toString(),
+                    retryText: 'Muat Ulang',
+                    onRetry: () => ref.invalidate(myPayrollSlipsProvider),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: LayoutBuilder(
-            builder: (context, viewportConstraints) {
-              final double hPad = viewportConstraints.maxWidth < 310
-                  ? 12
-                  : (viewportConstraints.maxWidth < 470
-                      ? AppDimensions.space16
-                      : 20);
-
-              return RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(myPayrollSlipsProvider);
-                },
-                child: slipsAsync.when(
-                  loading: () => ListView(
-                    padding: EdgeInsets.all(hPad),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: const [
-                      AppSkeleton(height: 140),
-                      SizedBox(height: AppDimensions.space16),
-                      AppSkeleton(height: 20, width: 140),
-                      SizedBox(height: AppDimensions.space12),
-                      AppSkeleton(height: 76),
-                      SizedBox(height: AppDimensions.space8),
-                      AppSkeleton(height: 76),
-                      SizedBox(height: AppDimensions.space8),
-                      AppSkeleton(height: 76),
-                    ],
-                  ),
-                  error: (error, _) => Center(
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: Padding(
-                        padding: EdgeInsets.all(hPad),
-                        child: AppErrorState(
-                          isCard: true,
-                          title: 'Gagal Memuat Slip Gaji',
-                          message: error.toString(),
-                          retryText: 'Muat Ulang',
-                          onRetry: () => ref.invalidate(myPayrollSlipsProvider),
-                        ),
-                      ),
+            data: (slips) {
+              if (slips.isEmpty) {
+                return const SingleChildScrollView(
+                  physics: AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: 400,
+                    child: AppEmptyState(
+                      icon: LucideIcons.receiptText,
+                      title: 'Belum Ada Slip Gaji',
+                      description:
+                          'Slip gaji yang telah diproses oleh HR akan tampil di sini secara berkala.',
                     ),
                   ),
-                  data: (slips) {
-                    if (slips.isEmpty) {
-                      return const SingleChildScrollView(
-                        physics: AlwaysScrollableScrollPhysics(),
-                        child: SizedBox(
-                          height: 400,
-                          child: AppEmptyState(
-                            icon: PhosphorIconsRegular.receipt,
-                            title: 'Belum Ada Slip Gaji',
-                            description:
-                                'Slip gaji yang telah diproses oleh HR akan tampil di sini secara berkala.',
+                );
+              }
+
+              final latestSlip = slips.first;
+
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.all(hPad),
+                children: [
+                  _buildSummaryCard(latestSlip),
+                  const SizedBox(height: AppDimensions.space16),
+                  Row(
+                    children: [
+                      Container(
+                        width: 4,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryContainer,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Flexible(
+                        child: Text(
+                          'Riwayat Slip Gaji',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                            letterSpacing: -0.2,
                           ),
                         ),
-                      );
-                    }
-
-                    final latestSlip = slips.first;
-
-                    return ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.all(hPad),
-                      children: [
-                        _buildSummaryCard(latestSlip),
-                        const SizedBox(height: AppDimensions.space16),
-                        Row(
-                          children: [
-                            Container(
-                              width: 4,
-                              height: 16,
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryContainer,
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Flexible(
-                              child: Text(
-                                'Riwayat Slip Gaji',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppDimensions.space12),
-                        ...slips.map((slip) => _buildSlipItem(context, slip)),
-                      ],
-                    );
-                  },
-                ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppDimensions.space12),
+                  ...slips.map((slip) => _buildSlipItem(context, slip)),
+                ],
               );
             },
           ),

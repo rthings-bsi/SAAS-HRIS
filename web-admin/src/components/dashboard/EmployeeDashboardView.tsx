@@ -9,20 +9,17 @@ import {
   CreditCard,
   Award,
   ChevronRight,
-  Download,
-  AlertCircle,
-  Calendar,
-  CheckCircle2,
   ArrowUpRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ToastBanner, useToast } from "@/components/ui/ToastBanner";
 import { TableSkeleton, Skeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Modal } from "@/components/ui/Modal";
 import apiClient from "@/lib/axios";
-import { cn, formatRupiah, formatDate, formatTime, getLocalDateIso, getLocalMonthIso } from "@/lib/utils";
+import { cn, formatRupiah, formatDate, formatTime, getLocalDateIso, getLocalMonthIso, unwrapList } from "@/lib/utils";
 import type {
   ApiResponse,
   Attendance,
@@ -69,10 +66,7 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
   const todayIso = useMemo(() => getLocalDateIso(), []);
   const currentMonth = useMemo(() => getLocalMonthIso(), []);
 
-  // Modal State
-  const [selectedSlip, setSelectedSlip] = useState<PayrollSlip | null>(null);
   const [isApplyLeaveOpen, setIsApplyLeaveOpen] = useState(false);
-  const [downloadingSlipId, setDownloadingSlipId] = useState<number | null>(null);
 
   // Form State Ajukan Cuti
   const [leaveTypeId, setLeaveTypeId] = useState<string>("");
@@ -81,32 +75,21 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
   const [leaveReason, setLeaveReason] = useState<string>("");
   const [leaveAttachment, setLeaveAttachment] = useState<File | null>(null);
   const [applyLeaveError, setApplyLeaveError] = useState<string | null>(null);
-  const [feedbackToast, setFeedbackToast] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
+  const { toast: feedbackToast, showToast, dismiss: dismissToast } = useToast();
 
-  // 1. Query: Profil Pengguna & Data Karyawan
   const { data: userProfile } = useQuery({
     queryKey: ["auth-me"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<User>>("/auth/me");
-      if (res.data.success && res.data.data) {
-        return res.data.data;
-      }
-      return null;
+      return res.data.success && res.data.data ? res.data.data : null;
     },
     initialData: user || undefined,
   });
 
   const activeEmployee = userProfile?.employee ?? user?.employee;
   const employeeName = userProfile?.name ?? user?.name ?? "Karyawan";
-  const employeeNik = activeEmployee?.nik ?? "-";
-  const departmentName = activeEmployee?.department?.name ?? "Operasional";
   const jobPositionName = activeEmployee?.job_position?.name ?? "Staf Karyawan";
-  const branchName = activeEmployee?.branch?.name ?? "Kantor Pusat";
 
-  // 2. Query: Presensi Hari Ini
   const {
     data: todayAttendance,
     isLoading: isTodayLoading,
@@ -119,42 +102,24 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
       const res = await apiClient.get<ApiResponse<TodayAttendance>>("/attendance/today", {
         params: { date: todayIso },
       });
-      if (res.data.success && res.data.data) {
-        return res.data.data;
-      }
-      return null;
+      return res.data.success && res.data.data ? res.data.data : null;
     },
   });
 
-  // 3. Query: Rekap Kehadiran Bulan Ini (Untuk Kartu Metrik)
   const {
     data: monthAttendances = [],
     isLoading: isMonthAttendancesLoading,
   } = useQuery({
     queryKey: ["employee-attendance-history-month", currentMonth],
     queryFn: async () => {
-      const res = await apiClient.get<
-        ApiResponse<{ data?: Attendance[] } | Attendance[]>
-      >("/attendance/history", {
-        params: { month: currentMonth, per_page: 31 },
-      });
-      if (res.data.success && res.data.data) {
-        if (Array.isArray(res.data.data)) {
-          return res.data.data;
-        }
-        if (
-          typeof res.data.data === "object" &&
-          "data" in res.data.data &&
-          Array.isArray(res.data.data.data)
-        ) {
-          return res.data.data.data;
-        }
-      }
-      return [];
+      const res = await apiClient.get<ApiResponse<{ data?: Attendance[] } | Attendance[]>>(
+        "/attendance/history",
+        { params: { month: currentMonth, per_page: 31 } }
+      );
+      return res.data.success ? unwrapList<Attendance>(res.data.data) : [];
     },
   });
 
-  // 4. Query: Riwayat Presensi Terbaru (5 item)
   const {
     data: recentAttendances = [],
     isLoading: isRecentAttendancesLoading,
@@ -164,40 +129,22 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
   } = useQuery({
     queryKey: ["employee-attendance-history-recent"],
     queryFn: async () => {
-      const res = await apiClient.get<
-        ApiResponse<{ data?: Attendance[] } | Attendance[]>
-      >("/attendance/history", {
-        params: { per_page: 5 },
-      });
-      if (res.data.success && res.data.data) {
-        if (Array.isArray(res.data.data)) {
-          return res.data.data;
-        }
-        if (
-          typeof res.data.data === "object" &&
-          "data" in res.data.data &&
-          Array.isArray(res.data.data.data)
-        ) {
-          return res.data.data.data;
-        }
-      }
-      return [];
+      const res = await apiClient.get<ApiResponse<{ data?: Attendance[] } | Attendance[]>>(
+        "/attendance/history",
+        { params: { per_page: 5 } }
+      );
+      return res.data.success ? unwrapList<Attendance>(res.data.data) : [];
     },
   });
 
-  // 5. Query: Sisa Saldo Kuota Cuti Karyawan
   const { data: leaveBalances = [] } = useQuery({
     queryKey: ["employee-leave-balance"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<LeaveBalance[]>>("/leave/balance");
-      if (res.data.success && Array.isArray(res.data.data)) {
-        return res.data.data;
-      }
-      return [];
+      return res.data.success ? unwrapList<LeaveBalance>(res.data.data) : [];
     },
   });
 
-  // 6. Query: Permohonan Cuti Aktif Karyawan
   const {
     data: myLeaveRequests = [],
     isLoading: isMyLeavesLoading,
@@ -207,38 +154,21 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
   } = useQuery({
     queryKey: ["employee-leave-requests"],
     queryFn: async () => {
-      const res = await apiClient.get<
-        ApiResponse<LeaveRequest[] | { data: LeaveRequest[] }>
-      >("/leave/my-requests");
-      if (res.data.success && res.data.data) {
-        if (Array.isArray(res.data.data)) {
-          return res.data.data;
-        }
-        if (
-          typeof res.data.data === "object" &&
-          "data" in res.data.data &&
-          Array.isArray(res.data.data.data)
-        ) {
-          return res.data.data.data;
-        }
-      }
-      return [];
+      const res = await apiClient.get<ApiResponse<LeaveRequest[] | { data: LeaveRequest[] }>>(
+        "/leave/my-requests"
+      );
+      return res.data.success ? unwrapList<LeaveRequest>(res.data.data) : [];
     },
   });
 
-  // 7. Query: Master Tipe Cuti untuk Formulir
   const { data: leaveTypes = [] } = useQuery({
     queryKey: ["employee-leave-types"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<LeaveType[]>>("/leave/types");
-      if (res.data.success && Array.isArray(res.data.data)) {
-        return res.data.data;
-      }
-      return [];
+      return res.data.success ? unwrapList<LeaveType>(res.data.data) : [];
     },
   });
 
-  // 8. Query: Slip Gaji Personal Karyawan
   const {
     data: mySlips = [],
     isLoading: isMySlipsLoading,
@@ -246,10 +176,7 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
     queryKey: ["employee-my-slips"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<PayrollSlip[]>>("/payroll/my-slips");
-      if (res.data.success && Array.isArray(res.data.data)) {
-        return res.data.data;
-      }
-      return [];
+      return res.data.success ? unwrapList<PayrollSlip>(res.data.data) : [];
     },
   });
 
@@ -308,11 +235,10 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
       setLeaveReason("");
       setLeaveAttachment(null);
       setApplyLeaveError(null);
-      setFeedbackToast({
-        type: "success",
-        message: "Pengajuan izin cuti Anda berhasil dikirim dan menunggu persetujuan atasan.",
-      });
-      setTimeout(() => setFeedbackToast(null), 4000);
+      showToast(
+        "success",
+        "Pengajuan izin cuti Anda berhasil dikirim dan menunggu persetujuan atasan."
+      );
     },
     onError: (err: { response?: { data?: { message?: string } }; message?: string }) => {
       setApplyLeaveError(
@@ -347,34 +273,6 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
     applyLeaveMutation.mutate(formData);
   };
 
-  // Unduh Slip Gaji PDF
-  const handleDownloadSlip = async (idSlip: number) => {
-    try {
-      setDownloadingSlipId(idSlip);
-      const response = await apiClient.get(`/payroll/my-slips/${idSlip}/download`, {
-        responseType: "blob",
-      });
-
-      const blob = new Blob([response.data], { type: "application/pdf" });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", `Slip-Gaji-${employeeNik}-${idSlip}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch {
-      setFeedbackToast({
-        type: "error",
-        message: "Gagal mengunduh berkas slip gaji. Silakan coba kembali.",
-      });
-      setTimeout(() => setFeedbackToast(null), 4000);
-    } finally {
-      setDownloadingSlipId(null);
-    }
-  };
-
   // Kalkulasi Metrik Kartu Personal
   const totalPresentThisMonth = useMemo(() => {
     return monthAttendances.filter(
@@ -397,7 +295,6 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
 
   return (
     <div className="space-y-4 sm:space-y-5 max-w-7xl mx-auto">
-      {/* 1. Header Minimalis (Apple iOS Large Title & Jabatan Saja) */}
       <div className="pb-1">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B2545]">
           Halo, {employeeName}
@@ -407,36 +304,8 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
         </p>
       </div>
 
-      {/* Toast Feedback */}
-      {feedbackToast && (
-        <div
-          role="status"
-          className={cn(
-            "flex items-center justify-between p-3.5 sm:p-4 rounded-2xl text-xs sm:text-sm font-medium border shadow-2xs transition-all",
-            feedbackToast.type === "success"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-              : "bg-rose-50 border-rose-200 text-rose-800"
-          )}
-        >
-          <div className="flex items-center gap-2">
-            {feedbackToast.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
-            )}
-            <span>{feedbackToast.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedbackToast(null)}
-            className="text-xs font-semibold hover:underline cursor-pointer ml-3"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
+      <ToastBanner toast={feedbackToast} onDismiss={dismissToast} />
 
-      {/* 2. Card Status Presensi Hari Ini (iOS Live Activity & Inset Widget) */}
       <div className="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3.5 border-b border-slate-100">
           <div className="flex items-center justify-between sm:justify-start gap-2.5">
@@ -453,17 +322,7 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
               </h2>
             </div>
             {currentAtt ? (
-              <StatusBadge
-                status={
-                  currentAtt.status === "present"
-                    ? "hadir"
-                    : currentAtt.status === "late"
-                    ? "terlambat"
-                    : currentAtt.status === "on_time"
-                    ? "on_time"
-                    : "alpha"
-                }
-              />
+              <StatusBadge status={currentAtt.status} />
             ) : (
               <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600 border border-slate-200/80">
                 Belum Hadir
@@ -770,17 +629,7 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
                           </div>
                         </div>
                       </div>
-                      <StatusBadge
-                        status={
-                          att.status === "present"
-                            ? "hadir"
-                            : att.status === "late"
-                            ? "terlambat"
-                            : att.status === "on_time"
-                            ? "on_time"
-                            : "alpha"
-                        }
-                      />
+                      <StatusBadge status={att.status} />
                     </div>
                   ))}
                 </div>
@@ -809,17 +658,7 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
                             {att.clock_out_time ? formatTime(att.clock_out_time) : "-"}
                           </td>
                           <td className="px-3.5 py-3 text-right">
-                            <StatusBadge
-                              status={
-                                att.status === "present"
-                                  ? "hadir"
-                                  : att.status === "late"
-                                  ? "terlambat"
-                                  : att.status === "on_time"
-                                  ? "on_time"
-                                  : "alpha"
-                              }
-                            />
+                            <StatusBadge status={att.status} />
                           </td>
                         </tr>
                       ))}
@@ -894,15 +733,7 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
                           </div>
                         </div>
                       </div>
-                      <StatusBadge
-                        status={
-                          req.status === "approved"
-                            ? "disetujui"
-                            : req.status === "rejected"
-                            ? "ditolak"
-                            : "menunggu"
-                        }
-                      />
+                      <StatusBadge status={req.status} />
                     </div>
                   ))}
                 </div>
@@ -927,15 +758,7 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
                             {formatDate(req.start_date)} - {formatDate(req.end_date)}
                           </td>
                           <td className="px-3.5 py-3 text-right">
-                            <StatusBadge
-                              status={
-                                req.status === "approved"
-                                  ? "disetujui"
-                                  : req.status === "rejected"
-                                  ? "ditolak"
-                                  : "menunggu"
-                              }
-                            />
+                            <StatusBadge status={req.status} />
                           </td>
                         </tr>
                       ))}
@@ -1089,114 +912,6 @@ export function EmployeeDashboardView({ user }: EmployeeDashboardViewProps) {
               </p>
             </div>
           </form>
-        </Modal>
-      )}
-
-      {/* 6. Modal Rincian Slip Gaji Karyawan */}
-      {selectedSlip && (
-        <Modal
-          isOpen={true}
-          onClose={() => setSelectedSlip(null)}
-          title={`Rincian Slip Gaji: ${selectedSlip.period_name || "Periode Berjalan"}`}
-          description={`Tanggal Pembayaran: ${selectedSlip.payment_date || "-"}`}
-          maxWidth="md"
-          footer={
-            <div className="flex items-center justify-between w-full">
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={() => setSelectedSlip(null)}
-              >
-                Tutup
-              </Button>
-              <Button
-                variant="primary"
-                size="md"
-                onClick={() => handleDownloadSlip(selectedSlip.id_payroll_slips)}
-                isLoading={downloadingSlipId === selectedSlip.id_payroll_slips}
-                leftIcon={<Download className="w-4 h-4" />}
-                className="min-h-[44px]"
-              >
-                Unduh PDF
-              </Button>
-            </div>
-          }
-        >
-          <div className="space-y-3.5 text-xs">
-            {/* Header Profil Penerima */}
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Nama:</span>
-                <span className="font-semibold text-slate-900">{employeeName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">NIK:</span>
-                <span className="font-mono text-slate-800">{employeeNik}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Departemen:</span>
-                <span className="text-slate-800">{departmentName}</span>
-              </div>
-            </div>
-
-            {/* Komponen Pendapatan */}
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-slate-900 uppercase tracking-wider">
-                Komponen Pendapatan
-              </div>
-              <div className="space-y-1 pl-2 border-l-2 border-emerald-500">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Gaji Pokok:</span>
-                  <span className="font-mono font-medium text-slate-900">
-                    {formatRupiah(Number(selectedSlip.basic_salary))}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Tunjangan Tetap:</span>
-                  <span className="font-mono font-medium text-emerald-700">
-                    +{formatRupiah(Number(selectedSlip.allowance_fixed))}
-                  </span>
-                </div>
-                {Number(selectedSlip.overtime_pay || 0) > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-600">Upah Lembur:</span>
-                    <span className="font-mono font-medium text-emerald-700">
-                      +{formatRupiah(Number(selectedSlip.overtime_pay))}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Komponen Potongan */}
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-slate-900 uppercase tracking-wider">
-                Komponen Potongan
-              </div>
-              <div className="space-y-1 pl-2 border-l-2 border-rose-500">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Potongan Keterlambatan:</span>
-                  <span className="font-mono font-medium text-rose-600">
-                    -{formatRupiah(Number(selectedSlip.deduction_late ?? selectedSlip.deductions_late ?? 0))}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Potongan Absensi / Alpha:</span>
-                  <span className="font-mono font-medium text-rose-600">
-                    -{formatRupiah(Number(selectedSlip.deduction_absence ?? selectedSlip.deductions_absence ?? 0))}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Total Gaji Bersih */}
-            <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between bg-emerald-50/70 p-3 rounded-xl border border-emerald-200">
-              <span className="text-xs font-bold text-slate-900">Gaji Bersih (THP):</span>
-              <span className="text-sm font-bold font-mono text-emerald-700">
-                {formatRupiah(Number(selectedSlip.net_salary))}
-              </span>
-            </div>
-          </div>
         </Modal>
       )}
     </div>

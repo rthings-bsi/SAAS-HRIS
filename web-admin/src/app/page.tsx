@@ -39,7 +39,6 @@ export default function CorporateLoginPage() {
 
       if (response.data.success && token) {
         localStorage.setItem("hris_token", token);
-        localStorage.setItem("token", token);
         if (response.data.data?.user) {
           localStorage.setItem(
             "hris_user",
@@ -70,10 +69,6 @@ export default function CorporateLoginPage() {
 
   return (
     <div className="min-h-screen w-full flex flex-col lg:flex-row bg-white font-sans selection:bg-[#094595] selection:text-white relative overflow-x-hidden">
-      {/* ========================================================= */}
-      {/* PANEL KIRI: Showcase PT SPINDO & Fitur Sistem (~56% Lebar) */}
-      {/* Sesuai Desain Visual Korporat Navy/Green PT SPINDO        */}
-      {/* ========================================================= */}
       <div
         className="w-full lg:w-[56%] relative bg-[#EBF5FB] bg-cover bg-no-repeat bg-right flex flex-col justify-between p-8 sm:p-12 lg:p-16 min-h-[580px] lg:min-h-screen overflow-hidden"
         style={{ backgroundImage: "url('/login-bg-spindo.jpg')" }}
@@ -192,10 +187,6 @@ export default function CorporateLoginPage() {
         </div>
       </div>
 
-      {/* ========================================================= */}
-      {/* PANEL KANAN: Formulir Login Minimalis & Bersih (~44% Lebar) */}
-      {/* Sesuai Mockup 11.webp Dengan Aksen Sudut Hijau/Navy        */}
-      {/* ========================================================= */}
       <div className="w-full lg:w-[44%] bg-white flex flex-col justify-center items-center p-6 sm:p-12 lg:p-16 relative min-h-screen">
         {/* Aksen Geometris Sudut Kanan Atas */}
         <div className="absolute top-0 right-0 pointer-events-none select-none z-20 w-36 sm:w-44 h-auto">

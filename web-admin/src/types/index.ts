@@ -3,9 +3,7 @@
  * Based on API_SPEC.md & ERD.md
  */
 
-// ==========================================
-// 1. Common API Response Types
-// ==========================================
+// Common API Response Types
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -14,24 +12,7 @@ export interface ApiResponse<T = unknown> {
   errors: Record<string, string[]> | null;
 }
 
-export interface ApiPaginationMeta {
-  current_page: number;
-  per_page: number;
-  total: number;
-  last_page: number;
-}
-
-export interface PaginatedResponse<T> {
-  success: boolean;
-  message: string;
-  data: T[];
-  meta: ApiPaginationMeta;
-  errors: null;
-}
-
-// ==========================================
-// 2. Auth & User Entities
-// ==========================================
+// Auth & User Entities
 
 export type UserRole = "superadmin" | "super_admin" | "owner" | "hr" | "manager" | "employee" | (string & {});
 
@@ -83,28 +64,9 @@ export interface AuthSession {
   employee?: Employee;
 }
 
-// ==========================================
-// 3. Organization & Branch Entities
-// ==========================================
+// Organization & Branch Entities
 
-export type SubscriptionStatus = "trial" | "active" | "expired" | "canceled" | "suspended";
-
-export interface PlatformStats {
-  total_companies: number;
-  active_companies: number;
-  trial_companies: number;
-  suspended_companies: number;
-  total_employees: number;
-}
-
-export interface CompanyWithCounts extends Company {
-  users_count?: number;
-  employees_count?: number;
-  branches_count?: number;
-  departments_count?: number;
-  job_positions_count?: number;
-  users?: User[];
-}
+type SubscriptionStatus = "trial" | "active" | "expired" | "canceled" | "suspended";
 
 export interface Company {
   id_companies: number;
@@ -148,9 +110,7 @@ export interface JobPosition {
   updated_at?: string;
 }
 
-// ==========================================
-// 4. Employee & Shift Entities
-// ==========================================
+// Employee & Shift Entities
 
 export type Gender = "male" | "female";
 export type EmploymentStatus = "permanent" | "contract" | "probation";
@@ -188,26 +148,14 @@ export interface Shift {
   id_shifts: number;
   id_companies: number;
   name: string;
-  start_time: string; // HH:mm:ss
-  end_time: string;   // HH:mm:ss
+  start_time: string;
+  end_time: string;
   late_tolerance_minutes: number;
   created_at?: string;
   updated_at?: string;
 }
 
-export interface EmployeeShift {
-  id_employee_shifts: number;
-  id_companies: number;
-  id_employees: number;
-  id_shifts: number;
-  date: string; // YYYY-MM-DD
-  employee?: Employee;
-  shift?: Shift;
-}
-
-// ==========================================
-// 5. Attendance Entities
-// ==========================================
+// Attendance Entities
 
 export type AttendanceStatus =
   | "present"     // Hadir tepat waktu
@@ -248,9 +196,7 @@ export interface TodayAttendance {
   attendance?: Attendance | null;
 }
 
-// ==========================================
-// 6. Leave & Permission Entities
-// ==========================================
+// Leave & Permission Entities
 
 export type LeaveRequestStatus = "pending" | "approved" | "rejected";
 
@@ -295,9 +241,7 @@ export interface LeaveBalance {
   year: number;
 }
 
-// ==========================================
-// 6b. Overtime Entities
-// ==========================================
+// Overtime Entities
 
 export type OvertimeRequestStatus = "pending" | "approved" | "rejected" | "cancelled";
 
@@ -338,9 +282,7 @@ export interface OvertimeRequest {
   updated_at?: string;
 }
 
-// ==========================================
-// 7. Payroll Entities
-// ==========================================
+// Payroll Entities
 
 export type PayrollPeriodStatus = "draft" | "calculated" | "finalized";
 
@@ -388,9 +330,7 @@ export interface PayrollSlip {
   updated_at?: string;
 }
 
-// ==========================================
-// 8. Performance Evaluation (SPK SMART)
-// ==========================================
+// Performance Evaluation (SPK SMART)
 
 export type CriterionType = "benefit" | "cost";
 export type PerformancePeriodStatus = "draft" | "active" | "calculated" | "finalized";
@@ -447,9 +387,7 @@ export interface PerformanceEvaluation {
   updated_at?: string;
 }
 
-// ==========================================
-// 9. Notification Entities
-// ==========================================
+// Notification Entities
 
 export type NotificationType = "system" | "leave" | "overtime" | "payroll" | "attendance" | "performance" | (string & {});
 

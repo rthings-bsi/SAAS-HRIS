@@ -9,7 +9,6 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -35,113 +34,28 @@ class LeaveApiTest extends TestCase
     {
         parent::setUp();
 
-        // Setup Company A
-        $this->companyA = Company::create([
-            'name' => 'PT Solusi Teknologi Nusantara',
-            'slug' => 'pt-solusi-teknologi-nusantara',
-            'email' => 'info@nusantara.test',
-            'subscription_status' => 'active',
-            'latitude' => -6.2088,
-            'longitude' => 106.8456,
-            'radius_meters' => 100,
-        ]);
-
-        $this->ownerA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Owner Nusantara',
-            'email' => 'owner@nusantara.test',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
-        $this->hrA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'HR Nusantara',
-            'email' => 'hr@nusantara.test',
-            'password' => Hash::make('password123'),
-            'role' => 'hr',
-            'is_active' => true,
-        ]);
-
-        $this->managerA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Manager Nusantara',
-            'email' => 'manager@nusantara.test',
-            'password' => Hash::make('password123'),
-            'role' => 'manager',
-            'is_active' => true,
-        ]);
-
-        $this->userEmpA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Staff A',
-            'email' => 'staff.a@nusantara.test',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeA = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $this->userEmpA->id_users,
+        $this->companyA = $this->createTenant(['name' => 'PT Solusi Teknologi Nusantara']);
+        $this->ownerA = $this->createUser($this->companyA, 'owner');
+        $this->hrA = $this->createUser($this->companyA, 'hr');
+        $this->managerA = $this->createUser($this->companyA, 'manager');
+        $this->userEmpA = $this->createUser($this->companyA, 'employee', ['name' => 'Staff A']);
+        $this->employeeA = $this->createEmployee($this->companyA, $this->userEmpA, [
             'nik' => 'EMP-001',
-            'phone' => '081234567890',
-            'gender' => 'male',
-            'birth_date' => '1995-01-01',
-            'hire_date' => '2023-01-01',
-            'employment_status' => 'permanent',
             'basic_salary' => 6000000,
             'annual_leave_quota' => 12,
         ]);
 
-        // Setup Company B
-        $this->companyB = Company::create([
+        $this->companyB = $this->createTenant([
             'name' => 'PT Maju Bersama Jaya',
-            'slug' => 'pt-maju-bersama-jaya',
-            'email' => 'info@majubersama.test',
-            'subscription_status' => 'active',
             'latitude' => -7.2575,
             'longitude' => 112.7521,
-            'radius_meters' => 100,
         ]);
-
-        $this->ownerB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Owner Maju',
-            'email' => 'owner@majubersama.test',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
-        $this->managerB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Manager Maju',
-            'email' => 'manager@majubersama.test',
-            'password' => Hash::make('password123'),
-            'role' => 'manager',
-            'is_active' => true,
-        ]);
-
-        $this->userEmpB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Staff B',
-            'email' => 'staff.b@majubersama.test',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeB = Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $this->userEmpB->id_users,
+        $this->ownerB = $this->createUser($this->companyB, 'owner');
+        $this->managerB = $this->createUser($this->companyB, 'manager');
+        $this->userEmpB = $this->createUser($this->companyB, 'employee', ['name' => 'Staff B']);
+        $this->employeeB = $this->createEmployee($this->companyB, $this->userEmpB, [
             'nik' => 'EMP-B01',
-            'phone' => '089876543210',
             'gender' => 'female',
-            'birth_date' => '1996-05-10',
-            'hire_date' => '2023-02-01',
-            'employment_status' => 'permanent',
             'basic_salary' => 5500000,
             'annual_leave_quota' => 10,
         ]);

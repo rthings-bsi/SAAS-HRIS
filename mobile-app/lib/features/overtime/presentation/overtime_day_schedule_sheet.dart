@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/utils/app_utils.dart';
+import '../../../core/widgets/request_ui_components.dart';
 import '../../attendance/data/attendance_models.dart';
 import '../data/overtime_models.dart';
 
@@ -50,17 +52,6 @@ class _OvertimeDayScheduleSheetState extends State<OvertimeDayScheduleSheet> {
     if (_slots.isEmpty) {
       _slots = [OvertimeSlotEntry.empty(widget.daySchedule.date)];
     }
-  }
-
-  String _initialsFromName(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .take(2)
-        .toList();
-    if (parts.isEmpty) return 'KR';
-    return parts.map((p) => p[0].toUpperCase()).join();
   }
 
   TimeOfDay _defaultStartSuggestion() {
@@ -376,7 +367,7 @@ class _OvertimeDayScheduleSheetState extends State<OvertimeDayScheduleSheet> {
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
-                                    _initialsFromName(widget.employeeName),
+                                    extractInitials(widget.employeeName),
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
@@ -421,14 +412,14 @@ class _OvertimeDayScheduleSheetState extends State<OvertimeDayScheduleSheet> {
                               ],
                             ),
                             const SizedBox(height: 18),
-                            _buildTwoColumnPair(
+                            RequestTwoColumnPair(
                               stack: stackPairs,
-                              left: _MetaColumn(
+                              left: DetailMetaColumn(
                                 label: 'Tanggal',
                                 value: _dateTitleFormat
                                     .format(widget.daySchedule.date),
                               ),
-                              right: _MetaColumn(
+                              right: DetailMetaColumn(
                                 label: 'Shift',
                                 value: widget.shiftRange != null
                                     ? '$shiftDisplayName\n${widget.shiftRange}'
@@ -440,15 +431,15 @@ class _OvertimeDayScheduleSheetState extends State<OvertimeDayScheduleSheet> {
                               label: 'KEHADIRAN AKTUAL',
                             ),
                             const SizedBox(height: 12),
-                            _buildTwoColumnPair(
+                            RequestTwoColumnPair(
                               stack: stackPairs,
-                              left: _MetaColumn(
+                              left: DetailMetaColumn(
                                 label: 'Jam Masuk',
                                 value: actualInText,
                                 mutedValue: widget.actualAttendance == null ||
                                     !widget.actualAttendance!.hasClockedIn,
                               ),
-                              right: _MetaColumn(
+                              right: DetailMetaColumn(
                                 label: 'Jam Keluar',
                                 value: actualOutText,
                                 mutedValue: widget.actualAttendance == null ||
@@ -587,31 +578,6 @@ class _OvertimeDayScheduleSheetState extends State<OvertimeDayScheduleSheet> {
     );
   }
 
-  Widget _buildTwoColumnPair({
-    required bool stack,
-    required Widget left,
-    required Widget right,
-  }) {
-    if (stack) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          left,
-          const SizedBox(height: 10),
-          right,
-        ],
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: left),
-        const SizedBox(width: 16),
-        Expanded(child: right),
-      ],
-    );
-  }
-
   Widget _buildSlotBox({
     required int index,
     required OvertimeSlotEntry slot,
@@ -742,60 +708,19 @@ class _OvertimeDayScheduleSheetState extends State<OvertimeDayScheduleSheet> {
             ],
           ),
           const SizedBox(height: 10),
-          _buildTwoColumnPair(
+          RequestTwoColumnPair(
             stack: stackFields,
             left: startDateField,
             right: startTimeField,
           ),
           const SizedBox(height: 12),
-          _buildTwoColumnPair(
+          RequestTwoColumnPair(
             stack: stackFields,
             left: endDateField,
             right: endTimeField,
           ),
         ],
       ),
-    );
-  }
-}
-
-class _MetaColumn extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool mutedValue;
-
-  const _MetaColumn({
-    required this.label,
-    required this.value,
-    this.mutedValue = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: Color(0xFF475569),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: mutedValue ? FontWeight.w500 : FontWeight.w600,
-            color: mutedValue
-                ? const Color(0xFF475569)
-                : AppColors.inkPrimary,
-            height: 1.35,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
     );
   }
 }

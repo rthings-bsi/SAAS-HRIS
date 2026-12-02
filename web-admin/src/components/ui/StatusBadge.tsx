@@ -1,11 +1,10 @@
 import { cn } from "@/lib/utils";
 
-export type StatusType =
+type StatusType =
   | "hadir"
   | "terlambat"
   | "alpha"
   | "cuti"
-  | "pulang_cepat"
   | "pending"
   | "approved"
   | "rejected"
@@ -69,10 +68,6 @@ const statusMap: Record<string, StatusConfig> = {
     label: "Cuti",
     classes: "bg-blue-50 text-blue-700 border border-blue-200",
   },
-  pulang_cepat: {
-    label: "Pulang Cepat",
-    classes: "bg-amber-50 text-amber-700 border border-amber-200",
-  },
   early_leave: {
     label: "Pulang Cepat",
     classes: "bg-amber-50 text-amber-700 border border-amber-200",
@@ -82,7 +77,6 @@ const statusMap: Record<string, StatusConfig> = {
     classes: "bg-slate-50 text-slate-700 border border-slate-200",
   },
 
-  // Persetujuan Cuti / Approval
   pending: {
     label: "Menunggu",
     classes: "bg-amber-50 text-amber-700 border border-amber-200",
@@ -108,11 +102,6 @@ const statusMap: Record<string, StatusConfig> = {
     classes: "bg-rose-50 text-rose-700 border border-rose-200",
   },
 
-  // Status Akun / Langganan Internal
-  trial: {
-    label: "Masa Uji Coba",
-    classes: "bg-amber-50 text-amber-700 border border-amber-200",
-  },
   active: {
     label: "Aktif",
     classes: "bg-emerald-50 text-emerald-700 border border-emerald-200",
@@ -121,20 +110,11 @@ const statusMap: Record<string, StatusConfig> = {
     label: "Aktif",
     classes: "bg-emerald-50 text-emerald-700 border border-emerald-200",
   },
-  suspended: {
-    label: "Ditangguhkan",
-    classes: "bg-rose-50 text-rose-700 border border-rose-200",
-  },
   cancelled: {
     label: "Dibatalkan",
     classes: "bg-slate-50 text-slate-700 border border-slate-200",
   },
-  expired: {
-    label: "Kedaluwarsa",
-    classes: "bg-rose-50 text-rose-700 border border-rose-200",
-  },
 
-  // Payroll & Status Lain
   draft: {
     label: "Draft",
     classes: "bg-slate-50 text-slate-700 border border-slate-200",
@@ -150,14 +130,6 @@ const statusMap: Record<string, StatusConfig> = {
   paid: {
     label: "Berbayar",
     classes: "bg-emerald-50 text-emerald-700 border border-emerald-200",
-  },
-  unpaid: {
-    label: "Tidak Berbayar",
-    classes: "bg-slate-50 text-slate-700 border border-slate-200",
-  },
-  info: {
-    label: "Info",
-    classes: "bg-blue-50 text-blue-700 border border-blue-200",
   },
 };
 

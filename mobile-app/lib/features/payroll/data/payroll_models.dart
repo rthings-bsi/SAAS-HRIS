@@ -129,7 +129,6 @@ class PayrollSlipModel {
   final double deduction_other;
   final double net_salary;
   final String? pdf_url;
-  final String? pdf_path;
   final String period_name;
   final String? payment_date;
   final PayrollStatus status;
@@ -147,7 +146,6 @@ class PayrollSlipModel {
     required this.deduction_other,
     required this.net_salary,
     this.pdf_url,
-    this.pdf_path,
     required this.period_name,
     this.payment_date,
     this.status = PayrollStatus.draft,
@@ -210,33 +208,11 @@ class PayrollSlipModel {
       deduction_other: othDed,
       net_salary: net,
       pdf_url: map['pdf_url'] as String?,
-      pdf_path: map['pdf_path'] as String?,
       period_name: periodName,
       payment_date: payDate,
       status: PayrollStatus.fromString(statusString),
       payroll_period: periodModel,
     );
-  }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'id_payroll_slips': id_payroll_slips,
-      'id_payroll_periods': id_payroll_periods,
-      'id_employees': id_employees,
-      'basic_salary': basic_salary,
-      'allowance_fixed': allowance_fixed,
-      'overtime_pay': overtime_pay,
-      'deduction_late': deduction_late,
-      'deduction_absence': deduction_absence,
-      'deduction_other': deduction_other,
-      'net_salary': net_salary,
-      'pdf_url': pdf_url,
-      'pdf_path': pdf_path,
-      'period_name': period_name,
-      'payment_date': payment_date,
-      'status': status.name,
-      if (payroll_period != null) 'payroll_period': payroll_period!.toMap(),
-    };
   }
 
   double get totalEarnings => basic_salary + allowance_fixed + overtime_pay;

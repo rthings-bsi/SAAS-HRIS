@@ -7,7 +7,6 @@ use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -26,79 +25,17 @@ class ShiftApiTest extends TestCase
     {
         parent::setUp();
 
-        // Setup Company A
-        $this->companyA = Company::create([
-            'name' => 'Company A',
-            'slug' => 'company-a',
-            'email' => 'comp-a@test.com',
-            'subscription_status' => 'active',
-            'latitude' => -6.2088,
-            'longitude' => 106.8456,
-            'radius_meters' => 100,
-        ]);
+        $this->companyA = $this->createTenant(['name' => 'Company A']);
+        $this->userA = $this->createUser($this->companyA, 'owner');
+        $this->employeeA = $this->createEmployee($this->companyA, $this->createUser($this->companyA, 'employee'));
 
-        $this->userA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Owner Company A',
-            'email' => 'owner@companya.com',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
-        $userEmpA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Employee A',
-            'email' => 'empa@companya.com',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeA = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $userEmpA->id_users,
-            'nik' => 'NIK-001',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
-        ]);
-
-        // Setup Company B
-        $this->companyB = Company::create([
+        $this->companyB = $this->createTenant([
             'name' => 'Company B',
-            'slug' => 'company-b',
-            'email' => 'comp-b@test.com',
-            'subscription_status' => 'active',
             'latitude' => -7.2575,
             'longitude' => 112.7521,
-            'radius_meters' => 100,
         ]);
-
-        $this->userB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Owner Company B',
-            'email' => 'owner@companyb.com',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
-        $userEmpB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Employee B',
-            'email' => 'empb@companyb.com',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeB = Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $userEmpB->id_users,
-            'nik' => 'NIK-002',
-            'gender' => 'female',
-            'hire_date' => '2024-01-01',
-        ]);
+        $this->userB = $this->createUser($this->companyB, 'owner');
+        $this->employeeB = $this->createEmployee($this->companyB, $this->createUser($this->companyB, 'employee'), ['gender' => 'female']);
     }
 
     public function test_unauthenticated_user_cannot_access_shifts(): void

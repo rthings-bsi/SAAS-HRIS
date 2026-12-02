@@ -24,10 +24,10 @@ import {
   ArrowRight,
   SearchX,
   Loader2,
-  CheckCircle2,
-  Zap,
 } from "lucide-react";
 import { apiClient } from "@/lib/axios";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+import { getInitials, unwrapList } from "@/lib/utils";
 import type { ApiResponse, Employee, User, Company } from "@/types";
 
 export type AllowedRole = "superadmin" | "super_admin" | "owner" | "hr" | "manager" | "employee";
@@ -313,23 +313,39 @@ const normalizeRole = (role?: string): AllowedRole => {
   return "employee";
 };
 
+const MOBILE_SHORTCUTS = [
+  { label: "Presensi", href: "/attendance", managerOnly: false },
+  { label: "Cuti", href: "/leaves", managerOnly: false },
+  { label: "Lembur", href: "/overtime", managerOnly: false },
+  { label: "Slip Gaji", href: "/payroll", managerOnly: false },
+  { label: "Karyawan", href: "/employees", managerOnly: true },
+];
+
+function matchesMenuQuery(item: MenuItem, q: string): boolean {
+  return (
+    item.title.toLowerCase().includes(q) ||
+    item.description.toLowerCase().includes(q) ||
+    item.keywords.some((kw) => kw.toLowerCase().includes(q))
+  );
+}
+
 export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser }: GlobalSearchProps) {
   const router = useRouter();
+  const { user: storedUser, isClient: isMounted } = useCurrentUser();
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [isMounted, setIsMounted] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const desktopInputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
   const resultsListRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setIsMounted(true);
+  const updateQuery = useCallback((value: string) => {
+    setQuery(value);
+    setSelectedIndex(0);
   }, []);
 
-  // Auto-focus mobile search input when mobile drawer is opened
   useEffect(() => {
     if (isMobileOpen) {
       const timer = setTimeout(() => {
@@ -339,7 +355,6 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
     }
   }, [isMobileOpen]);
 
-  // Lock body scroll on mobile when search modal is open
   useEffect(() => {
     if (isMobileOpen && typeof window !== "undefined") {
       const originalOverflow = document.body.style.overflow;
@@ -350,48 +365,26 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
     }
   }, [isMobileOpen]);
 
-  // User State & Role Detection
-  const [internalUser, setInternalUser] = useState<(User & { company?: Company }) | null>(currentUser || null);
-
-  useEffect(() => {
-    if (currentUser) {
-      setInternalUser(currentUser);
-    } else if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setInternalUser(JSON.parse(stored) as User & { company?: Company });
-        } catch {
-          setInternalUser(null);
-        }
-      }
-    }
-  }, [currentUser]);
+  const internalUser = currentUser ?? storedUser;
 
   const activeRole: AllowedRole = useMemo(() => {
     return normalizeRole(internalUser?.role);
   }, [internalUser?.role]);
 
-  // Regular employees cannot search other employees' records
   const canSearchEmployees = useMemo(() => {
     return ["superadmin", "super_admin", "owner", "hr", "manager"].includes(activeRole);
   }, [activeRole]);
 
-  // Fetch employees list with caching (Only enabled for authorized administrative roles)
   const { data: employees = [], isLoading: isLoadingEmployees } = useQuery({
     queryKey: ["employees-global-search"],
     queryFn: async () => {
       const res = await apiClient.get<ApiResponse<Employee[]>>("/employees");
-      if (res.data?.success && Array.isArray(res.data.data)) {
-        return res.data.data;
-      }
-      return [];
+      return res.data?.success ? unwrapList<Employee>(res.data.data) : [];
     },
     enabled: canSearchEmployees,
     staleTime: 60 * 1000,
   });
 
-  // Global Keyboard Shortcut: ⌘K or Ctrl+K to open/focus search
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -412,7 +405,6 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, [onCloseMobile]);
 
-  // Click outside listener for desktop popover
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -428,56 +420,18 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
     };
   }, [isOpen]);
 
-  // Focus mobile input & lock body scroll when mobile modal opens
-  useEffect(() => {
-    if (isMobileOpen) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      setTimeout(() => {
-        mobileInputRef.current?.focus();
-      }, 50);
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-  }, [isMobileOpen]);
-
-  // Normalize search tokens
   const normalizedQuery = useMemo(() => query.trim().toLowerCase(), [query]);
 
-  // Filtered Menu Items strictly based on User Role permissions
   const filteredMenus = useMemo(() => {
-    const roleAllowedMenus = SYSTEM_MENU_ITEMS.filter((item) =>
-      item.allowedRoles.includes(activeRole)
-    );
-
-    if (!normalizedQuery) return roleAllowedMenus;
-
-    return roleAllowedMenus.filter((item) => {
-      const matchTitle = item.title.toLowerCase().includes(normalizedQuery);
-      const matchDesc = item.description.toLowerCase().includes(normalizedQuery);
-      const matchKeywords = item.keywords.some((kw) => kw.toLowerCase().includes(normalizedQuery));
-      return matchTitle || matchDesc || matchKeywords;
-    });
+    const allowed = SYSTEM_MENU_ITEMS.filter((item) => item.allowedRoles.includes(activeRole));
+    return normalizedQuery ? allowed.filter((item) => matchesMenuQuery(item, normalizedQuery)) : allowed;
   }, [activeRole, normalizedQuery]);
 
-  // Filtered Quick Actions strictly based on User Role permissions
   const filteredActions = useMemo(() => {
-    const roleAllowedActions = QUICK_ACTIONS.filter((action) =>
-      action.allowedRoles.includes(activeRole)
-    );
-
-    if (!normalizedQuery) return roleAllowedActions;
-
-    return roleAllowedActions.filter((action) => {
-      const matchTitle = action.title.toLowerCase().includes(normalizedQuery);
-      const matchDesc = action.description.toLowerCase().includes(normalizedQuery);
-      const matchKeywords = action.keywords.some((kw) => kw.toLowerCase().includes(normalizedQuery));
-      return matchTitle || matchDesc || matchKeywords;
-    });
+    const allowed = QUICK_ACTIONS.filter((action) => action.allowedRoles.includes(activeRole));
+    return normalizedQuery ? allowed.filter((action) => matchesMenuQuery(action, normalizedQuery)) : allowed;
   }, [activeRole, normalizedQuery]);
 
-  // Filtered Employees (Strictly gated: non-employees only)
   const filteredEmployees = useMemo(() => {
     if (!canSearchEmployees || !normalizedQuery) return [];
     return employees
@@ -498,10 +452,9 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
           pos.includes(normalizedQuery)
         );
       })
-      .slice(0, 5); // Limit to top 5 results for clean display
+      .slice(0, 5);
   }, [canSearchEmployees, employees, normalizedQuery]);
 
-  // Flattened list for keyboard arrow navigation
   const allSelectableItems = useMemo(() => {
     const list: Array<
       | { type: "action"; item: MenuItem }
@@ -509,12 +462,10 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
       | { type: "employee"; item: Employee }
     > = [];
 
-    // If query is empty: show actions then all authorized menus
     if (!normalizedQuery) {
       filteredActions.forEach((item) => list.push({ type: "action", item }));
       filteredMenus.forEach((item) => list.push({ type: "menu", item }));
     } else {
-      // If typing: show matching employees first (for authorized roles), then menus, then actions
       filteredEmployees.forEach((emp) => list.push({ type: "employee", item: emp }));
       filteredMenus.forEach((item) => list.push({ type: "menu", item }));
       filteredActions.forEach((item) => list.push({ type: "action", item }));
@@ -523,12 +474,6 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
     return list;
   }, [normalizedQuery, filteredActions, filteredMenus, filteredEmployees]);
 
-  // Reset selected index when results change
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
-
-  // Execute selection
   const handleSelect = useCallback(
     (index: number) => {
       const selected = allSelectableItems[index];
@@ -536,7 +481,7 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
 
       setIsOpen(false);
       if (onCloseMobile) onCloseMobile();
-      setQuery("");
+      updateQuery("");
 
       if (selected.type === "action" || selected.type === "menu") {
         router.push(selected.item.href);
@@ -546,10 +491,9 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
         router.push(`/employees?search=${encodeURIComponent(targetSearch)}`);
       }
     },
-    [allSelectableItems, onCloseMobile, router]
+    [allSelectableItems, onCloseMobile, router, updateQuery]
   );
 
-  // Keyboard navigation handler
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (allSelectableItems.length === 0) return;
 
@@ -573,15 +517,6 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
     }
   };
 
-  const getInitials = (name?: string) => {
-    if (!name) return "ST";
-    const parts = name.trim().split(" ");
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  };
-
   const renderResultsList = (isMobile = false) => {
     const totalCount = allSelectableItems.length;
 
@@ -601,7 +536,7 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
           </p>
           <button
             type="button"
-            onClick={() => setQuery("")}
+            onClick={() => updateQuery("")}
             className="mt-4 px-3.5 py-2 text-xs font-semibold text-[#094595] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition-colors cursor-pointer active:scale-95"
           >
             Bersihkan Pencarian
@@ -650,7 +585,7 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
                           : "bg-blue-50 text-blue-700 border-blue-200/80"
                       }`}
                     >
-                      {getInitials(empName)}
+                      {getInitials(empName, "ST")}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
@@ -807,6 +742,8 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
 
     return (
       <div
+        id="global-search-listbox"
+        role="listbox"
         ref={resultsListRef}
         className="max-h-[min(65vh,480px)] overflow-y-auto p-2 space-y-4 focus:outline-none"
         tabIndex={-1}
@@ -818,9 +755,6 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
 
   return (
     <>
-      {/* =========================================================================
-          1. DESKTOP SEARCH CONTAINER & DROPDOWN (>= md)
-         ========================================================================= */}
       <div ref={containerRef} className="hidden md:block relative w-full max-w-md mx-6">
         <div className="relative w-full flex items-center">
           <div className="absolute left-3.5 pointer-events-none text-slate-400">
@@ -835,7 +769,7 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
             type="search"
             value={query}
             onChange={(e) => {
-              setQuery(e.target.value);
+              updateQuery(e.target.value);
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
@@ -847,17 +781,17 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
             }
             aria-label="Pencarian global"
             aria-expanded={isOpen}
+            aria-controls="global-search-listbox"
             aria-haspopup="listbox"
             role="combobox"
             className="w-full pl-9 pr-14 py-2 rounded-full bg-slate-50 border border-slate-200/80 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 transition-all shadow-2xs"
           />
-          {/* Right Action / Shortcut Badge */}
           <div className="absolute right-2.5 flex items-center gap-1.5">
             {query.length > 0 ? (
               <button
                 type="button"
                 onClick={() => {
-                  setQuery("");
+                  updateQuery("");
                   desktopInputRef.current?.focus();
                 }}
                 className="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
@@ -873,12 +807,10 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
           </div>
         </div>
 
-        {/* Desktop Dropdown Popover */}
         {isOpen && (
           <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200/90 shadow-2xl z-50 overflow-hidden animate-fade-in-up">
             {renderResultsList()}
 
-            {/* Footer Navigation Hints */}
             <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 select-none">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
@@ -911,17 +843,13 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
         )}
       </div>
 
-      {/* =========================================================================
-          2. MOBILE SEARCH FULLSCREEN OVERLAY (< md) MOUNTED VIA PORTAL
-         ========================================================================= */}
       {isMobileOpen && isMounted && typeof document !== "undefined" && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Pencarian sistem mobile"
-          className="fixed inset-0 z-[100] bg-white flex flex-col md:hidden overflow-hidden animate-fade-in"
+          className="fixed inset-0 z-[100] bg-white flex flex-col md:hidden overflow-hidden"
         >
-          {/* Top Search Input Bar with Safe Area Support */}
           <div
             className="border-b border-slate-200/80 bg-white flex items-center gap-2.5 px-3.5 py-2.5 flex-shrink-0 shadow-xs"
             style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
@@ -935,7 +863,7 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
                 ref={mobileInputRef}
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => updateQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={
                   canSearchEmployees
@@ -952,7 +880,7 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
                 <button
                   type="button"
                   onClick={() => {
-                    setQuery("");
+                    updateQuery("");
                     mobileInputRef.current?.focus();
                   }}
                   className="absolute right-1 w-9 h-9 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-700 active:scale-90 cursor-pointer"
@@ -974,73 +902,28 @@ export function GlobalSearch({ isMobileOpen = false, onCloseMobile, currentUser 
             </button>
           </div>
 
-          {/* Quick Filter Shortcuts on Mobile (when query is empty) */}
           {!normalizedQuery && (
-            <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none flex-shrink-0">
+            <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto select-none flex-shrink-0">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex-shrink-0 mr-1">
                 Pintasan:
               </span>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  router.push("/attendance");
-                  onCloseMobile?.();
-                }}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 active:scale-95 flex-shrink-0 shadow-2xs hover:bg-slate-50 cursor-pointer min-h-[36px]"
-              >
-                Presensi
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  router.push("/leaves");
-                  onCloseMobile?.();
-                }}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 active:scale-95 flex-shrink-0 shadow-2xs hover:bg-slate-50 cursor-pointer min-h-[36px]"
-              >
-                Cuti
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  router.push("/overtime");
-                  onCloseMobile?.();
-                }}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 active:scale-95 flex-shrink-0 shadow-2xs hover:bg-slate-50 cursor-pointer min-h-[36px]"
-              >
-                Lembur
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  router.push("/payroll");
-                  onCloseMobile?.();
-                }}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 active:scale-95 flex-shrink-0 shadow-2xs hover:bg-slate-50 cursor-pointer min-h-[36px]"
-              >
-                Slip Gaji
-              </button>
-              {canSearchEmployees && (
+              {MOBILE_SHORTCUTS.filter((s) => !s.managerOnly || canSearchEmployees).map((shortcut) => (
                 <button
+                  key={shortcut.href}
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
-                    router.push("/employees");
+                    router.push(shortcut.href);
                     onCloseMobile?.();
                   }}
                   className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 active:scale-95 flex-shrink-0 shadow-2xs hover:bg-slate-50 cursor-pointer min-h-[36px]"
                 >
-                  Karyawan
+                  {shortcut.label}
                 </button>
-              )}
+              ))}
             </div>
           )}
 
-          {/* Results List */}
           <div
             className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-4 focus:outline-none"
             style={{ paddingBottom: "max(2.5rem, env(safe-area-inset-bottom))" }}

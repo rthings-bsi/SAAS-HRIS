@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\Leave\LeaveService;
 use App\Services\Overtime\OvertimeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -32,92 +31,27 @@ class NotificationApiTest extends TestCase
     {
         parent::setUp();
 
-        // Setup Company A
-        $this->companyA = Company::create([
-            'name' => 'PT Perusahaan A',
-            'slug' => 'pt-perusahaan-a',
-            'email' => 'info@a.test',
-            'subscription_status' => 'active',
-            'latitude' => -6.2088,
-            'longitude' => 106.8456,
-            'radius_meters' => 100,
-        ]);
-
-        $this->hrA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'HR Perusahaan A',
-            'email' => 'hr@a.test',
-            'password' => Hash::make('password'),
-            'role' => 'hr',
-            'is_active' => true,
-        ]);
-
-        $this->empUserA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Karyawan A',
-            'email' => 'emp@a.test',
-            'password' => Hash::make('password'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeA = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $this->empUserA->id_users,
-            'nik' => 'NIK-001',
-            'phone' => '081234567890',
-            'gender' => 'male',
-            'birth_date' => '1995-01-01',
-            'hire_date' => '2024-01-01',
+        $this->companyA = $this->createTenant(['name' => 'PT Perusahaan A']);
+        $this->hrA = $this->createUser($this->companyA, 'hr');
+        $this->empUserA = $this->createUser($this->companyA, 'employee', ['name' => 'Karyawan A']);
+        $this->employeeA = $this->createEmployee($this->companyA, $this->empUserA, [
             'department_name' => 'IT Engineering',
             'job_position_name' => 'Software Engineer',
-            'employment_status' => 'permanent',
-            'join_date' => '2024-01-01',
             'basic_salary' => 10000000,
             'annual_leave_quota' => 12,
         ]);
 
-        // Setup Company B
-        $this->companyB = Company::create([
+        $this->companyB = $this->createTenant([
             'name' => 'PT Perusahaan B',
-            'slug' => 'pt-perusahaan-b',
-            'email' => 'info@b.test',
-            'subscription_status' => 'active',
             'latitude' => -7.2575,
             'longitude' => 112.7521,
-            'radius_meters' => 100,
         ]);
-
-        $this->hrB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'HR Perusahaan B',
-            'email' => 'hr@b.test',
-            'password' => Hash::make('password'),
-            'role' => 'hr',
-            'is_active' => true,
-        ]);
-
-        $this->empUserB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Karyawan B',
-            'email' => 'emp@b.test',
-            'password' => Hash::make('password'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeB = Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $this->empUserB->id_users,
-            'nik' => 'NIK-002',
-            'phone' => '081234567891',
+        $this->hrB = $this->createUser($this->companyB, 'hr');
+        $this->empUserB = $this->createUser($this->companyB, 'employee', ['name' => 'Karyawan B']);
+        $this->employeeB = $this->createEmployee($this->companyB, $this->empUserB, [
             'gender' => 'female',
-            'birth_date' => '1996-02-02',
-            'hire_date' => '2024-01-01',
             'department_name' => 'Finance',
             'job_position_name' => 'Accountant',
-            'employment_status' => 'permanent',
-            'join_date' => '2024-01-01',
             'basic_salary' => 8000000,
             'annual_leave_quota' => 12,
         ]);
@@ -394,14 +328,7 @@ class NotificationApiTest extends TestCase
 
     public function test_super_admin_underscore_role_receives_admin_notifications(): void
     {
-        $superAdmin = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Super Admin Underscore',
-            'email' => 'superadmin-u@a.test',
-            'password' => Hash::make('password'),
-            'role' => 'super_admin',
-            'is_active' => true,
-        ]);
+        $superAdmin = $this->createUser($this->companyA, 'super_admin', ['name' => 'Super Admin Underscore']);
 
         app(\App\Services\Notification\NotificationService::class)->notifyAdmins(
             $this->companyA->id_companies,

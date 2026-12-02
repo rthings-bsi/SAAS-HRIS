@@ -149,30 +149,6 @@ class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.actionAccent,
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.canvasLight,
-        indicatorColor: AppColors.emeraldTint,
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: AppColors.actionAccent);
-          }
-          return const IconThemeData(color: AppColors.inkMuted);
-        }),
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.actionAccent,
-            );
-          }
-          return const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: AppColors.inkMuted,
-          );
-        }),
-      ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: SmoothMenuPageTransitionsBuilder(),
@@ -227,11 +203,6 @@ class AppTheme {
 class AppTextStyle {
   AppTextStyle._();
 
-  // Tabular Font for Currency, Nominal, GPS Coordinates, and Time
-  static const TextStyle tabularData = TextStyle(
-    fontFeatures: [FontFeature.tabularFigures()],
-  );
-
   static TextStyle currency({
     double fontSize = 16,
     FontWeight fontWeight = FontWeight.w600,
@@ -249,19 +220,6 @@ class AppTextStyle {
     double fontSize = 14,
     FontWeight fontWeight = FontWeight.w500,
     Color color = AppColors.inkPrimary,
-  }) {
-    return TextStyle(
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      color: color,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-  }
-
-  static TextStyle coordinates({
-    double fontSize = 12,
-    FontWeight fontWeight = FontWeight.w400,
-    Color color = AppColors.inkMuted,
   }) {
     return TextStyle(
       fontSize: fontSize,

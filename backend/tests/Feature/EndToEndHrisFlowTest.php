@@ -2,11 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -24,18 +22,11 @@ class EndToEndHrisFlowTest extends TestCase
     public function test_full_hris_lifecycle_from_registration_to_payroll_slip_download(): void
     {
         // 1. Setup Company & Owner User di database (Single Company Non-SaaS)
-        $company = Company::create([
-            'name' => 'PT Solusi Digital Maju',
-            'email' => 'info@solusidigital.test',
-        ]);
-
-        User::create([
-            'id_companies' => $company->id_companies,
+        $company = $this->createTenant(['name' => 'PT Solusi Digital Maju']);
+        $this->createUser($company, 'owner', [
             'name' => 'Hendro Wijaya',
             'email' => 'hendro@solusidigital.test',
-            'password' => Hash::make('Rahasia123#'),
-            'role' => 'owner',
-            'is_active' => true,
+            'password' => 'Rahasia123#',
         ]);
 
         // Verifikasi endpoint registrasi publik sudah dihapus (404)
@@ -253,20 +244,8 @@ class EndToEndHrisFlowTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
 
         // 19. Uji Keamanan Multi-Tenant (Tenant Lain Tidak Boleh Akses Data Ini)
-        $companyOther = Company::create([
-            'name' => 'PT Kompetitor Lain',
-            'slug' => 'pt-kompetitor-lain',
-            'email' => 'other@kompetitor.test',
-            'subscription_status' => 'active',
-        ]);
-        $otherUser = User::create([
-            'id_companies' => $companyOther->id_companies,
-            'name' => 'Owner Lain',
-            'email' => 'owner@kompetitor.test',
-            'password' => bcrypt('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
+        $companyOther = $this->createTenant(['name' => 'PT Kompetitor Lain']);
+        $otherUser = $this->createUser($companyOther, 'owner');
 
         Sanctum::actingAs($otherUser);
 

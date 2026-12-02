@@ -21,30 +21,9 @@ class PerformanceApiTest extends TestCase
     {
         parent::setUp();
 
-        $this->company = Company::create([
-            'name' => 'PT Cipta Kreasi',
-            'slug' => 'pt-cipta-kreasi',
-            'email' => 'info@cipta.test',
-            'subscription_status' => 'active',
-        ]);
-
-        $this->hrUser = User::create([
-            'id_companies' => $this->company->id_companies,
-            'name' => 'HR Manager',
-            'email' => 'hr@cipta.test',
-            'password' => bcrypt('password123'),
-            'role' => 'hr',
-            'is_active' => true,
-        ]);
-
-        $this->employeeUser = User::create([
-            'id_companies' => $this->company->id_companies,
-            'name' => 'Staff Regular',
-            'email' => 'staff@cipta.test',
-            'password' => bcrypt('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
+        $this->company = $this->createTenant(['name' => 'PT Cipta Kreasi']);
+        $this->hrUser = $this->createUser($this->company, 'hr');
+        $this->employeeUser = $this->createUser($this->company, 'employee');
     }
 
     public function test_can_create_performance_period(): void

@@ -14,18 +14,6 @@ class AppSkeleton extends StatefulWidget {
     this.borderRadius,
   });
 
-  const AppSkeleton.card({
-    super.key,
-    this.width,
-    this.height = 100.0,
-  }) : borderRadius = null;
-
-  const AppSkeleton.line({
-    super.key,
-    this.width,
-    this.height = 14.0,
-  }) : borderRadius = null;
-
   @override
   State<AppSkeleton> createState() => _AppSkeletonState();
 }

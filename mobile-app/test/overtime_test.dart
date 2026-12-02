@@ -48,14 +48,6 @@ class MockOvertimeRepository extends OvertimeRepository {
   String? lastUpdatedAttachmentName;
   Uint8List? lastUpdatedAttachmentBytes;
   bool lastRemovedAttachment = false;
-  bool applyCalled = false;
-  String? lastApplyDate;
-  String? lastApplyStartTime;
-  String? lastApplyEndTime;
-  String? lastApplyReason;
-  bool applyBatchCalled = false;
-  List<Map<String, dynamic>>? lastBatchEntries;
-  String? lastBatchReason;
   bool submitFormCalled = false;
   List<Map<String, dynamic>>? lastSubmitEntries;
   String? lastSubmitReason;
@@ -128,38 +120,6 @@ class MockOvertimeRepository extends OvertimeRepository {
     lastCancelledId = id;
     lastCancelReason = reason;
     return {'success': true, 'message': 'Pengajuan lembur berhasil dibatalkan.'};
-  }
-
-  @override
-  Future<Map<String, dynamic>> applyOvertime({
-    required String date,
-    required String startTime,
-    required String endTime,
-    required String reason,
-  }) async {
-    if (shouldThrow) {
-      throw ApiException(message: errorMessage ?? 'Gagal mengirim lembur.');
-    }
-    applyCalled = true;
-    lastApplyDate = date;
-    lastApplyStartTime = startTime;
-    lastApplyEndTime = endTime;
-    lastApplyReason = reason;
-    return {'success': true, 'message': 'Pengajuan lembur berhasil dikirim.'};
-  }
-
-  @override
-  Future<Map<String, dynamic>> applyOvertimeBatch({
-    required List<Map<String, dynamic>> entries,
-    required String reason,
-  }) async {
-    if (shouldThrow) {
-      throw ApiException(message: errorMessage ?? 'Gagal mengirim lembur batch.');
-    }
-    applyBatchCalled = true;
-    lastBatchEntries = entries;
-    lastBatchReason = reason;
-    return {'success': true, 'message': '${entries.length} pengajuan lembur berhasil dikirim.'};
   }
 
   @override

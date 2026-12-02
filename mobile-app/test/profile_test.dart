@@ -6,6 +6,7 @@ import 'package:mobile_app/features/auth/data/auth_repository.dart';
 import 'package:mobile_app/features/auth/provider/auth_provider.dart';
 import 'package:mobile_app/features/home/presentation/home_screen.dart';
 import 'package:mobile_app/features/profile/presentation/profile_screen.dart';
+import 'package:mobile_app/features/profile/presentation/team_members_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeApiClient extends Fake implements ApiClient {}
@@ -227,5 +228,65 @@ void main() {
     // Verify ProfileScreen is displayed
     expect(find.text('Profil Saya'), findsOneWidget);
     expect(find.text('Ahmad Fauzi'), findsWidgets);
+  });
+
+  testWidgets(
+      'ProfileScreen navigates to TeamMembersScreen and previews member detail',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final repo = _MockAuthRepo();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          authStateProvider.overrideWith((ref) {
+            final notifier = AuthNotifier(repo, ref);
+            notifier.state = AuthState(
+              status: AuthStatus.authenticated,
+              user: testUserData,
+            );
+            return notifier;
+          }),
+        ],
+        child: const MaterialApp(
+          home: ProfileScreen(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    final teamMenuFinder = find.byKey(const Key('profile_team_members_btn'));
+    await tester.ensureVisible(teamMenuFinder);
+    expect(find.text('Anggota Kelompok'), findsOneWidget);
+
+    await tester.tap(teamMenuFinder);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TeamMembersScreen), findsOneWidget);
+    expect(find.text('Ricky Satria'), findsOneWidget);
+    expect(find.text('NIM 19231771 · Ketua'), findsOneWidget);
+    expect(find.text('Siti Muniroh'), findsOneWidget);
+    expect(find.text('Adrilla Windralia'), findsOneWidget);
+    expect(find.text('NIM 19230755 · Anggota'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('team_member_card_1')));
+    await tester.pumpAndSettle();
+    expect(find.text('#1'), findsOneWidget);
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('team_members_back_btn')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TeamMembersScreen), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

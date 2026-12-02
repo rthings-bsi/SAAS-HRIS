@@ -17,6 +17,7 @@ import 'package:mobile_app/features/attendance/data/attendance_repository.dart';
 import 'package:mobile_app/features/attendance/data/camera_service.dart';
 import 'package:mobile_app/features/attendance/data/location_service.dart';
 import 'package:mobile_app/features/attendance/presentation/attendance_screen.dart';
+import 'package:mobile_app/features/attendance/presentation/camera_screen.dart';
 import 'package:mobile_app/features/attendance/presentation/history_screen.dart';
 import 'package:mobile_app/features/attendance/provider/attendance_provider.dart';
 
@@ -534,6 +535,36 @@ void main() {
       expect(find.text('08:00'), findsOneWidget);
       expect(find.text('17:00'), findsOneWidget);
       expect(find.text('08:25'), findsOneWidget);
+    });
+
+    testWidgets(
+        'CameraScreen shows error banner when GPS location check fails on submit',
+        (tester) async {
+      final mockRepo = MockAttendanceRepository();
+      final mockLocation = MockLocationService()..shouldThrow = true;
+      final mockCamera = MockCameraService();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            attendanceRepositoryProvider.overrideWithValue(mockRepo),
+            locationServiceProvider.overrideWithValue(mockLocation),
+            cameraServiceProvider.overrideWithValue(mockCamera),
+          ],
+          child: const MaterialApp(
+            home: CameraScreen(isClockIn: true),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Kirim Presensi Masuk'));
+      await tester.tap(find.text('Kirim Presensi Masuk'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('camera_submit_error_banner')), findsOneWidget);
+      expect(find.text('GPS tidak aktif.'), findsWidgets);
     });
   });
 }

@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/responsive_page_body.dart';
 import '../data/payroll_models.dart';
 import '../provider/payroll_provider.dart';
 
@@ -209,16 +210,22 @@ class PayrollSlipDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildEarningsCard() {
+  Widget _buildBreakdownCard({
+    required IconData icon,
+    required String title,
+    required String badgeLabel,
+    required Color accentBg,
+    required Color accentFg,
+    required List<({String label, String subtitle, String value})> rows,
+    required String totalLabel,
+    required String totalValue,
+  }) {
     return Container(
       padding: const EdgeInsets.all(AppDimensions.space16),
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
-        ),
+        border: Border.all(color: AppColors.borderSubtle, width: 1.0),
         boxShadow: const [
           BoxShadow(
             color: Color(0x04000000),
@@ -243,22 +250,18 @@ class PayrollSlipDetailScreen extends ConsumerWidget {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: AppColors.statusSuccessBg,
+                      color: accentBg,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
-                      LucideIcons.circlePlus,
-                      size: 16,
-                      color: Color(0xFF047857),
-                    ),
+                    child: Icon(icon, size: 16, color: accentFg),
                   ),
                   const SizedBox(width: AppDimensions.space8),
-                  const Flexible(
+                  Flexible(
                     child: Text(
-                      'Rincian Penerimaan',
+                      title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
@@ -271,36 +274,27 @@ class PayrollSlipDetailScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.statusSuccessBg,
+                  color: accentBg,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: const Text(
-                  'Pendapatan',
+                child: Text(
+                  badgeLabel,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF047857),
+                    color: accentFg,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppDimensions.space12),
-          _buildBreakdownRow(
-            label: 'Gaji Pokok',
-            subtitle: 'Sesuai kontrak kerja reguler',
-            value: slip.formattedBasicSalary,
-          ),
-          _buildBreakdownRow(
-            label: 'Tunjangan Tetap',
-            subtitle: 'Transportasi & operasional',
-            value: slip.formattedAllowanceFixed,
-          ),
-          _buildBreakdownRow(
-            label: 'Lembur',
-            subtitle: 'Kompensasi lembur kerja',
-            value: slip.formattedOvertimePay,
-          ),
+          for (final row in rows)
+            _buildBreakdownRow(
+              label: row.label,
+              subtitle: row.subtitle,
+              value: row.value,
+            ),
           const SizedBox(height: AppDimensions.space8),
           const Divider(
             height: 1,
@@ -309,120 +303,10 @@ class PayrollSlipDetailScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppDimensions.space8),
           _buildBreakdownRow(
-            label: 'Total Penerimaan',
-            value: slip.formattedTotalEarnings,
+            label: totalLabel,
+            value: totalValue,
             isBold: true,
-            valueColor: const Color(0xFF047857),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDeductionsCard() {
-    return Container(
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x04000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: AppColors.statusDangerBg,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      LucideIcons.circleMinus,
-                      size: 16,
-                      color: Color(0xFFB91C1C),
-                    ),
-                  ),
-                  const SizedBox(width: AppDimensions.space8),
-                  const Flexible(
-                    child: Text(
-                      'Rincian Potongan',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.statusDangerBg,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: const Text(
-                  'Pemotongan',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFB91C1C),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space12),
-          _buildBreakdownRow(
-            label: 'Keterlambatan',
-            subtitle: 'Penalti disiplin jam masuk',
-            value: slip.formattedDeductionLate,
-          ),
-          _buildBreakdownRow(
-            label: 'Ketidakhadiran',
-            subtitle: 'Potongan izin/alpha',
-            value: slip.formattedDeductionAbsence,
-          ),
-          _buildBreakdownRow(
-            label: 'Potongan Lain',
-            subtitle: 'BPJS & iuran perusahaan',
-            value: slip.formattedDeductionOther,
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          const Divider(
-            height: 1,
-            color: Color(0xFFF1F5F9),
-            thickness: 1.0,
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          _buildBreakdownRow(
-            label: 'Total Potongan',
-            value: slip.formattedTotalDeductions,
-            isBold: true,
-            valueColor: const Color(0xFFB91C1C),
+            valueColor: accentFg,
           ),
         ],
       ),
@@ -574,71 +458,108 @@ class PayrollSlipDetailScreen extends ConsumerWidget {
         ),
       ),
       body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: LayoutBuilder(
-              builder: (context, viewportConstraints) {
-                final double hPad = viewportConstraints.maxWidth < 310
-                    ? 12
-                    : (viewportConstraints.maxWidth < 470
-                        ? AppDimensions.space16
-                        : 20);
+        child: ResponsivePageBody(
+          builder: (context, _, hPad) => SingleChildScrollView(
+            padding: EdgeInsets.all(hPad),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSummaryCard(),
+                const SizedBox(height: AppDimensions.space16),
+                _buildBreakdownCard(
+                  icon: LucideIcons.circlePlus,
+                  title: 'Rincian Penerimaan',
+                  badgeLabel: 'Pendapatan',
+                  accentBg: AppColors.statusSuccessBg,
+                  accentFg: const Color(0xFF047857),
+                  rows: [
+                    (
+                      label: 'Gaji Pokok',
+                      subtitle: 'Sesuai kontrak kerja reguler',
+                      value: slip.formattedBasicSalary,
+                    ),
+                    (
+                      label: 'Tunjangan Tetap',
+                      subtitle: 'Transportasi & operasional',
+                      value: slip.formattedAllowanceFixed,
+                    ),
+                    (
+                      label: 'Lembur',
+                      subtitle: 'Kompensasi lembur kerja',
+                      value: slip.formattedOvertimePay,
+                    ),
+                  ],
+                  totalLabel: 'Total Penerimaan',
+                  totalValue: slip.formattedTotalEarnings,
+                ),
+                const SizedBox(height: AppDimensions.space16),
+                _buildBreakdownCard(
+                  icon: LucideIcons.circleMinus,
+                  title: 'Rincian Potongan',
+                  badgeLabel: 'Pemotongan',
+                  accentBg: AppColors.statusDangerBg,
+                  accentFg: const Color(0xFFB91C1C),
+                  rows: [
+                    (
+                      label: 'Keterlambatan',
+                      subtitle: 'Penalti disiplin jam masuk',
+                      value: slip.formattedDeductionLate,
+                    ),
+                    (
+                      label: 'Ketidakhadiran',
+                      subtitle: 'Potongan izin/alpha',
+                      value: slip.formattedDeductionAbsence,
+                    ),
+                    (
+                      label: 'Potongan Lain',
+                      subtitle: 'BPJS & iuran perusahaan',
+                      value: slip.formattedDeductionOther,
+                    ),
+                  ],
+                  totalLabel: 'Total Potongan',
+                  totalValue: slip.formattedTotalDeductions,
+                ),
+                const SizedBox(height: AppDimensions.space16),
+                _buildNetSalaryCard(),
+                const SizedBox(height: AppDimensions.space16),
+                _buildLegalNotice(),
+                const SizedBox(height: AppDimensions.space24),
+                AppButton(
+                  text: 'Unduh Slip Gaji (PDF)',
+                  icon: const Icon(LucideIcons.download, size: 18),
+                  isLoading: downloadState.isLoading,
+                  height: AppDimensions.minTouchTarget,
+                  onPressed: () async {
+                    final success = await ref
+                        .read(payrollDownloadNotifierProvider.notifier)
+                        .downloadSlipPdf(slip.id_payroll_slips);
 
-                return SingleChildScrollView(
-                  padding: EdgeInsets.all(hPad),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildSummaryCard(),
-                      const SizedBox(height: AppDimensions.space16),
-                      _buildEarningsCard(),
-                      const SizedBox(height: AppDimensions.space16),
-                      _buildDeductionsCard(),
-                      const SizedBox(height: AppDimensions.space16),
-                      _buildNetSalaryCard(),
-                      const SizedBox(height: AppDimensions.space16),
-                      _buildLegalNotice(),
-                      const SizedBox(height: AppDimensions.space24),
-                      AppButton(
-                        text: 'Unduh Slip Gaji (PDF)',
-                        icon: const Icon(LucideIcons.download, size: 18),
-                        isLoading: downloadState.isLoading,
-                        height: AppDimensions.minTouchTarget,
-                        onPressed: () async {
-                          final success = await ref
-                              .read(payrollDownloadNotifierProvider.notifier)
-                              .downloadSlipPdf(slip.id_payroll_slips);
+                    if (!context.mounted) return;
 
-                          if (!context.mounted) return;
-
-                          if (success) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Slip gaji berhasil diunduh.'),
-                                backgroundColor: AppColors.statusSuccess,
-                              ),
-                            );
-                          } else {
-                            final errorMsg = ref
-                                .read(payrollDownloadNotifierProvider)
-                                .errorMessage;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                    errorMsg ?? 'Gagal mengunduh slip gaji.'),
-                                backgroundColor: AppColors.statusDanger,
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      const SizedBox(height: AppDimensions.space16),
-                    ],
-                  ),
-                );
-              },
+                    if (success) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Slip gaji berhasil diunduh.'),
+                          backgroundColor: AppColors.statusSuccess,
+                        ),
+                      );
+                    } else {
+                      final errorMsg = ref
+                          .read(payrollDownloadNotifierProvider)
+                          .errorMessage;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            errorMsg ?? 'Gagal mengunduh slip gaji.',
+                          ),
+                          backgroundColor: AppColors.statusDanger,
+                        ),
+                      );
+                    }
+                  },
+                ),
+                const SizedBox(height: AppDimensions.space16),
+              ],
             ),
           ),
         ),

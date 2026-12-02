@@ -22,13 +22,6 @@ class ApiClient {
     _dio.interceptors.add(interceptor ?? AuthInterceptor());
   }
 
-  Dio get dio => _dio;
-
-  String get baseUrl => _dio.options.baseUrl;
-
-  void updateBaseUrl(String newBaseUrl) {
-    _dio.options.baseUrl = newBaseUrl.trim();
-  }
   Future<dynamic> get(
     String path, {
     Map<String, dynamic>? queryParameters,
@@ -165,13 +158,6 @@ class ApiClient {
         final errors = rawErrors is Map<String, dynamic>
             ? rawErrors
             : (rawErrors is Map ? Map<String, dynamic>.from(rawErrors) : null);
-
-        if (statusCode == 422) {
-          return ValidationException(
-            message: message,
-            errors: errors,
-          );
-        }
 
         return ApiException(
           message: message,

@@ -106,8 +106,6 @@ class OvertimeRequestItemModel {
   String get effectiveEndDate =>
       (end_date != null && end_date!.trim().isNotEmpty) ? end_date! : date;
 
-  bool get isCrossDay => effectiveEndDate != date;
-
   String get formattedRequestedDurationLong {
     final safeHours =
         duration_hours.isFinite && duration_hours > 0 ? duration_hours : 0.0;
@@ -258,9 +256,6 @@ class OvertimeRequestModel {
     }
     return date.startsWith(clean);
   }
-
-  bool get isCrossDay =>
-      effectiveEndDate.isNotEmpty && effectiveEndDate != date;
 
   String get formattedDuration {
     if (duration_hours % 1 == 0) {

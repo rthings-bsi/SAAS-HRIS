@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/widgets/bento_motion.dart';
 import '../../../core/widgets/hr_hub_logo.dart';
 import '../../../core/widgets/ios_glass_menu_icon.dart';
 import '../../attendance/data/attendance_models.dart';
@@ -26,8 +27,6 @@ class FavoriteMenuDefinition {
   final String gridLabel;
   final String title;
   final String subtitle;
-  final IconData icon;
-  final Color bgColor;
   final Color iconColor;
 
   const FavoriteMenuDefinition({
@@ -35,8 +34,6 @@ class FavoriteMenuDefinition {
     required this.gridLabel,
     required this.title,
     required this.subtitle,
-    required this.icon,
-    required this.bgColor,
     required this.iconColor,
   });
 }
@@ -47,8 +44,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Pengajuan\nLembur',
     title: 'Pengajuan Lembur',
     subtitle: 'Ajukan dan pantau jam lembur kerja',
-    icon: LucideIcons.clockArrowUp,
-    bgColor: Color(0xFFEFF6FF),
     iconColor: Color(0xFF1D4ED8),
   ),
   FavoriteMenuDefinition(
@@ -56,8 +51,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Pengajuan\nCuti',
     title: 'Pengajuan Cuti & Izin',
     subtitle: 'Kelola cuti tahunan dan izin karyawan',
-    icon: LucideIcons.calendarCheck2,
-    bgColor: Color(0xFFECFDF5),
     iconColor: Color(0xFF059669),
   ),
   FavoriteMenuDefinition(
@@ -65,8 +58,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Slip Gaji\nKaryawan',
     title: 'Slip Gaji Karyawan',
     subtitle: 'Rincian gaji dan potongan bulanan',
-    icon: LucideIcons.receiptText,
-    bgColor: Color(0xFFF0FDFA),
     iconColor: Color(0xFF0D9488),
   ),
   FavoriteMenuDefinition(
@@ -74,8 +65,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Presensi\nKamera GPS',
     title: 'Presensi Kamera GPS',
     subtitle: 'Rekam kehadiran swafoto & lokasi',
-    icon: LucideIcons.camera,
-    bgColor: Color(0xFFF0F9FF),
     iconColor: Color(0xFF0284C7),
   ),
   FavoriteMenuDefinition(
@@ -83,8 +72,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Tugas Luar\n(On Duty)',
     title: 'Tugas Luar (On Duty)',
     subtitle: 'Surat tugas dinas di luar area kantor',
-    icon: LucideIcons.briefcaseBusiness,
-    bgColor: Color(0xFFFFF7ED),
     iconColor: Color(0xFFEA580C),
   ),
   FavoriteMenuDefinition(
@@ -92,8 +79,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Profil &\nData Diri',
     title: 'Profil & Data Diri',
     subtitle: 'Informasi kepegawaian dan akun',
-    icon: LucideIcons.idCard,
-    bgColor: Color(0xFFEEF2FF),
     iconColor: Color(0xFF4338CA),
   ),
   FavoriteMenuDefinition(
@@ -101,8 +86,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Riwayat\nPresensi',
     title: 'Riwayat Presensi',
     subtitle: 'Daftar jam masuk dan pulang harian',
-    icon: LucideIcons.history,
-    bgColor: Color(0xFFF5F3FF),
     iconColor: Color(0xFF6D28D9),
   ),
   FavoriteMenuDefinition(
@@ -110,8 +93,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Jadwal\nShift Kerja',
     title: 'Jadwal Shift Kerja',
     subtitle: 'Jam operasional dan toleransi shift',
-    icon: LucideIcons.calendarClock,
-    bgColor: Color(0xFFECFEFF),
     iconColor: Color(0xFF0891B2),
   ),
   FavoriteMenuDefinition(
@@ -119,8 +100,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Pedoman &\nRegulasi',
     title: 'Pedoman & Regulasi',
     subtitle: 'Tata tertib kerja dan prosedur K3',
-    icon: LucideIcons.bookOpenText,
-    bgColor: Color(0xFFF1F5F9),
     iconColor: Color(0xFF1E293B),
   ),
 ];
@@ -164,10 +143,6 @@ class FavoriteMenuNotifier extends StateNotifier<List<String>> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(_storageKey, state);
     } catch (_) {}
-  }
-
-  Future<void> resetToDefault() async {
-    await updateFavorites(kDefaultFavoriteMenuIds);
   }
 }
 
@@ -290,230 +265,407 @@ class HomeDashboardView extends ConsumerWidget {
       }
     });
 
-    final todayFormatted =
-        DateFormat('E, dd MMM yyyy', 'en_US').format(DateTime.now());
+    String todayFormatted;
+    try {
+      todayFormatted =
+          DateFormat('E, dd MMM yyyy', 'id_ID').format(DateTime.now());
+    } catch (_) {
+      todayFormatted =
+          DateFormat('E, dd MMM yyyy', 'en_US').format(DateTime.now());
+    }
+
+    const canvasBg = Color(0xFFEEF1F6);
+    const brandNavy = Color(0xFF003893);
+    const wellBg = Color(0xFFF6F8FB);
+    const tabularNums = [FontFeature.tabularFigures()];
+
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.white,
+        statusBarColor: canvasBg,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),
       child: Container(
-        color: Colors.white,
+        color: canvasBg,
         child: SafeArea(
           bottom: false,
-          child: Container(
-            color: const Color(0xFFF8FAFC),
-            child: RefreshIndicator(
-              color: AppColors.actionAccent,
-              onRefresh: () async {
-                ref.invalidate(todayAttendanceProvider);
-                ref.invalidate(unreadNotificationCountProvider);
-                await Future.wait<void>([
-                  ref
-                      .read(todayAttendanceProvider.future)
-                      .then((_) {})
-                      .catchError((_) {}),
-                  ref
-                      .read(unreadNotificationCountProvider.future)
-                      .then((_) {})
-                      .catchError((_) {}),
-                ]);
-              },
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                children: [
-                // 1. Header Bar: Brand Mark + Company Name + Notifications
-                Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.space16,
-                    vertical: 12,
-                  ),
-                  child: Row(
+          child: RefreshIndicator(
+            color: brandNavy,
+            backgroundColor: Colors.white,
+            onRefresh: () async {
+              ref.invalidate(todayAttendanceProvider);
+              ref.invalidate(unreadNotificationCountProvider);
+              await Future.wait<void>([
+                ref
+                    .read(todayAttendanceProvider.future)
+                    .then((_) {})
+                    .catchError((_) {}),
+                ref
+                    .read(unreadNotificationCountProvider.future)
+                    .then((_) {})
+                    .catchError((_) {}),
+              ]);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                BentoStaggeredEntrance(
+                  delayMs: 0,
+                  reduceMotion: reduceMotion,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDimensions.space16,
+                      12,
+                      AppDimensions.space16,
+                      12,
+                    ),
+                    child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const HrHubLogo(size: 36, isSquircleCard: true),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          companyName,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                      Row(
+                        children: [
+                          const HrHubLogo(size: 38, isSquircleCard: true),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  companyName,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFF475569),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  userName,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF0F172A),
+                                    letterSpacing: -0.3,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(
-                          LucideIcons.search,
-                          color: Color(0xFF475569),
-                          size: 20,
-                        ),
-                        tooltip: 'Pencarian',
-                        onPressed: () => _showSearchDialog(context),
-                      ),
-                      IconButton(
-                        key: const Key('home_notification_bell_btn'),
-                        constraints: const BoxConstraints(
-                          minWidth: AppDimensions.minTouchTarget,
-                          minHeight: AppDimensions.minTouchTarget,
-                        ),
-                        icon: Semantics(
-                          label: unreadNotificationCount > 0
-                              ? 'Notifikasi, $unreadNotificationCount belum dibaca'
-                              : 'Notifikasi',
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              const Icon(
-                                LucideIcons.bell,
-                                color: Color(0xFF475569),
-                                size: 20,
-                              ),
-                              if (unreadNotificationCount > 0)
-                                Positioned(
-                                  top: -6,
-                                  right: -8,
+                          const SizedBox(width: 6),
+                          Semantics(
+                            button: true,
+                            label: 'Cari layanan HR',
+                            child: Tooltip(
+                              message: 'Cari Layanan HR',
+                              child: SizedBox(
+                                width: AppDimensions.minTouchTarget,
+                                height: AppDimensions.minTouchTarget,
+                                child: Center(
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 1.5,
-                                    ),
+                                    width: 40,
+                                    height: 40,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFDC2626),
-                                      borderRadius: BorderRadius.circular(999),
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: Colors.white,
-                                        width: 1.5,
+                                        color: const Color(0x0E0F172A),
                                       ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x0A0F172A),
+                                          blurRadius: 6,
+                                          offset: Offset(0, 2),
+                                        ),
+                                      ],
                                     ),
-                                    constraints: const BoxConstraints(
-                                      minWidth: 16,
-                                      minHeight: 16,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      unreadNotificationCount > 99
-                                          ? '99+'
-                                          : '$unreadNotificationCount',
-                                      style: const TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                        height: 1.0,
+                                    child: BentoTactileScale(
+                                      reduceMotion: reduceMotion,
+                                      scaleOnPress: 0.93,
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: InkWell(
+                                          key: const Key('home_quick_search_btn'),
+                                          onTap: () {
+                                            HapticFeedback.selectionClick();
+                                            _showSearchDialog(
+                                              context,
+                                              shiftName: shiftName,
+                                              shiftHours: shiftHours,
+                                            );
+                                          },
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          child: const Icon(
+                                            LucideIcons.search,
+                                            color: Color(0xFF0F172A),
+                                            size: 18,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                            ],
-                          ),
-                        ),
-                        tooltip: unreadNotificationCount > 0
-                            ? 'Notifikasi ($unreadNotificationCount belum dibaca)'
-                            : 'Notifikasi',
-                        onPressed: () async {
-                          await NotificationSheet.show(
-                            context,
-                            onNavigateToTab: onNavigateToTab,
-                          );
-                          ref.invalidate(unreadNotificationCountProvider);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-
-                // 2. Profile Welcome Row
-                Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(
-                    AppDimensions.space16,
-                    0,
-                    AppDimensions.space16,
-                    14,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFDBEAFE),
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          initials,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1D4ED8),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              userName,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
-                                letterSpacing: -0.2,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
+                          ),
+                          BentoTactileScale(
+                            reduceMotion: reduceMotion,
+                            scaleOnPress: 0.93,
+                            child: SizedBox(
+                              width: AppDimensions.minTouchTarget,
+                              height: AppDimensions.minTouchTarget,
+                              child: Center(
+                                child: IconButton(
+                                  key: const Key('home_notification_bell_btn'),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: AppDimensions.minTouchTarget,
+                                    minHeight: AppDimensions.minTouchTarget,
+                                  ),
+                                  icon: Semantics(
+                                    label: unreadNotificationCount > 0
+                                        ? 'Notifikasi, $unreadNotificationCount belum dibaca'
+                                        : 'Notifikasi',
+                                    child: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: const Color(0x0E0F172A),
+                                        ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x0A0F172A),
+                                            blurRadius: 6,
+                                            offset: Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Center(
+                                        child: Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            const Icon(
+                                              LucideIcons.bell,
+                                              color: Color(0xFF0F172A),
+                                              size: 18,
+                                            ),
+                                            if (unreadNotificationCount > 0)
+                                              Positioned(
+                                                top: -6,
+                                                right: -8,
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 4,
+                                                    vertical: 1.5,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        const Color(0xFFDC2626),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      999,
+                                                    ),
+                                                    border: Border.all(
+                                                      color: Colors.white,
+                                                      width: 1.5,
+                                                    ),
+                                                  ),
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                    minWidth: 16,
+                                                    minHeight: 16,
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  child: Text(
+                                                    unreadNotificationCount > 99
+                                                        ? '99+'
+                                                        : '$unreadNotificationCount',
+                                                    style: const TextStyle(
+                                                      fontSize: 9.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: Colors.white,
+                                                      fontFeatures: tabularNums,
+                                                      height: 1.0,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  tooltip: unreadNotificationCount > 0
+                                      ? 'Notifikasi ($unreadNotificationCount belum dibaca)'
+                                      : 'Notifikasi',
+                                  onPressed: () async {
+                                    HapticFeedback.selectionClick();
+                                    await NotificationSheet.show(
+                                      context,
+                                      onNavigateToTab: onNavigateToTab,
+                                    );
+                                    ref.invalidate(
+                                      unreadNotificationCountProvider,
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDBEAFE),
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              initials,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: brandNavy,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
                               userRole,
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: Color(0xFF64748B),
+                                color: Color(0xFF475569),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 8),
+                          BentoTactileScale(
+                            reduceMotion: reduceMotion,
+                            scaleOnPress: 0.94,
+                            child: Semantics(
+                              button: true,
+                              label: 'Lihat detail presensi hari ini',
+                              child: Material(
+                                color: isCompleted
+                                    ? const Color(0xFFDBEAFE)
+                                    : (hasClockedIn
+                                        ? const Color(0xFFDCFCE7)
+                                        : const Color(0xFFFEF3C7)),
+                                borderRadius: BorderRadius.circular(999),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(999),
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    _showAttendanceDetailSheet(
+                                      context,
+                                      shiftName,
+                                      shiftHours,
+                                      clockInTime,
+                                      clockOutTime,
+                                      todayData,
+                                    );
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: BoxDecoration(
+                                            color: isCompleted
+                                                ? brandNavy
+                                                : (hasClockedIn
+                                                    ? const Color(0xFF16A34A)
+                                                    : const Color(0xFFD97706)),
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          isCompleted
+                                              ? 'Selesai'
+                                              : (hasClockedIn
+                                                  ? 'Aktif Kerja'
+                                                  : 'Belum Hadir'),
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: isCompleted
+                                                ? brandNavy
+                                                : (hasClockedIn
+                                                    ? const Color(0xFF166534)
+                                                    : const Color(0xFF92400E)),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
+                ),
 
-                // 3. Shift & Attendance Card (single surface, flush header + sections)
-                Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.space16,
-                    vertical: 12,
-                  ),
+                BentoStaggeredEntrance(
+                  delayMs: 50,
+                  reduceMotion: reduceMotion,
+                  child: Container(
+                    margin: const EdgeInsets.fromLTRB(
+                      AppDimensions.space16,
+                      0,
+                      AppDimensions.space16,
+                      16,
+                    ),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: const Color(0xFFE2E8F0),
+                      color: const Color(0x0E0F172A),
                       width: 1.0,
                     ),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x06000000),
-                        blurRadius: 8,
+                        color: Color(0x0A0F172A),
+                        blurRadius: 6,
                         offset: Offset(0, 2),
                       ),
                     ],
                   ),
                   child: Material(
                     color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(20),
                     clipBehavior: Clip.antiAlias,
                     child: LayoutBuilder(
                       builder: (context, cardConstraints) {
@@ -537,7 +689,7 @@ class HomeDashboardView extends ConsumerWidget {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Zone 1: Flush Interactive Shift Header
+                            // Zone 1: Flush Interactive Shift Header (zero inner bordered containers)
                             Semantics(
                               button: true,
                               label: 'Lihat rincian shift hari ini',
@@ -548,7 +700,7 @@ class HomeDashboardView extends ConsumerWidget {
                                   shiftHours,
                                 ),
                                 hoverColor: const Color(0xFFF8FAFC),
-                                splashColor: const Color(0xFFE2E8F0),
+                                splashColor: const Color(0x14003893),
                                 child: ConstrainedBox(
                                   constraints: const BoxConstraints(
                                     minHeight: AppDimensions.minTouchTarget,
@@ -561,31 +713,33 @@ class HomeDashboardView extends ConsumerWidget {
                                     child: Row(
                                       children: [
                                         Container(
-                                          width: 36,
-                                          height: 36,
+                                          width: 38,
+                                          height: 38,
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFEFF6FF),
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
                                           ),
                                           alignment: Alignment.center,
                                           child: const Icon(
                                             LucideIcons.calendarDays,
                                             size: 18,
-                                            color: Color(0xFF2563EB),
+                                            color: brandNavy,
                                           ),
                                         ),
-                                        const SizedBox(width: 10),
+                                        const SizedBox(width: 12),
                                         Expanded(
                                           child: Column(
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                'Today ($todayFormatted)',
+                                                'Hari Ini · $todayFormatted',
                                                 style: const TextStyle(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w600,
                                                   color: Color(0xFF0F172A),
+                                                  fontFeatures: tabularNums,
                                                 ),
                                               ),
                                               const SizedBox(height: 2),
@@ -595,6 +749,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w500,
                                                   color: Color(0xFF475569),
+                                                  fontFeatures: tabularNums,
                                                 ),
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
@@ -617,10 +772,10 @@ class HomeDashboardView extends ConsumerWidget {
                             const Divider(
                               height: 1,
                               thickness: 1,
-                              color: Color(0xFFF1F5F9),
+                              color: Color(0xFFF2F4F7),
                             ),
 
-                            // Zone 2: Attendance Metrics & Primary CTA
+                            // Zone 2: Soft Bento Attendance Wells & Primary CTA
                             Padding(
                               padding: EdgeInsets.all(hPad),
                               child: Column(
@@ -634,379 +789,554 @@ class HomeDashboardView extends ConsumerWidget {
                                       final stackAttendance =
                                           effectiveWidth < 280;
 
-                                      final clockInColumn = Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
-                                          Container(
-                                            width: 32,
-                                            height: 32,
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFDCFCE7),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: const Icon(
-                                              LucideIcons.logIn,
-                                              size: 16,
-                                              color: AppColors.successText,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                const Text(
-                                                  'Clock In',
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: Color(0xFF475569),
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 1),
-                                                Row(
+                                      final clockInColumn = BentoTactileScale(
+                                        reduceMotion: reduceMotion,
+                                        scaleOnPress: 0.965,
+                                        child: Semantics(
+                                          button: true,
+                                          label:
+                                              'Lihat rincian Clock In hari ini',
+                                        child: Material(
+                                          color: wellBg,
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          child: InkWell(
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            splashColor: const Color(0x12003893),
+                                            highlightColor:
+                                                const Color(0x08003893),
+                                            onTap: () {
+                                              HapticFeedback.selectionClick();
+                                              _showAttendanceDetailSheet(
+                                                context,
+                                                shiftName,
+                                                shiftHours,
+                                                clockInTime,
+                                                clockOutTime,
+                                                todayData,
+                                              );
+                                            },
+                                            child: ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                minHeight:
+                                                    AppDimensions.minTouchTarget,
+                                              ),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.all(10),
+                                                child: Row(
                                                   crossAxisAlignment:
-                                                      CrossAxisAlignment
-                                                          .baseline,
-                                                  textBaseline:
-                                                      TextBaseline.alphabetic,
+                                                      CrossAxisAlignment.start,
                                                   children: [
-                                                    Flexible(
-                                                      child: Text(
-                                                        clockInTime,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: const TextStyle(
-                                                          fontSize: 16,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          color:
-                                                              Color(0xFF0F172A),
-                                                          fontFamily:
-                                                              'monospace',
+                                                    Container(
+                                                      width: 32,
+                                                      height: 32,
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(
+                                                          0xFFDCFCE7,
                                                         ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(10),
+                                                      ),
+                                                      alignment:
+                                                          Alignment.center,
+                                                      child: const Icon(
+                                                        LucideIcons.logIn,
+                                                        size: 16,
+                                                        color:
+                                                            Color(0xFF15803D),
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 2),
-                                                    const Text(
-                                                      'WIB',
-                                                      style: TextStyle(
-                                                        fontSize: 10,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color:
-                                                            Color(0xFF64748B),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          const Text(
+                                                            'Clock In',
+                                                            style: TextStyle(
+                                                              fontSize: 11,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color: Color(
+                                                                0xFF475569,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            height: 1,
+                                                          ),
+                                                          Row(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .baseline,
+                                                            textBaseline:
+                                                                TextBaseline
+                                                                    .alphabetic,
+                                                            children: [
+                                                              Flexible(
+                                                                child: Text(
+                                                                  clockInTime,
+                                                                  maxLines: 1,
+                                                                  overflow:
+                                                                      TextOverflow
+                                                                          .ellipsis,
+                                                                  style:
+                                                                      const TextStyle(
+                                                                    fontSize:
+                                                                        15.5,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w700,
+                                                                    color: Color(
+                                                                      0xFF0F172A,
+                                                                    ),
+                                                                    fontFeatures:
+                                                                        tabularNums,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                              const SizedBox(
+                                                                width: 2,
+                                                              ),
+                                                              const Text(
+                                                                'WIB',
+                                                                style:
+                                                                    TextStyle(
+                                                                  fontSize:
+                                                                      10.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600,
+                                                                  color: Color(
+                                                                    0xFF475569,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          const SizedBox(
+                                                            height: 2,
+                                                          ),
+                                                          Text(
+                                                            hasClockedIn
+                                                                ? (todayData
+                                                                            .isLate ==
+                                                                        true
+                                                                    ? '+${todayData.lateMinutes}m terlambat'
+                                                                    : 'Tepat Waktu')
+                                                                : 'Belum presensi',
+                                                            maxLines: 2,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style: TextStyle(
+                                                              fontSize: 10,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color: hasClockedIn
+                                                                  ? (todayData
+                                                                              .isLate ==
+                                                                          true
+                                                                      ? const Color(
+                                                                          0xFF92400E,
+                                                                        )
+                                                                      : const Color(
+                                                                          0xFF166534,
+                                                                        ))
+                                                                  : const Color(
+                                                                      0xFF475569,
+                                                                    ),
+                                                            ),
+                                                          ),
+                                                        ],
                                                       ),
                                                     ),
                                                   ],
                                                 ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  hasClockedIn
-                                                      ? (todayData.isLate ==
-                                                              true
-                                                          ? '+${todayData.lateMinutes}m terlambat'
-                                                          : 'Tepat Waktu')
-                                                      : 'Belum presensi',
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: hasClockedIn
-                                                        ? (todayData.isLate ==
-                                                                true
-                                                            ? AppColors
-                                                                .warningText
-                                                            : AppColors
-                                                                .successText)
-                                                        : AppColors.successText,
-                                                  ),
-                                                ),
-                                              ],
+                                              ),
                                             ),
                                           ),
-                                        ],
+                                        ),
+                                        ),
                                       );
 
-                                      final clockOutColumn = Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
-                                          Container(
-                                            width: 32,
-                                            height: 32,
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFDBEAFE),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: const Icon(
-                                              LucideIcons.logOut,
-                                              size: 16,
-                                              color: Color(0xFF2563EB),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                const Text(
-                                                  'Clock Out',
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: Color(0xFF475569),
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 1),
-                                                Row(
+                                      final clockOutColumn = BentoTactileScale(
+                                        reduceMotion: reduceMotion,
+                                        scaleOnPress: 0.965,
+                                        child: Semantics(
+                                          button: true,
+                                          label:
+                                              'Lihat rincian Clock Out hari ini',
+                                        child: Material(
+                                          color: wellBg,
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          child: InkWell(
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            splashColor: const Color(0x12003893),
+                                            highlightColor:
+                                                const Color(0x08003893),
+                                            onTap: () {
+                                              HapticFeedback.selectionClick();
+                                              _showAttendanceDetailSheet(
+                                                context,
+                                                shiftName,
+                                                shiftHours,
+                                                clockInTime,
+                                                clockOutTime,
+                                                todayData,
+                                              );
+                                            },
+                                            child: ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                minHeight:
+                                                    AppDimensions.minTouchTarget,
+                                              ),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.all(10),
+                                                child: Row(
                                                   crossAxisAlignment:
-                                                      CrossAxisAlignment
-                                                          .baseline,
-                                                  textBaseline:
-                                                      TextBaseline.alphabetic,
+                                                      CrossAxisAlignment.start,
                                                   children: [
-                                                    Flexible(
-                                                      child: Text(
-                                                        clockOutTime,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: const TextStyle(
-                                                          fontSize: 16,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          color:
-                                                              Color(0xFF0F172A),
-                                                          fontFamily:
-                                                              'monospace',
+                                                    Container(
+                                                      width: 32,
+                                                      height: 32,
+                                                      decoration: BoxDecoration(
+                                                        color: const Color(
+                                                          0xFFDBEAFE,
                                                         ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(10),
+                                                      ),
+                                                      alignment:
+                                                          Alignment.center,
+                                                      child: const Icon(
+                                                        LucideIcons.logOut,
+                                                        size: 16,
+                                                        color: brandNavy,
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 2),
-                                                    const Text(
-                                                      'WIB',
-                                                      style: TextStyle(
-                                                        fontSize: 10,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                        color:
-                                                            Color(0xFF64748B),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          const Text(
+                                                            'Clock Out',
+                                                            style: TextStyle(
+                                                              fontSize: 11,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color: Color(
+                                                                0xFF475569,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            height: 1,
+                                                          ),
+                                                          Row(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .baseline,
+                                                            textBaseline:
+                                                                TextBaseline
+                                                                    .alphabetic,
+                                                            children: [
+                                                              Flexible(
+                                                                child: Text(
+                                                                  clockOutTime,
+                                                                  maxLines: 1,
+                                                                  overflow:
+                                                                      TextOverflow
+                                                                          .ellipsis,
+                                                                  style:
+                                                                      const TextStyle(
+                                                                    fontSize:
+                                                                        15.5,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w700,
+                                                                    color: Color(
+                                                                      0xFF0F172A,
+                                                                    ),
+                                                                    fontFeatures:
+                                                                        tabularNums,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                              const SizedBox(
+                                                                width: 2,
+                                                              ),
+                                                              const Text(
+                                                                'WIB',
+                                                                style:
+                                                                    TextStyle(
+                                                                  fontSize:
+                                                                      10.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600,
+                                                                  color: Color(
+                                                                    0xFF475569,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          const SizedBox(
+                                                            height: 2,
+                                                          ),
+                                                          Text(
+                                                            hasClockedOut
+                                                                ? 'Selesai Kerja'
+                                                                : (hasClockedIn
+                                                                    ? 'Sedang Bekerja'
+                                                                    : 'Belum jam pulang'),
+                                                            maxLines: 2,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                            style: TextStyle(
+                                                              fontSize: 10,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color: hasClockedOut
+                                                                  ? const Color(
+                                                                      0xFF166534,
+                                                                    )
+                                                                  : (hasClockedIn
+                                                                      ? brandNavy
+                                                                      : const Color(
+                                                                          0xFF475569,
+                                                                        )),
+                                                            ),
+                                                          ),
+                                                        ],
                                                       ),
                                                     ),
                                                   ],
                                                 ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  hasClockedOut
-                                                      ? 'Selesai Kerja'
-                                                      : (hasClockedIn
-                                                          ? 'Sedang Bekerja'
-                                                          : 'Belum jam pulang'),
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: hasClockedOut
-                                                        ? AppColors.successText
-                                                        : (hasClockedIn
-                                                            ? AppColors.infoText
-                                                            : const Color(
-                                                                0xFF64748B)),
-                                                  ),
-                                                ),
-                                              ],
+                                              ),
                                             ),
                                           ),
-                                        ],
+                                        ),
+                                        ),
                                       );
 
                                       if (stackAttendance) {
                                         return Column(
                                           children: [
                                             clockInColumn,
-                                            const Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                vertical: 10,
-                                              ),
-                                              child: Divider(
-                                                height: 1,
-                                                color: Color(0xFFE2E8F0),
-                                              ),
-                                            ),
+                                            const SizedBox(height: 8),
                                             clockOutColumn,
                                           ],
                                         );
                                       }
 
-                                      return Row(
-                                        children: [
-                                          Expanded(child: clockInColumn),
-                                          const SizedBox(width: 10),
-                                          Container(
-                                            height: 44,
-                                            width: 1,
-                                            color: const Color(0xFFE2E8F0),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Expanded(child: clockOutColumn),
-                                        ],
+                                      return IntrinsicHeight(
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            Expanded(child: clockInColumn),
+                                            const SizedBox(width: 8),
+                                            Expanded(child: clockOutColumn),
+                                          ],
+                                        ),
                                       );
                                     },
                                   ),
                                   SizedBox(height: vPad),
 
-                                  // Primary Presensi Action Button
-                                  if (actionState.isLoading)
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        minHeight:
-                                            AppDimensions.minTouchTarget,
-                                      ),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 12,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFF1F5F9),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          border: Border.all(
-                                            color: const Color(0xFFCBD5E1),
-                                          ),
-                                        ),
-                                        child: const Center(
-                                          child: SizedBox(
-                                            width: 20,
-                                            height: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2.2,
-                                              color: AppColors.actionAccent,
+                                  // Primary Presensi Action Button (Tactile Soft Bento)
+                                  AnimatedSwitcher(
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 200),
+                                    switchInCurve: Curves.easeOutCubic,
+                                    switchOutCurve: Curves.easeInCubic,
+                                    child: actionState.isLoading
+                                        ? ConstrainedBox(
+                                            key: const ValueKey('cta_loading'),
+                                            constraints: const BoxConstraints(
+                                              minHeight:
+                                                  AppDimensions.minTouchTarget,
                                             ),
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  else if (isCompleted)
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        minHeight:
-                                            AppDimensions.minTouchTarget,
-                                      ),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 12,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.successBg,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          border: Border.all(
-                                            color: AppColors.successBorder,
-                                          ),
-                                        ),
-                                        child: const Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Icon(
-                                              LucideIcons.circleCheck,
-                                              color: AppColors.successText,
-                                              size: 18,
-                                            ),
-                                            SizedBox(width: 8),
-                                            Flexible(
-                                              child: Text(
-                                                'Presensi Hari Ini Selesai',
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: AppColors.successText,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                vertical: 12,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: wellBg,
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                              ),
+                                              child: const Center(
+                                                child: SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2.2,
+                                                    color: brandNavy,
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        minHeight:
-                                            AppDimensions.minTouchTarget,
-                                        minWidth: double.infinity,
-                                      ),
-                                      child: ElevatedButton.icon(
-                                        onPressed: () async {
-                                          final result = await Navigator.of(
-                                            context,
-                                          ).push<bool>(
-                                            MaterialPageRoute(
-                                              builder: (_) => CameraScreen(
-                                                isClockIn: isClockInAction,
-                                              ),
-                                            ),
-                                          );
-                                          if (result == true) {
-                                            ref.invalidate(
-                                              todayAttendanceProvider,
-                                            );
-                                          }
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor:
-                                              AppColors.actionAccent,
-                                          foregroundColor: Colors.white,
-                                          elevation: 0,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 12,
-                                          ),
-                                        ),
-                                        icon: Icon(
-                                          isClockInAction
-                                              ? LucideIcons.logIn
-                                              : LucideIcons.logOut,
-                                          size: 18,
-                                        ),
-                                        label: Text(
-                                          isClockInAction
-                                              ? 'Clock In Sekarang'
-                                              : 'Clock Out Sekarang',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: -0.2,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                          )
+                                        : (isCompleted
+                                            ? ConstrainedBox(
+                                                key: const ValueKey(
+                                                  'cta_completed',
+                                                ),
+                                                constraints:
+                                                    const BoxConstraints(
+                                                  minHeight: AppDimensions
+                                                      .minTouchTarget,
+                                                ),
+                                                child: Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 12,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        const Color(0xFFECFDF5),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      14,
+                                                    ),
+                                                  ),
+                                                  child: const Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Icon(
+                                                        LucideIcons.circleCheck,
+                                                        color:
+                                                            Color(0xFF166534),
+                                                        size: 18,
+                                                      ),
+                                                      SizedBox(width: 8),
+                                                      Flexible(
+                                                        child: Text(
+                                                          'Presensi Hari Ini Selesai',
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 13,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                            color: Color(
+                                                              0xFF166534,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              )
+                                            : BentoTactileScale(
+                                                key:
+                                                    const ValueKey('cta_ready'),
+                                                reduceMotion: reduceMotion,
+                                                scaleOnPress: 0.97,
+                                                child: ConstrainedBox(
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                    minHeight: AppDimensions
+                                                        .minTouchTarget,
+                                                    minWidth: double.infinity,
+                                                  ),
+                                                  child: ElevatedButton.icon(
+                                                    onPressed: () async {
+                                                      HapticFeedback
+                                                          .lightImpact();
+                                                      final result =
+                                                          await Navigator.of(
+                                                        context,
+                                                      ).push<bool>(
+                                                        MaterialPageRoute(
+                                                          builder: (_) =>
+                                                              CameraScreen(
+                                                            isClockIn:
+                                                                isClockInAction,
+                                                          ),
+                                                        ),
+                                                      );
+                                                      if (result == true) {
+                                                        ref.invalidate(
+                                                          todayAttendanceProvider,
+                                                        );
+                                                      }
+                                                    },
+                                                    style: ElevatedButton
+                                                        .styleFrom(
+                                                      backgroundColor:
+                                                          brandNavy,
+                                                      foregroundColor:
+                                                          Colors.white,
+                                                      elevation: 0,
+                                                      shape:
+                                                          RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(14),
+                                                      ),
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                        horizontal: 16,
+                                                        vertical: 13,
+                                                      ),
+                                                    ),
+                                                    icon: Icon(
+                                                      isClockInAction
+                                                          ? LucideIcons.logIn
+                                                          : LucideIcons.logOut,
+                                                      size: 18,
+                                                    ),
+                                                    label: Text(
+                                                      isClockInAction
+                                                          ? 'Clock In Sekarang'
+                                                          : 'Clock Out Sekarang',
+                                                      style: const TextStyle(
+                                                        fontSize: 14,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        letterSpacing: -0.15,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              )),
+                                  ),
                                 ],
                               ),
                             ),
                             const Divider(
                               height: 1,
                               thickness: 1,
-                              color: Color(0xFFF1F5F9),
+                              color: Color(0xFFF2F4F7),
                             ),
 
                             // Zone 3: Footer Quick Utility Actions
@@ -1018,50 +1348,55 @@ class HomeDashboardView extends ConsumerWidget {
                               child: Row(
                                 children: [
                                   Expanded(
-                                    child: InkWell(
-                                      onTap: () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                const AttendanceScreen(),
+                                    child: BentoTactileScale(
+                                      reduceMotion: reduceMotion,
+                                      scaleOnPress: 0.96,
+                                      child: InkWell(
+                                        onTap: () {
+                                          HapticFeedback.selectionClick();
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const AttendanceScreen(),
+                                            ),
+                                          );
+                                        },
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            minHeight:
+                                                AppDimensions.minTouchTarget,
                                           ),
-                                        );
-                                      },
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          minHeight:
-                                              AppDimensions.minTouchTarget,
-                                        ),
-                                        child: const Padding(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                          ),
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Icon(
-                                                LucideIcons.camera,
-                                                size: 15,
-                                                color: AppColors.actionAccent,
-                                              ),
-                                              SizedBox(width: 6),
-                                              Flexible(
-                                                child: Text(
-                                                  'Kamera & GPS',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                    color:
-                                                        AppColors.actionAccent,
+                                          child: const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Icon(
+                                                  LucideIcons.camera,
+                                                  size: 15,
+                                                  color: brandNavy,
+                                                ),
+                                                SizedBox(width: 6),
+                                                Flexible(
+                                                  child: Text(
+                                                    'Kamera & GPS',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: brandNavy,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1071,53 +1406,61 @@ class HomeDashboardView extends ConsumerWidget {
                                   Container(
                                     height: 18,
                                     width: 1,
-                                    color: const Color(0xFFE2E8F0),
+                                    color: const Color(0xFFE7ECF3),
                                   ),
                                   const SizedBox(width: 4),
                                   Expanded(
-                                    child: InkWell(
-                                      onTap: () => _showAttendanceDetailSheet(
-                                        context,
-                                        shiftName,
-                                        shiftHours,
-                                        clockInTime,
-                                        clockOutTime,
-                                        todayData,
-                                      ),
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          minHeight:
-                                              AppDimensions.minTouchTarget,
-                                        ),
-                                        child: const Padding(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: 6,
+                                    child: BentoTactileScale(
+                                      reduceMotion: reduceMotion,
+                                      scaleOnPress: 0.96,
+                                      child: InkWell(
+                                        onTap: () {
+                                          HapticFeedback.selectionClick();
+                                          _showAttendanceDetailSheet(
+                                            context,
+                                            shiftName,
+                                            shiftHours,
+                                            clockInTime,
+                                            clockOutTime,
+                                            todayData,
+                                          );
+                                        },
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            minHeight:
+                                                AppDimensions.minTouchTarget,
                                           ),
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Icon(
-                                                LucideIcons.clock,
-                                                size: 15,
-                                                color: Color(0xFF475569),
-                                              ),
-                                              SizedBox(width: 6),
-                                              Flexible(
-                                                child: Text(
-                                                  'Rincian Shift',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: Color(0xFF475569),
+                                          child: const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Icon(
+                                                  LucideIcons.clock,
+                                                  size: 15,
+                                                  color: Color(0xFF475569),
+                                                ),
+                                                SizedBox(width: 6),
+                                                Flexible(
+                                                  child: Text(
+                                                    'Rincian Shift',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: Color(0xFF475569),
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1132,343 +1475,379 @@ class HomeDashboardView extends ConsumerWidget {
                     ),
                   ),
                 ),
+                ),
 
-                // 4. Favorite Menu Section (card-less multi-breakpoint grid)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppDimensions.space16,
-                    4,
-                    AppDimensions.space16,
-                    8,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 3.5,
-                                  height: 15,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF1D4ED8),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
+                BentoStaggeredEntrance(
+                  delayMs: 90,
+                  reduceMotion: reduceMotion,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDimensions.space16,
+                      0,
+                      AppDimensions.space16,
+                      8,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Flexible(
+                              child: Text(
+                                'Favorite Menu',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.inkPrimary,
+                                  letterSpacing: -0.2,
                                 ),
-                                const SizedBox(width: 7),
-                                const Flexible(
-                                  child: Text(
-                                    'Favorite Menu',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.inkPrimary,
-                                      letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            BentoTactileScale(
+                              reduceMotion: reduceMotion,
+                              scaleOnPress: 0.93,
+                              child: InkWell(
+                                key: const Key('favorite_menu_edit_btn'),
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  _showEditFavoriteDialog(context, ref);
+                                },
+                                borderRadius: BorderRadius.circular(12),
+                                hoverColor: Colors.transparent,
+                                splashColor: Colors.transparent,
+                                highlightColor: Colors.transparent,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: AppDimensions.minTouchTarget,
+                                    minHeight: AppDimensions.minTouchTarget,
+                                  ),
+                                  child: Center(
+                                    widthFactor: 1.0,
+                                    heightFactor: 1.0,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: const Color(0x0A0F172A),
+                                        ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x0B0F172A),
+                                            blurRadius: 8,
+                                            offset: Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            LucideIcons.slidersHorizontal,
+                                            size: 13.5,
+                                            color: brandNavy,
+                                          ),
+                                          SizedBox(width: 6),
+                                          Text(
+                                            'Edit',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          InkWell(
-                            key: const Key('favorite_menu_edit_btn'),
-                            onTap: () => _showEditFavoriteDialog(context, ref),
-                            borderRadius: BorderRadius.circular(10),
-                            hoverColor: Colors.transparent,
-                            splashColor: Colors.transparent,
-                            highlightColor: Colors.transparent,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: AppDimensions.minTouchTarget,
-                                minHeight: AppDimensions.minTouchTarget,
                               ),
-                              child: Center(
-                                widthFactor: 1.0,
-                                heightFactor: 1.0,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6.5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Color(0xFFFFFFFF),
-                                        Color(0xFFF8FAFC),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+
+                        // Content-driven responsive menu rows across phone, tablet, and desktop widths
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final int columns;
+                            final double horizontalGap;
+                            final double verticalGap;
+                            final double labelFontSize;
+
+                            if (constraints.maxWidth < 310) {
+                              columns = 3;
+                              horizontalGap = 8;
+                              verticalGap = 10;
+                              labelFontSize = 11;
+                            } else if (constraints.maxWidth < 470) {
+                              columns = 4;
+                              horizontalGap = 8;
+                              verticalGap = 12;
+                              labelFontSize = 11.5;
+                            } else if (constraints.maxWidth < 550) {
+                              columns = 5;
+                              horizontalGap = 10;
+                              verticalGap = 12;
+                              labelFontSize = 12;
+                            } else {
+                              columns = 6;
+                              horizontalGap = 12;
+                              verticalGap = 12;
+                              labelFontSize = 12;
+                            }
+
+                            final int rowCount =
+                                (activeFavoriteMenus.length / columns).ceil();
+                            final menuSignature = activeFavoriteMenus
+                                .map((m) => m.id)
+                                .join(',');
+
+                            return AnimatedSwitcher(
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 220),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeInCubic,
+                              child: Column(
+                                key: ValueKey<String>(
+                                  '${columns}_$menuSignature',
+                                ),
+                                children: [
+                                  for (int r = 0; r < rowCount; r++) ...[
+                                    if (r > 0) SizedBox(height: verticalGap),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (int c = 0; c < columns; c++) ...[
+                                          if (c > 0)
+                                            SizedBox(width: horizontalGap),
+                                          Expanded(
+                                            child: (r * columns + c) <
+                                                    activeFavoriteMenus.length
+                                                ? () {
+                                                    final itemIndex =
+                                                        r * columns + c;
+                                                    final menu =
+                                                        activeFavoriteMenus[
+                                                            itemIndex];
+                                                    return BentoStaggeredEntrance(
+                                                      delayMs:
+                                                          100 + (itemIndex * 24),
+                                                      slideY: 8.0,
+                                                      beginScale: 0.92,
+                                                      reduceMotion: reduceMotion,
+                                                      child:
+                                                          _IosFavoriteMenuTile(
+                                                        menuId: menu.id,
+                                                        label: menu.gridLabel,
+                                                        accentColor:
+                                                            menu.iconColor,
+                                                        labelFontSize:
+                                                            labelFontSize,
+                                                        onTap: () =>
+                                                            _handleFavoriteMenuTap(
+                                                          context,
+                                                          menu.id,
+                                                          shiftName: shiftName,
+                                                          shiftHours:
+                                                              shiftHours,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }()
+                                                : const SizedBox.shrink(),
+                                          ),
+                                        ],
                                       ],
                                     ),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: const Color(0xFFCBD5E1),
-                                      width: 1.0,
-                                    ),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Color(0x0D0F172A),
-                                        blurRadius: 6,
-                                        offset: Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        LucideIcons.slidersHorizontal,
-                                        size: 13.5,
-                                        color: Color(0xFF1D4ED8),
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        'Edit',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF0F172A),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Content-driven responsive menu rows across phone, tablet, and desktop widths
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final int columns;
-                          final double horizontalGap;
-                          final double verticalGap;
-                          final double labelFontSize;
-
-                          if (constraints.maxWidth < 310) {
-                            columns = 3;
-                            horizontalGap = 8;
-                            verticalGap = 10;
-                            labelFontSize = 11;
-                          } else if (constraints.maxWidth < 470) {
-                            columns = 4;
-                            horizontalGap = 8;
-                            verticalGap = 12;
-                            labelFontSize = 11.5;
-                          } else if (constraints.maxWidth < 550) {
-                            columns = 5;
-                            horizontalGap = 10;
-                            verticalGap = 12;
-                            labelFontSize = 12;
-                          } else {
-                            columns = 6;
-                            horizontalGap = 12;
-                            verticalGap = 12;
-                            labelFontSize = 12;
-                          }
-
-                          final int rowCount =
-                              (activeFavoriteMenus.length / columns).ceil();
-
-                          return Column(
-                            children: [
-                              for (int r = 0; r < rowCount; r++) ...[
-                                if (r > 0) SizedBox(height: verticalGap),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    for (int c = 0; c < columns; c++) ...[
-                                      if (c > 0) SizedBox(width: horizontalGap),
-                                      Expanded(
-                                        child: (r * columns + c) <
-                                                activeFavoriteMenus.length
-                                            ? () {
-                                                final menu =
-                                                    activeFavoriteMenus[
-                                                        r * columns + c];
-                                                return _FavoriteMenuItem(
-                                                  label: menu.gridLabel,
-                                                  icon: menu.icon,
-                                                  bgColor: menu.bgColor,
-                                                  iconColor: menu.iconColor,
-                                                  labelFontSize: labelFontSize,
-                                                  onTap: () =>
-                                                      _handleFavoriteMenuTap(
-                                                    context,
-                                                    menu.id,
-                                                    shiftName: shiftName,
-                                                    shiftHours: shiftHours,
-                                                  ),
-                                                );
-                                              }()
-                                            : const SizedBox.shrink(),
-                                      ),
-                                    ],
                                   ],
-                                ),
-                              ],
-                            ],
-                          );
-                        },
-                      ),
-                    ],
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
 
                 const SizedBox(height: 12),
 
-                // 5. Company Information Section
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.space16,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Flexible(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  LucideIcons.building2,
-                                  size: 17,
-                                  color: Color(0xFF2563EB),
+                BentoStaggeredEntrance(
+                  delayMs: 145,
+                  reduceMotion: reduceMotion,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.space16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Flexible(
+                              child: Text(
+                                'Informasi Perusahaan',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.inkPrimary,
+                                  letterSpacing: -0.2,
                                 ),
-                                SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    'Company Information',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.inkPrimary,
-                                    ),
+                              ),
+                            ),
+                            BentoTactileScale(
+                              reduceMotion: reduceMotion,
+                              scaleOnPress: 0.95,
+                              child: InkWell(
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  _showCompanyInfoListDialog(context);
+                                },
+                                borderRadius: BorderRadius.circular(10),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: AppDimensions.minTouchTarget,
+                                    minHeight: AppDimensions.minTouchTarget,
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => _showCompanyInfoListDialog(context),
-                            borderRadius: BorderRadius.circular(8),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: AppDimensions.minTouchTarget,
-                                minHeight: AppDimensions.minTouchTarget,
-                              ),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 6),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'See All',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.actionAccent,
-                                      ),
-                                    ),
-                                    SizedBox(width: 2),
-                                    Icon(
-                                      LucideIcons.chevronRight,
-                                      size: 15,
-                                      color: AppColors.actionAccent,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFFE2E8F0),
-                            width: 1.0,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x06000000),
-                              blurRadius: 6,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(14),
-                          child: InkWell(
-                            onTap: () => _showCompanyInfoDetailDialog(context),
-                            borderRadius: BorderRadius.circular(14),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 14,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                  child: const Padding(
+                                    padding:
+                                        EdgeInsets.symmetric(horizontal: 6),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          companyName,
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                            color: Color(0xFF0F172A),
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        const Text(
-                                          'Stronger Pipe, Brighter Future',
+                                          'Lihat Semua',
                                           style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w500,
-                                            color: Color(0xFF64748B),
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: brandNavy,
                                           ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        SizedBox(width: 2),
+                                        Icon(
+                                          LucideIcons.chevronRight,
+                                          size: 15,
+                                          color: brandNavy,
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  const _CompanyBuildingIllustration(),
-                                ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        BentoTactileScale(
+                          reduceMotion: reduceMotion,
+                          scaleOnPress: 0.98,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: const Color(0x0E0F172A),
+                                width: 1.0,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x0A0F172A),
+                                  blurRadius: 6,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Semantics(
+                              button: true,
+                              label: 'Informasi Perusahaan: $companyName',
+                              child: Material(
+                                color: Colors.transparent,
+                                borderRadius: BorderRadius.circular(20),
+                                child: InkWell(
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    _showCompanyInfoDetailDialog(context);
+                                  },
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 14,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                companyName,
+                                                style: const TextStyle(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Color(0xFF0F172A),
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              const SizedBox(height: 3),
+                                              const Text(
+                                                'Pedoman kerja, tata tertib, dan pengumuman resmi',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w500,
+                                                  color: Color(0xFF475569),
+                                                ),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Container(
+                                          width: 52,
+                                          height: 52,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFEFF6FF),
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: const Icon(
+                                            LucideIcons.building2,
+                                            size: 26,
+                                            color: AppColors.actionAccent,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
-            ),
             ),
           ),
         ),
@@ -1476,104 +1855,28 @@ class HomeDashboardView extends ConsumerWidget {
     );
   }
 
-  // --- Anti-Slop Interactive Actions & Modals ---
-
-  void _showSearchDialog(BuildContext context) {
-    showDialog(
+  void _showSearchDialog(
+    BuildContext context, {
+    required String shiftName,
+    required String shiftHours,
+  }) {
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: AppDimensions.cardBorderRadius,
-        ),
-        title: const Text(
-          'Pencarian Layanan HR',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.inkPrimary,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: 'Cari menu, dokumen, atau shift...',
-                prefixIcon: const Icon(LucideIcons.search, size: 18),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            const Text(
-              'Akses Cepat:',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF64748B),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                ActionChip(
-                  label: const Text('Presensi Kerja'),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    onNavigateToTab(HomeTabIndex.attendance);
-                  },
-                ),
-                ActionChip(
-                  label: const Text('Pengajuan Lembur'),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    onNavigateToTab(HomeTabIndex.overtime);
-                  },
-                ),
-                ActionChip(
-                  label: const Text('Pengajuan Cuti'),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    onNavigateToTab(HomeTabIndex.leave);
-                  },
-                ),
-                ActionChip(
-                  label: const Text('Slip Gaji'),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PayrollScreen(),
-                      ),
-                    );
-                  },
-                ),
-                ActionChip(
-                  label: const Text('Data Pribadi'),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    onNavigateToTab(HomeTabIndex.profile);
-                  },
-                ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tutup'),
-          ),
-        ],
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => _QuickHrSearchSheet(
+        onSelectMenu: (menuId) {
+          Navigator.pop(ctx);
+          _handleFavoriteMenuTap(
+            context,
+            menuId,
+            shiftName: shiftName,
+            shiftHours: shiftHours,
+          );
+        },
       ),
     );
   }
@@ -1791,7 +2094,7 @@ class HomeDashboardView extends ConsumerWidget {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (sheetCtx) => _EditFavoriteMenuSheet(
         initialSelectedIds: currentIds,
@@ -1834,22 +2137,6 @@ class HomeDashboardView extends ConsumerWidget {
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Tutup'),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.actionAccent,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Formulir dinas luar dibuka.'),
-                  backgroundColor: AppColors.actionAccent,
-                ),
-              );
-            },
-            child: const Text('Buat Surat Tugas'),
-          ),
         ],
       ),
     );
@@ -1878,13 +2165,6 @@ class HomeDashboardView extends ConsumerWidget {
                 Navigator.pop(ctx);
                 _showCompanyInfoDetailDialog(context);
               },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(LucideIcons.shieldCheck, color: AppColors.actionAccent),
-              title: const Text('Prosedur K3 & Keselamatan Operasional', style: TextStyle(fontSize: 13)),
-              subtitle: const Text('Panduan APD & Area Produksi', style: TextStyle(fontSize: 11)),
-              onTap: () => Navigator.pop(ctx),
             ),
           ],
         ),
@@ -1951,40 +2231,6 @@ class HomeDashboardView extends ConsumerWidget {
   }
 }
 
-class _FavoriteMenuItem extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color bgColor;
-  final Color iconColor;
-  final VoidCallback onTap;
-  final double labelFontSize;
-
-  const _FavoriteMenuItem({
-    required this.label,
-    required this.icon,
-    required this.bgColor,
-    required this.iconColor,
-    required this.onTap,
-    this.labelFontSize = 11.5,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final menuId = kAllFavoriteMenus
-            .where((m) => m.gridLabel == label)
-            .firstOrNull
-            ?.id ??
-        'overtime';
-    return _IosFavoriteMenuTile(
-      menuId: menuId,
-      label: label,
-      accentColor: iconColor,
-      onTap: onTap,
-      labelFontSize: labelFontSize,
-    );
-  }
-}
-
 class _IosFavoriteMenuTile extends StatefulWidget {
   final String menuId;
   final String label;
@@ -2037,7 +2283,10 @@ class _IosFavoriteMenuTileState extends State<_IosFavoriteMenuTile> {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          onTap: widget.onTap,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            widget.onTap();
+          },
           onHover: _setHovered,
           onTapDown: (_) => _setPressed(true),
           onTapUp: (_) => _setPressed(false),
@@ -2292,17 +2541,12 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                     return Container(
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? const Color(0xFFF8FAFC)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSelected
-                              ? const Color(0xFFBFDBFE)
-                              : const Color(0xFFE2E8F0),
-                        ),
+                            ? const Color(0xFFEFF6FF)
+                            : const Color(0xFFF6F8FA),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                         onTap: () => _toggleMenu(menu.id),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -2445,116 +2689,195 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
   }
 }
 
-class _CompanyBuildingIllustration extends StatelessWidget {
-  const _CompanyBuildingIllustration();
+class _QuickHrSearchSheet extends StatefulWidget {
+  final ValueChanged<String> onSelectMenu;
+
+  const _QuickHrSearchSheet({
+    required this.onSelectMenu,
+  });
+
+  @override
+  State<_QuickHrSearchSheet> createState() => _QuickHrSearchSheetState();
+}
+
+class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 72,
-      height: 52,
-      child: CustomPaint(
-        painter: const _BuildingPainter(),
+    final normalized = _query.trim().toLowerCase();
+    final matches = kAllFavoriteMenus.where((menu) {
+      if (normalized.isEmpty) return true;
+      return menu.title.toLowerCase().contains(normalized) ||
+          menu.subtitle.toLowerCase().contains(normalized);
+    }).toList();
+
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.78;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight + bottomInset),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottomInset),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Cari Layanan HR',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Tutup pencarian',
+                    constraints: const BoxConstraints(
+                      minWidth: AppDimensions.minTouchTarget,
+                      minHeight: AppDimensions.minTouchTarget,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(
+                      LucideIcons.x,
+                      size: 18,
+                      color: Color(0xFF475569),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                autofocus: true,
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  hintText: 'Ketik layanan (cuti, lembur, slip gaji, shift)...',
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
+                  filled: true,
+                  fillColor: const Color(0xFFF2F4F7),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: matches.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(
+                          child: Text(
+                            'Layanan yang dicari tidak ditemukan',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: matches.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final menu = matches[index];
+                          return Semantics(
+                            button: true,
+                            label: menu.title,
+                            child: Material(
+                              color: const Color(0xFFF6F8FA),
+                              borderRadius: BorderRadius.circular(14),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () => widget.onSelectMenu(menu.id),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: AppDimensions.minTouchTarget,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        IosGlassMenuIcon(
+                                          menuId: menu.id,
+                                          size: 38,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                menu.title,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                menu.subtitle,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: Color(0xFF475569),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        const Icon(
+                                          LucideIcons.chevronRight,
+                                          size: 16,
+                                          color: Color(0xFF475569),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
-}
-
-class _BuildingPainter extends CustomPainter {
-  const _BuildingPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final baseLinePaint = Paint()
-      ..color = const Color(0xFFCBD5E1)
-      ..strokeWidth = 2.0
-      ..style = PaintingStyle.stroke;
-
-    final buildingPaint1 = Paint()
-      ..color = const Color(0xFFEFF6FF)
-      ..style = PaintingStyle.fill;
-
-    final buildingBorder1 = Paint()
-      ..color = const Color(0xFF3B82F6)
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-
-    final buildingPaint2 = Paint()
-      ..color = const Color(0xFFDBEAFE)
-      ..style = PaintingStyle.fill;
-
-    final buildingBorder2 = Paint()
-      ..color = const Color(0xFF1D4ED8)
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-
-    final windowPaint = Paint()
-      ..color = const Color(0xFF93C5FD)
-      ..style = PaintingStyle.fill;
-
-    final w = size.width;
-    final h = size.height;
-
-    // Ground line
-    canvas.drawLine(Offset(0, h - 2), Offset(w, h - 2), baseLinePaint);
-
-    // Building 1 (Taller back tower, right side)
-    final b1Rect = Rect.fromLTWH(w * 0.45, h * 0.12, w * 0.42, h * 0.86);
-    canvas.drawRRect(RRect.fromRectAndRadius(b1Rect, const Radius.circular(3)), buildingPaint2);
-    canvas.drawRRect(RRect.fromRectAndRadius(b1Rect, const Radius.circular(3)), buildingBorder2);
-
-    // Windows on Building 1
-    for (int row = 0; row < 4; row++) {
-      for (int col = 0; col < 2; col++) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              w * 0.50 + col * (w * 0.16),
-              h * 0.22 + row * (h * 0.16),
-              w * 0.10,
-              h * 0.08,
-            ),
-            const Radius.circular(1),
-          ),
-          windowPaint,
-        );
-      }
-    }
-
-    // Building 2 (Shorter front tower, left side)
-    final b2Rect = Rect.fromLTWH(w * 0.12, h * 0.35, w * 0.38, h * 0.63);
-    canvas.drawRRect(RRect.fromRectAndRadius(b2Rect, const Radius.circular(3)), buildingPaint1);
-    canvas.drawRRect(RRect.fromRectAndRadius(b2Rect, const Radius.circular(3)), buildingBorder1);
-
-    // Windows on Building 2
-    for (int row = 0; row < 3; row++) {
-      for (int col = 0; col < 2; col++) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              w * 0.18 + col * (w * 0.14),
-              h * 0.45 + row * (h * 0.15),
-              w * 0.08,
-              h * 0.07,
-            ),
-            const Radius.circular(1),
-          ),
-          buildingBorder1,
-        );
-      }
-    }
-
-    // Plant accent on left
-    final plantStemPaint = Paint()
-      ..color = const Color(0xFF15803D)
-      ..strokeWidth = 2.0;
-    canvas.drawLine(Offset(w * 0.06, h - 2), Offset(w * 0.06, h - 12), plantStemPaint);
-    final plantLeafPaint = Paint()
-      ..color = const Color(0xFF22C55E)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(w * 0.06, h - 14), 5, plantLeafPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

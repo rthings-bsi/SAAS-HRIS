@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Plus,
@@ -10,24 +10,24 @@ import {
   Eye,
   AlertTriangle,
   Download,
-  AlertCircle,
   CreditCard,
   Wallet,
   TrendingUp,
   ArrowDownRight,
-  CheckCircle2,
-  Calendar,
   Building,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Modal } from "@/components/ui/Modal";
+import { MobileFab } from "@/components/ui/MobileFab";
+import { ToastBanner, useToast } from "@/components/ui/ToastBanner";
 import { TableSkeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { formatRupiah, formatDate, cn } from "@/lib/utils";
-import apiClient from "@/lib/axios";
-import type { ApiResponse, PayrollPeriod, PayrollSlip, User } from "@/types";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+import { formatRupiah, formatDate, formatShortDate, unwrapList } from "@/lib/utils";
+import apiClient, { downloadPdfBlob } from "@/lib/axios";
+import type { ApiResponse, PayrollPeriod, PayrollSlip } from "@/types";
 
 interface PayrollPeriodDetail extends PayrollPeriod {
   payroll_slips?: PayrollSlip[];
@@ -37,25 +37,8 @@ interface PayrollPeriodDetail extends PayrollPeriod {
 
 export default function PayrollPage() {
   const queryClient = useQueryClient();
+  const { user: currentUser, isEmployee } = useCurrentUser();
 
-  // Role Detection
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User);
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-    }
-  }, []);
-
-  const isEmployee = currentUser?.role === "employee";
-
-  // Create Period Modal (Admin / HR)
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [periodName, setPeriodName] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -64,15 +47,11 @@ export default function PayrollPage() {
   const [createError, setCreateError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Slips Detail Modal (Admin / HR)
   const [selectedPeriod, setSelectedPeriod] = useState<PayrollPeriod | null>(null);
-
-  // Personal Slip Detail Modal (Employee)
   const [selectedPersonalSlip, setSelectedPersonalSlip] = useState<PayrollSlip | null>(null);
   const [downloadingSlipId, setDownloadingSlipId] = useState<number | null>(null);
-  const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
+  const { toast: downloadToast, showToast, dismiss: dismissToast } = useToast();
 
-  // Query 1: Admin / HR - Periode Penggajian Perusahaan
   const {
     data: periods = [],
     isLoading: isPeriodsLoading,
@@ -83,15 +62,11 @@ export default function PayrollPage() {
     queryKey: ["payroll-periods"],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<PayrollPeriodDetail[]>>("/payroll/periods");
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<PayrollPeriodDetail>(response.data.data) : [];
     },
     enabled: !isEmployee,
   });
 
-  // Query 2: Admin / HR - Slip Per Periode
   const {
     data: selectedSlips = [],
     isLoading: isSlipsLoading,
@@ -102,15 +77,11 @@ export default function PayrollPage() {
       const response = await apiClient.get<ApiResponse<PayrollSlip[]>>(
         `/payroll/periods/${selectedPeriod.id_payroll_periods}/slips`
       );
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<PayrollSlip>(response.data.data) : [];
     },
     enabled: !!selectedPeriod && !isEmployee,
   });
 
-  // Query 3: Employee - Slip Gaji Personal Mandiri
   const {
     data: mySlips = [],
     isLoading: isMySlipsLoading,
@@ -121,10 +92,7 @@ export default function PayrollPage() {
     queryKey: ["employee-my-slips"],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<PayrollSlip[]>>("/payroll/my-slips");
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<PayrollSlip>(response.data.data) : [];
     },
     enabled: isEmployee,
   });
@@ -242,24 +210,8 @@ export default function PayrollPage() {
     });
 
     if (overlapPeriod) {
-      const overlapStart = new Date(overlapPeriod.start_date!).toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        }
-      );
-      const overlapEnd = new Date(overlapPeriod.end_date!).toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        }
-      );
       setCreateError(
-        `Rentang tanggal bertabrakan dengan periode penggajian '${overlapPeriod.name}' (${overlapStart} - ${overlapEnd}). Periode penggajian tidak boleh berada pada tanggal yang sama.`
+        `Rentang tanggal bertabrakan dengan periode penggajian '${overlapPeriod.name}' (${formatShortDate(overlapPeriod.start_date)} - ${formatShortDate(overlapPeriod.end_date)}). Periode penggajian tidak boleh berada pada tanggal yang sama.`
       );
       return;
     }
@@ -272,25 +224,12 @@ export default function PayrollPage() {
     });
   };
 
-  // Unduh Slip Gaji PDF dengan autentikasi token
   const handleDownloadSlip = async (slipId: number) => {
     try {
       setDownloadingSlipId(slipId);
-      const res = await apiClient.get(`/payroll/my-slips/${slipId}/download`, {
-        responseType: "blob",
-      });
-      const blob = new Blob([res.data], { type: "application/pdf" });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `Slip_Gaji_${slipId}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      await downloadPdfBlob(`/payroll/my-slips/${slipId}/download`, `Slip_Gaji_${slipId}.pdf`);
     } catch {
-      setDownloadNotice("Gagal mengunduh berkas slip gaji. Silakan coba kembali.");
-      setTimeout(() => setDownloadNotice(null), 4000);
+      showToast("error", "Gagal mengunduh berkas slip gaji. Silakan coba kembali.");
     } finally {
       setDownloadingSlipId(null);
     }
@@ -353,29 +292,10 @@ export default function PayrollPage() {
         </div>
       )}
 
-      {downloadNotice && (
-        <div
-          role="status"
-          className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800 font-medium shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
-        >
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
-            <span>{downloadNotice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDownloadNotice(null)}
-            className="text-xs font-semibold hover:underline cursor-pointer ml-3"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
+      <ToastBanner toast={downloadToast} onDismiss={dismissToast} />
 
-      {/* 3. Apple Wallet Style KPI Cards (Khusus Karyawan - Sembunyikan saat mode mobile) */}
       {isEmployee && (
         <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {/* Card 1: Gaji Bersih Terakhir (Apple Wallet Primary) */}
           <div className="col-span-2 lg:col-span-1 rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-emerald-50/40 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[11px] sm:text-xs font-semibold text-[#15803D]">
@@ -457,9 +377,6 @@ export default function PayrollPage() {
         </div>
       )}
 
-      {/* ========================================================= */}
-      {/* TAMPILAN 1: ROLE EMPLOYEE - Personal Slip Inset Grouped  */}
-      {/* ========================================================= */}
       {isEmployee && (
         <div className="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -666,9 +583,6 @@ export default function PayrollPage() {
         </div>
       )}
 
-      {/* ========================================================= */}
-      {/* TAMPILAN 2: ROLE ADMIN / HR - Periode Penggajian          */}
-      {/* ========================================================= */}
       {!isEmployee && (
         <div className="rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1027,7 +941,6 @@ export default function PayrollPage() {
         </Modal>
       )}
 
-      {/* Modal: Personal Slip Detail (Apple Sheet Style) */}
       {selectedPersonalSlip && (
         <Modal
           isOpen={true}
@@ -1144,19 +1057,14 @@ export default function PayrollPage() {
         </Modal>
       )}
 
-      {/* Floating Action Button (FAB) + Mobile untuk Buka Periode Baru */}
       {!isEmployee && (
-        <button
-          type="button"
+        <MobileFab
           onClick={() => {
             setCreateError(null);
             setIsCreateOpen(true);
           }}
-          aria-label="Buka Periode Penggajian Baru"
-          className="sm:hidden fixed bottom-20 right-4 z-40 w-14 h-14 rounded-full bg-[#16A34A] hover:bg-[#15803D] active:scale-90 text-white shadow-[0_8px_24px_rgba(22,163,74,0.35)] flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"
-        >
-          <Plus className="w-7 h-7 stroke-[2.5]" aria-hidden="true" />
-        </button>
+          ariaLabel="Buka Periode Penggajian Baru"
+        />
       )}
     </div>
   );

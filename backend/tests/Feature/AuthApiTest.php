@@ -2,11 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Company;
-use App\Models\Employee;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AuthApiTest extends TestCase
@@ -27,18 +23,11 @@ class AuthApiTest extends TestCase
 
     public function test_login_successful(): void
     {
-        $company = Company::create([
-            'name' => 'PT Maju Terus',
-            'email' => 'info@majuterus.com',
-        ]);
-
-        User::create([
-            'id_companies' => $company->id_companies,
+        $company = $this->createTenant(['name' => 'PT Maju Terus']);
+        $this->createUser($company, 'owner', [
             'name' => 'Siti Aminah',
             'email' => 'siti@majuterus.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'owner',
-            'is_active' => true,
+            'password' => 'secret123',
         ]);
 
         $response = $this->postJson('/api/v1/auth/login', [
@@ -73,34 +62,26 @@ class AuthApiTest extends TestCase
 
     public function test_login_employee_eager_loads_employee_profile_and_relations(): void
     {
-        $company = Company::create([
+        $company = $this->createTenant([
             'name' => 'PT Solusi Digital',
-            'email' => 'info@solusidigital.co.id',
             'latitude' => -6.200000,
             'longitude' => 106.816666,
             'radius_meters' => 50,
         ]);
 
-        $user = User::create([
-            'id_companies' => $company->id_companies,
+        $user = $this->createUser($company, 'employee', [
             'name' => 'Ahmad Fauzi',
             'email' => 'ahmad.fauzi@solusidigital.co.id',
-            'password' => Hash::make('password'),
-            'role' => 'employee',
-            'is_active' => true,
+            'password' => 'password',
         ]);
 
-        Employee::create([
-            'id_companies' => $company->id_companies,
-            'id_users' => $user->id_users,
+        $this->createEmployee($company, $user, [
             'department_name' => 'IT',
             'job_position_name' => 'Software Engineer',
             'nik' => 'EMP-001',
             'phone' => '081234567801',
-            'gender' => 'male',
             'birth_date' => '1995-05-15',
             'hire_date' => '2023-01-10',
-            'employment_status' => 'permanent',
             'basic_salary' => 8000000.00,
             'allowance_fixed' => 1500000.00,
         ]);
@@ -126,18 +107,9 @@ class AuthApiTest extends TestCase
                         'employee' => [
                             'id_employees',
                             'nik',
-                            'branch' => [
-                                'id_branches',
-                                'name',
-                            ],
-                            'department' => [
-                                'id_departments',
-                                'name',
-                            ],
-                            'job_position' => [
-                                'id_job_positions',
-                                'name',
-                            ],
+                            'branch' => ['id_branches', 'name'],
+                            'department' => ['id_departments', 'name'],
+                            'job_position' => ['id_job_positions', 'name'],
                         ],
                     ],
                 ],
@@ -146,18 +118,10 @@ class AuthApiTest extends TestCase
 
     public function test_login_invalid_password(): void
     {
-        $company = Company::create([
-            'name' => 'PT Maju Terus',
-            'email' => 'info@majuterus.com',
-        ]);
-
-        User::create([
-            'id_companies' => $company->id_companies,
-            'name' => 'Siti Aminah',
+        $company = $this->createTenant(['name' => 'PT Maju Terus']);
+        $this->createUser($company, 'owner', [
             'email' => 'siti@majuterus.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'owner',
-            'is_active' => true,
+            'password' => 'secret123',
         ]);
 
         $response = $this->postJson('/api/v1/auth/login', [
@@ -176,17 +140,10 @@ class AuthApiTest extends TestCase
 
     public function test_login_inactive_user(): void
     {
-        $company = Company::create([
-            'name' => 'PT Maju Terus',
-            'email' => 'info@majuterus.com',
-        ]);
-
-        User::create([
-            'id_companies' => $company->id_companies,
-            'name' => 'User Nonaktif',
+        $company = $this->createTenant(['name' => 'PT Maju Terus']);
+        $this->createUser($company, 'employee', [
             'email' => 'nonaktif@majuterus.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'employee',
+            'password' => 'secret123',
             'is_active' => false,
         ]);
 
@@ -206,20 +163,8 @@ class AuthApiTest extends TestCase
 
     public function test_logout_successful(): void
     {
-        $company = Company::create([
-            'name' => 'PT Maju Terus',
-            'email' => 'info@majuterus.com',
-        ]);
-
-        $user = User::create([
-            'id_companies' => $company->id_companies,
-            'name' => 'User Test',
-            'email' => 'test@majuterus.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
+        $company = $this->createTenant(['name' => 'PT Maju Terus']);
+        $user = $this->createUser($company, 'owner');
         $token = $user->createToken('access_token')->plainTextToken;
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
@@ -238,20 +183,8 @@ class AuthApiTest extends TestCase
 
     public function test_get_me_successful(): void
     {
-        $company = Company::create([
-            'name' => 'PT Maju Terus',
-            'email' => 'info@majuterus.com',
-        ]);
-
-        $user = User::create([
-            'id_companies' => $company->id_companies,
-            'name' => 'User Me',
-            'email' => 'me@majuterus.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
+        $company = $this->createTenant(['name' => 'PT Maju Terus']);
+        $user = $this->createUser($company, 'owner', ['email' => 'me@majuterus.com']);
         $token = $user->createToken('access_token')->plainTextToken;
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)

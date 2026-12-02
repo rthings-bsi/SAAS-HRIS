@@ -17,7 +17,7 @@ class ApprovalActionRequest extends BaseFormRequest
     public function messages(): array
     {
         return [
-            'action.required' => 'Aksi persetujuan cuti wajib ditentukan.',
+            'action.required' => 'Aksi persetujuan wajib ditentukan.',
             'action.string' => 'Aksi persetujuan harus berupa teks.',
             'action.in' => 'Aksi persetujuan harus berupa approved atau rejected.',
             'notes.string' => 'Catatan harus berupa teks.',

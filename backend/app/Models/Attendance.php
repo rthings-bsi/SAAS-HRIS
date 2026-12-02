@@ -3,13 +3,12 @@
 namespace App\Models;
 
 use App\Models\Traits\BelongsToCompany;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Attendance extends Model
 {
-    use HasFactory, BelongsToCompany;
+    use BelongsToCompany;
 
     protected $table = 'attendances';
     protected $primaryKey = 'id_attendances';
@@ -47,11 +46,6 @@ class Attendance extends Model
             'late_duration_minutes' => 'integer',
             'early_leave_minutes' => 'integer',
         ];
-    }
-
-    public function setDateAttribute($value): void
-    {
-        $this->attributes['date'] = $value ? \Carbon\Carbon::parse($value)->format('Y-m-d') : null;
     }
 
     public function employee(): BelongsTo

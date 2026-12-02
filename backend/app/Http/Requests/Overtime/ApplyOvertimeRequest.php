@@ -49,26 +49,8 @@ class ApplyOvertimeRequest extends BaseFormRequest
     {
         $validator->after(function ($validator) {
             if ($this->has('entries')) {
-                $entries = $this->input('entries');
-                if (! is_array($entries)) {
-                    return;
-                }
+                $this->validateEntries($validator);
 
-                foreach ($entries as $idx => $entry) {
-                    if (! is_array($entry)) {
-                        continue;
-                    }
-                    $this->validateTimeWindow(
-                        $validator,
-                        $entry['date'] ?? null,
-                        $entry['end_date'] ?? null,
-                        $entry['start_time'] ?? null,
-                        $entry['end_time'] ?? null,
-                        "entries.{$idx}.end_date",
-                        "entries.{$idx}.end_time",
-                        $entry['date'] ?? ('sesi ' . ($idx + 1))
-                    );
-                }
                 return;
             }
 
@@ -83,6 +65,30 @@ class ApplyOvertimeRequest extends BaseFormRequest
                 null
             );
         });
+    }
+
+    protected function validateEntries($validator): void
+    {
+        $entries = $this->input('entries');
+        if (! is_array($entries)) {
+            return;
+        }
+
+        foreach ($entries as $idx => $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+            $this->validateTimeWindow(
+                $validator,
+                $entry['date'] ?? null,
+                $entry['end_date'] ?? null,
+                $entry['start_time'] ?? null,
+                $entry['end_time'] ?? null,
+                "entries.{$idx}.end_date",
+                "entries.{$idx}.end_time",
+                $entry['date'] ?? ('sesi ' . ($idx + 1))
+            );
+        }
     }
 
     protected function validateTimeWindow(

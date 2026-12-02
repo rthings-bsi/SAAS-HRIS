@@ -7,10 +7,8 @@ use App\Models\Company;
 use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -37,44 +35,10 @@ class AttendanceApiTest extends TestCase
     {
         parent::setUp();
 
-        // Company A setup with geofencing coordinates
-        $this->companyA = Company::create([
-            'name' => 'PT Nusantara Sejahtera',
-            'slug' => 'pt-nusantara-sejahtera',
-            'email' => 'nusantara@test.com',
-            'subscription_status' => 'active',
-            'latitude' => -6.20880000,
-            'longitude' => 106.84560000,
-            'radius_meters' => 100,
-        ]);
-
-        $this->ownerA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Owner A',
-            'email' => 'owner@nusantara.com',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
-        $this->hrA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'HR A',
-            'email' => 'hr@nusantara.com',
-            'password' => Hash::make('password123'),
-            'role' => 'hr',
-            'is_active' => true,
-        ]);
-
-        $this->managerA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Manager A',
-            'email' => 'manager@nusantara.com',
-            'password' => Hash::make('password123'),
-            'role' => 'manager',
-            'is_active' => true,
-        ]);
-
+        $this->companyA = $this->createTenant(['name' => 'PT Nusantara Sejahtera']);
+        $this->ownerA = $this->createUser($this->companyA, 'owner');
+        $this->hrA = $this->createUser($this->companyA, 'hr');
+        $this->managerA = $this->createUser($this->companyA, 'manager');
         $this->shiftA = Shift::create([
             'id_companies' => $this->companyA->id_companies,
             'name' => 'Shift Normal Pagi',
@@ -82,46 +46,19 @@ class AttendanceApiTest extends TestCase
             'end_time' => '17:00:00',
             'late_tolerance_minutes' => 15,
         ]);
-
-        $this->userEmpA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Budi Santoso',
-            'email' => 'budi@nusantara.com',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeA = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $this->userEmpA->id_users,
+        $this->userEmpA = $this->createUser($this->companyA, 'employee', ['name' => 'Budi Santoso']);
+        $this->employeeA = $this->createEmployee($this->companyA, $this->userEmpA, [
             'id_shifts' => $this->shiftA->id_shifts,
             'nik' => 'EMP-001',
             'phone' => '08123456789',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
         ]);
 
-        // Company B setup with geofencing coordinates
-        $this->companyB = Company::create([
+        $this->companyB = $this->createTenant([
             'name' => 'PT Maju Bersama',
-            'slug' => 'pt-maju-bersama',
-            'email' => 'maju@test.com',
-            'subscription_status' => 'active',
             'latitude' => -7.25750000,
             'longitude' => 112.75210000,
-            'radius_meters' => 100,
         ]);
-
-        $this->ownerB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Owner B',
-            'email' => 'owner@maju.com',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
+        $this->ownerB = $this->createUser($this->companyB, 'owner');
         $this->shiftB = Shift::create([
             'id_companies' => $this->companyB->id_companies,
             'name' => 'Shift Pagi B',
@@ -129,23 +66,11 @@ class AttendanceApiTest extends TestCase
             'end_time' => '18:00:00',
             'late_tolerance_minutes' => 10,
         ]);
-
-        $this->userEmpB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Siti Rahma',
-            'email' => 'siti@maju.com',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeB = Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $this->userEmpB->id_users,
+        $this->userEmpB = $this->createUser($this->companyB, 'employee', ['name' => 'Siti Rahma']);
+        $this->employeeB = $this->createEmployee($this->companyB, $this->userEmpB, [
             'id_shifts' => $this->shiftB->id_shifts,
             'nik' => 'EMP-B-001',
             'gender' => 'female',
-            'hire_date' => '2024-01-01',
         ]);
     }
 
@@ -353,31 +278,13 @@ class AttendanceApiTest extends TestCase
     {
         Storage::fake('public');
 
-        $companyNoGeo = Company::create([
+        $companyNoGeo = $this->createTenant([
             'name' => 'Company Without Geo',
-            'slug' => 'company-without-geo',
-            'email' => 'nogeo@test.com',
-            'subscription_status' => 'active',
             'latitude' => null,
             'longitude' => null,
         ]);
-
-        $userWithoutBranch = User::create([
-            'id_companies' => $companyNoGeo->id_companies,
-            'name' => 'No Branch User',
-            'email' => 'nobranch@nusantara.com',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        Employee::create([
-            'id_companies' => $companyNoGeo->id_companies,
-            'id_users' => $userWithoutBranch->id_users,
-            'nik' => 'EMP-NOBRANCH',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
-        ]);
+        $userWithoutBranch = $this->createUser($companyNoGeo, 'employee', ['name' => 'No Branch User']);
+        $this->createEmployee($companyNoGeo, $userWithoutBranch, ['nik' => 'EMP-NOBRANCH']);
 
         Sanctum::actingAs($userWithoutBranch, ['*']);
 

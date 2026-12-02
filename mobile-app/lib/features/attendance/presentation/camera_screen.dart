@@ -12,7 +12,6 @@ import '../../../core/widgets/app_button.dart';
 import '../data/camera_service.dart';
 import '../provider/attendance_provider.dart';
 
-/// Pure Vector Oval Face Alignment Guide matching Design/kamera_presensi_swafoto_sederhana/code.html
 class FaceOvalGuidePainter extends CustomPainter {
   final Color color;
   final double strokeWidth;
@@ -81,9 +80,7 @@ class CameraScreen extends ConsumerStatefulWidget {
   ConsumerState<CameraScreen> createState() => _CameraScreenState();
 }
 
-class _CameraScreenState extends ConsumerState<CameraScreen>
-    with SingleTickerProviderStateMixin {
-  final TextEditingController _noteController = TextEditingController();
+class _CameraScreenState extends ConsumerState<CameraScreen> {
   XFile? _capturedPhoto;
   Uint8List? _capturedBytes;
   CameraController? _cameraController;
@@ -93,8 +90,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
   bool _isFlashOn = false;
   bool _showShutterFlash = false;
   bool _isSubmitting = false;
-
-  late final AnimationController _pulseController;
+  String? _submitError;
 
   bool get _isTestEnvironment {
     return WidgetsBinding.instance.runtimeType
@@ -106,10 +102,6 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
     if (!_isTestEnvironment) {
       _initLiveCamera();
     }
@@ -168,8 +160,6 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
   @override
   void dispose() {
     _cameraController?.dispose();
-    _pulseController.dispose();
-    _noteController.dispose();
     super.dispose();
   }
 
@@ -179,7 +169,11 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
       setState(() {
         _capturedPhoto = null;
         _capturedBytes = null;
+        _submitError = null;
       });
+      try {
+        await _cameraController?.resumePreview();
+      } catch (_) {}
       return;
     }
     if (_cameras.length > 1) {
@@ -193,6 +187,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
     HapticFeedback.lightImpact();
     setState(() {
       _showShutterFlash = true;
+      _submitError = null;
     });
 
     Future.delayed(const Duration(milliseconds: 140), () {
@@ -208,6 +203,9 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
       if (controller != null && controller.value.isInitialized) {
         final photo = await controller.takePicture();
         final bytes = await photo.readAsBytes();
+        try {
+          await controller.pausePreview();
+        } catch (_) {}
         if (mounted) {
           setState(() {
             _capturedPhoto = photo;
@@ -243,6 +241,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
   Future<void> _submitAttendance() async {
     setState(() {
       _isSubmitting = true;
+      _submitError = null;
     });
 
     if (_capturedBytes == null &&
@@ -251,20 +250,38 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
       await _takePhoto();
     }
 
+    final photoPath = kIsWeb ? null : _capturedPhoto?.path;
+    final photoBytes =
+        (photoPath != null && photoPath.isNotEmpty) ? null : _capturedBytes;
+
     final notifier = ref.read(attendanceActionProvider.notifier);
     final success = await notifier.recordAttendance(
       isClockIn: widget.isClockIn,
-      overridePhotoPath: kIsWeb ? null : _capturedPhoto?.path,
-      overridePhotoBytes: _capturedBytes,
+      overridePhotoPath: photoPath,
+      overridePhotoBytes: photoBytes,
     );
 
     if (!mounted) return;
+    final errorMsg = ref.read(attendanceActionProvider).errorMessage;
     setState(() {
       _isSubmitting = false;
+      if (!success) {
+        _submitError = errorMsg ?? 'Gagal mengirim presensi. Silakan coba lagi.';
+      }
     });
 
     if (success) {
       _showSuccessDialog();
+    } else if (_submitError != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(_submitError!),
+            backgroundColor: AppColors.statusDanger,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
     }
   }
 
@@ -398,15 +415,16 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
         ),
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.space16,
-          vertical: AppDimensions.space12,
-        ),
-        child: Column(
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.space16,
+            vertical: AppDimensions.space12,
+          ),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. Live Viewfinder Section (4:5 Aspect Ratio)
             ClipRRect(
               borderRadius: BorderRadius.circular(20),
               child: Container(
@@ -566,7 +584,6 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
 
             const SizedBox(height: AppDimensions.space16),
 
-            // 2. Minimalist Capture Controls (Flip, Shutter, Flash)
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -639,10 +656,19 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
 
                 // Flash / Brightness Toggle
                 InkWell(
-                  onTap: () {
+                  onTap: () async {
                     HapticFeedback.selectionClick();
+                    final nextFlash = !_isFlashOn;
+                    try {
+                      await _cameraController?.setFlashMode(
+                        nextFlash ? FlashMode.torch : FlashMode.off,
+                      );
+                    } catch (_) {
+                      // Front cameras or mock environments may not support torch
+                    }
+                    if (!mounted) return;
                     setState(() {
-                      _isFlashOn = !_isFlashOn;
+                      _isFlashOn = nextFlash;
                     });
                   },
                   borderRadius: BorderRadius.circular(24),
@@ -672,7 +698,6 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
 
             const SizedBox(height: AppDimensions.space16),
 
-            // 3. Compact Time & Status Pill
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppDimensions.space16,
@@ -749,86 +774,44 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
               ),
             ),
 
-            const SizedBox(height: AppDimensions.space12),
-
-            // 4. Simplified Attendance Note with 0/100 Char Counter
-            Container(
-              padding: const EdgeInsets.all(AppDimensions.space16),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceCard,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.borderSubtle),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x06000000),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Catatan Presensi (Opsional)',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: _noteController,
-                        builder: (context, value, child) {
-                          return Text(
-                            '${value.text.length}/100',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textMuted,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _noteController,
-                    maxLength: 100,
-                    decoration: InputDecoration(
-                      hintText: 'Tulis catatan jika ada keperluan khusus...',
-                      hintStyle: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF94A3B8),
-                      ),
-                      counterText: '',
-                      filled: true,
-                      fillColor: AppColors.surfaceMuted,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
             const SizedBox(height: AppDimensions.space16),
 
-            // 5. Primary Action Button
+            if (_submitError != null) ...[
+              Container(
+                key: const Key('camera_submit_error_banner'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.statusDangerBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.statusDangerBorder),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 18,
+                      color: AppColors.statusDanger,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _submitError!,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.dangerText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppDimensions.space12),
+            ],
+
             AppButton(
               text: widget.isClockIn
                   ? 'Kirim Presensi Masuk'
@@ -842,6 +825,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
               onPressed: _submitAttendance,
             ),
           ],
+        ),
         ),
       ),
     );

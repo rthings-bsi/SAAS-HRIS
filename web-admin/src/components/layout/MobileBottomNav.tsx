@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,8 +11,8 @@ import {
   CreditCard,
   Users,
 } from "lucide-react";
+import { useCurrentUser } from "@/lib/useCurrentUser";
 import { cn } from "@/lib/utils";
-import type { User } from "@/types";
 
 interface NavItem {
   name: string;
@@ -20,43 +20,25 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
 }
 
+const employeeNavItems: NavItem[] = [
+  { name: "Beranda", href: "/dashboard", icon: LayoutGrid },
+  { name: "Presensi", href: "/attendance", icon: Clock },
+  { name: "Lembur", href: "/overtime", icon: Clock4 },
+  { name: "Cuti", href: "/leaves", icon: CalendarCheck },
+  { name: "Gaji", href: "/payroll", icon: CreditCard },
+];
+
+const adminNavItems: NavItem[] = [
+  { name: "Beranda", href: "/dashboard", icon: LayoutGrid },
+  { name: "Karyawan", href: "/employees", icon: Users },
+  { name: "Presensi", href: "/attendance", icon: Clock },
+  { name: "Cuti", href: "/leaves", icon: CalendarCheck },
+  { name: "Payroll", href: "/payroll", icon: CreditCard },
+];
+
 export function MobileBottomNav() {
   const pathname = usePathname();
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User);
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-    }
-  }, []);
-
-  const isEmployee = currentUser?.role === "employee";
-
-  // 5 Tab Cepat untuk Karyawan (ESS)
-  const employeeNavItems: NavItem[] = [
-    { name: "Beranda", href: "/dashboard", icon: LayoutGrid },
-    { name: "Presensi", href: "/attendance", icon: Clock },
-    { name: "Lembur", href: "/overtime", icon: Clock4 },
-    { name: "Cuti", href: "/leaves", icon: CalendarCheck },
-    { name: "Gaji", href: "/payroll", icon: CreditCard },
-  ];
-
-  // 5 Tab Cepat untuk Admin / HR / Manager / Owner
-  const adminNavItems: NavItem[] = [
-    { name: "Beranda", href: "/dashboard", icon: LayoutGrid },
-    { name: "Karyawan", href: "/employees", icon: Users },
-    { name: "Presensi", href: "/attendance", icon: Clock },
-    { name: "Cuti", href: "/leaves", icon: CalendarCheck },
-    { name: "Payroll", href: "/payroll", icon: CreditCard },
-  ];
-
+  const { isEmployee } = useCurrentUser();
   const items = isEmployee ? employeeNavItems : adminNavItems;
 
   return (

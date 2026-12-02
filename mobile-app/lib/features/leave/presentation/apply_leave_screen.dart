@@ -1,16 +1,19 @@
-import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/utils/app_utils.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_error_state.dart';
 import '../../../core/widgets/app_skeleton.dart';
+import '../../../core/widgets/request_ui_components.dart';
+import '../../../core/widgets/responsive_page_body.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../data/leave_models.dart';
 import '../provider/leave_provider.dart';
@@ -50,13 +53,6 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
 
   final DateFormat _dateFormat = DateFormat('yyyy-MM-dd');
   final DateFormat _displayDateFormat = DateFormat('dd MMM yyyy', 'id_ID');
-
-  bool get _isTestEnvironment {
-    try {
-      if (Platform.environment.containsKey('FLUTTER_TEST')) return true;
-    } catch (_) {}
-    return WidgetsBinding.instance.runtimeType.toString().contains('Test');
-  }
 
   @override
   void dispose() {
@@ -299,37 +295,32 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
     });
   }
 
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: const Color(0xFFB91C1C),
+        ),
+      );
+  }
+
   Future<void> _submitForm() async {
     if (!_hasTriedSubmit) {
-      setState(() {
-        _hasTriedSubmit = true;
-      });
+      setState(() => _hasTriedSubmit = true);
     }
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
     if (_selectedLeaveTypeId == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Pilih jenis cuti terlebih dahulu.'),
-            backgroundColor: Color(0xFFB91C1C),
-          ),
-        );
+      _showErrorSnackBar('Pilih jenis cuti terlebih dahulu.');
       return;
     }
 
     if (_startDate == null || _endDate == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Tentukan tanggal mulai dan selesai cuti.'),
-            backgroundColor: Color(0xFFB91C1C),
-          ),
-        );
+      _showErrorSnackBar('Tentukan tanggal mulai dan selesai cuti.');
       return;
     }
 
@@ -337,16 +328,9 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
         ref.read(leaveMyRequestsProvider(null)).valueOrNull ?? [];
     final booked = _extractBookedDates(allRequests);
     if (_rangeContainsBookedDate(_startDate!, _endDate!, booked)) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Rentang tanggal ini bentrok dengan jadwal cuti aktif Anda. Silakan pilih tanggal lain.',
-            ),
-            backgroundColor: Color(0xFFB91C1C),
-          ),
-        );
+      _showErrorSnackBar(
+        'Rentang tanggal ini bentrok dengan jadwal cuti aktif Anda. Silakan pilih tanggal lain.',
+      );
       return;
     }
 
@@ -363,7 +347,7 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
     if (!mounted) return;
 
     if (success) {
-      if (_isTestEnvironment) {
+      if (isTestEnvironment) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
@@ -381,14 +365,7 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
       }
     } else {
       final errorMsg = ref.read(leaveActionProvider).errorMessage;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(errorMsg ?? 'Gagal mengirim pengajuan cuti.'),
-            backgroundColor: const Color(0xFFB91C1C),
-          ),
-        );
+      _showErrorSnackBar(errorMsg ?? 'Gagal mengirim pengajuan cuti.');
     }
   }
 
@@ -405,10 +382,7 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
             decoration: BoxDecoration(
               color: AppColors.surfaceCard,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppColors.borderSubtle,
-                width: 1.0,
-              ),
+              border: Border.all(color: AppColors.borderSubtle, width: 1.0),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -533,6 +507,31 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
     );
   }
 
+  Widget _buildPickerButton({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return OutlinedButton.icon(
+      key: key,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(116, AppDimensions.minTouchTarget),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.actionAccent,
+        side: const BorderSide(color: AppColors.borderNeutral),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      onPressed: onPressed,
+      icon: Icon(icon, size: 16),
+      label: Text(
+        label,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authStateProvider);
@@ -548,679 +547,390 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
         : 'Karyawan';
     final textScale =
         MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
-    final screenWidth = MediaQuery.sizeOf(context).width;
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCard,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: AppColors.surfaceCard,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        titleSpacing: 4,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1.0),
-          child: Container(
-            color: AppColors.borderSubtle,
-            height: 1.0,
-          ),
-        ),
-        title: Row(
-          children: [
-            TextButton.icon(
-              key: const Key('leave_form_back_btn'),
-              onPressed: () => Navigator.of(context).maybePop(),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.inkPrimary,
-                minimumSize: const Size(44, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              icon: const Icon(LucideIcons.chevronLeft, size: 20),
-              label: const Text(
-                'Kembali',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-              ),
-            ),
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: const Text(
-                  'Ajukan Cuti & Izin',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkPrimary,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ),
-            ),
-            if (screenWidth >= 380) const SizedBox(width: 72),
-          ],
-        ),
+      appBar: buildBackTitleAppBar(
+        context,
+        title: 'Ajukan Cuti & Izin',
+        backButtonKey: const Key('leave_form_back_btn'),
+        titleFontSize: 17,
+        balanceTrailingSpace: true,
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: LayoutBuilder(
-            builder: (context, viewportConstraints) {
-              final double hPad =
-                  viewportConstraints.maxWidth < 310 ? 12.0 : 20.0;
-
-              return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(hPad, 18, hPad, 28),
-                child: Form(
-                  key: _formKey,
-                  autovalidateMode: _hasTriedSubmit
-                      ? AutovalidateMode.onUserInteraction
-                      : AutovalidateMode.disabled,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const _FieldLabel(text: 'Permintaan Untuk'),
-                      const SizedBox(height: 6),
-                      InputDecorator(
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: AppColors.surfaceCanvas,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderNeutral,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderNeutral,
+      body: ResponsivePageBody(
+        compactMidPadding: false,
+        builder: (context, _, hPad) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(hPad, 18, hPad, 28),
+          child: Form(
+            key: _formKey,
+            autovalidateMode: _hasTriedSubmit
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RequestReadOnlyOwnerField(employeeName: displayEmployeeName),
+                const SizedBox(height: 16),
+                const FormFieldLabel(text: 'Jenis Cuti / Izin'),
+                const SizedBox(height: 6),
+                typesAsync.when(
+                  loading: () => const AppSkeleton(height: 48),
+                  error: (error, _) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.space12,
+                      vertical: AppDimensions.space8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerBg,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            AppErrorState.cleanErrorMessage(error.toString()) ??
+                                'Gagal memuat jenis cuti.',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFFB91C1C),
                             ),
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                displayEmployeeName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.inkPrimary,
-                                ),
-                              ),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.actionAccent,
+                            minimumSize: const Size(
+                              AppDimensions.minTouchTarget,
+                              AppDimensions.minTouchTarget,
                             ),
-                            const SizedBox(width: 8),
-                            const Icon(
-                              LucideIcons.user,
-                              size: 18,
-                              color: Color(0xFF475569),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
                             ),
-                          ],
+                          ),
+                          onPressed: () => ref.invalidate(leaveTypesProvider),
+                          child: const Text(
+                            'Coba Lagi',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                         ),
+                      ],
+                    ),
+                  ),
+                  data: (types) {
+                    final balances = balancesAsync.valueOrNull;
+                    return DropdownButtonFormField<int>(
+                      key: const Key('leave_type_dropdown'),
+                      initialValue: _selectedLeaveTypeId,
+                      isExpanded: true,
+                      itemHeight: null,
+                      dropdownColor: AppColors.surfaceCard,
+                      icon: const Icon(
+                        LucideIcons.chevronDown,
+                        size: 18,
+                        color: Color(0xFF475569),
                       ),
-                      const SizedBox(height: 16),
-                      const _FieldLabel(text: 'Jenis Cuti / Izin'),
-                      const SizedBox(height: 6),
-                      typesAsync.when(
-                        loading: () => const AppSkeleton(height: 48),
-                        error: (error, _) => Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppDimensions.space12,
-                            vertical: AppDimensions.space8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.dangerBg,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  AppErrorState.cleanErrorMessage(
-                                          error.toString()) ??
-                                      'Gagal memuat jenis cuti.',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0xFFB91C1C),
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.actionAccent,
-                                  minimumSize: const Size(
-                                    AppDimensions.minTouchTarget,
-                                    AppDimensions.minTouchTarget,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                ),
-                                onPressed: () =>
-                                    ref.invalidate(leaveTypesProvider),
-                                child: const Text(
-                                  'Coba Lagi',
-                                  style: TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        data: (types) {
-                          final balances = balancesAsync.valueOrNull;
-                          return DropdownButtonFormField<int>(
-                            key: const Key('leave_type_dropdown'),
-                            initialValue: _selectedLeaveTypeId,
-                            isExpanded: true,
-                            itemHeight: null,
-                            dropdownColor: AppColors.surfaceCard,
-                            icon: const Icon(
-                              LucideIcons.chevronDown,
-                              size: 18,
-                              color: Color(0xFF475569),
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Pilih jenis cuti',
-                              hintStyle: const TextStyle(
-                                color: Color(0xFF475569),
+                      decoration: requestFormInputDecoration(
+                        hintText: 'Pilih jenis cuti',
+                      ),
+                      selectedItemBuilder: (context) {
+                        return types.map((LeaveTypeModel type) {
+                          final balance = _findBalanceForType(type, balances);
+                          return Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _formatDropdownClosedLabel(type, balance),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
                                 fontSize: 14,
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderNeutral,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(
-                                  color: AppColors.borderNeutral,
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: const BorderSide(
-                                  color: AppColors.actionAccent,
-                                  width: 1.5,
-                                ),
+                                color: AppColors.inkPrimary,
                               ),
                             ),
-                            selectedItemBuilder: (context) {
-                              return types.map((LeaveTypeModel type) {
-                                final balance =
-                                    _findBalanceForType(type, balances);
-                                return Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    _formatDropdownClosedLabel(type, balance),
+                          );
+                        }).toList();
+                      },
+                      items: types.map((LeaveTypeModel type) {
+                        final balance = _findBalanceForType(type, balances);
+                        String? subtitle;
+                        bool isDepleted = false;
+                        if (balance != null) {
+                          final total = balance.total_quota > 0
+                              ? balance.total_quota
+                              : type.quota_days;
+                          final remaining = balance.remaining_days;
+                          isDepleted = total > 0 && remaining <= 0;
+                          if (total > 0) {
+                            subtitle = isDepleted
+                                ? 'Sisa 0 dari $total hari (kuota habis)'
+                                : 'Sisa $remaining dari $total hari';
+                          } else {
+                            subtitle = 'Sisa $remaining hari';
+                          }
+                        } else if (type.quota_days > 0) {
+                          subtitle = 'Kuota ${type.quota_days} hari';
+                        }
+
+                        return DropdownMenuItem<int>(
+                          value: type.id_leave_types,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  type.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.inkPrimary,
+                                  ),
+                                ),
+                                if (subtitle != null) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    subtitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: AppColors.inkPrimary,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: isDepleted
+                                          ? const Color(0xFFB91C1C)
+                                          : const Color(0xFF475569),
                                     ),
                                   ),
-                                );
-                              }).toList();
-                            },
-                            items: types.map((LeaveTypeModel type) {
-                              final balance =
-                                  _findBalanceForType(type, balances);
-                              String? subtitle;
-                              bool isDepleted = false;
-                              if (balance != null) {
-                                final total = balance.total_quota > 0
-                                    ? balance.total_quota
-                                    : type.quota_days;
-                                final remaining = balance.remaining_days;
-                                isDepleted = total > 0 && remaining <= 0;
-                                if (total > 0) {
-                                  subtitle = isDepleted
-                                      ? 'Sisa 0 dari $total hari (kuota habis)'
-                                      : 'Sisa $remaining dari $total hari';
-                                } else {
-                                  subtitle = 'Sisa $remaining hari';
-                                }
-                              } else if (type.quota_days > 0) {
-                                subtitle = 'Kuota ${type.quota_days} hari';
-                              }
-
-                              return DropdownMenuItem<int>(
-                                value: type.id_leave_types,
-                                child: Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 8),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        type.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.inkPrimary,
-                                        ),
-                                      ),
-                                      if (subtitle != null) ...[
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          subtitle,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w500,
-                                            color: isDepleted
-                                                ? const Color(0xFFB91C1C)
-                                                : const Color(0xFF475569),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                _selectedLeaveTypeId = value;
-                              });
-                            },
-                            validator: (value) {
-                              if (value == null) {
-                                return 'Jenis cuti wajib dipilih.';
-                              }
-                              return null;
-                            },
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      LayoutBuilder(
-                        builder: (context, dateConstraints) {
-                          final effectiveWidth =
-                              dateConstraints.maxWidth / textScale;
-                          final stackDates = effectiveWidth < 280;
-
-                          final startField = _DatePickerBox(
-                            fieldKey: const Key('leave_start_date_btn'),
-                            label: 'Tanggal Mulai',
-                            valueText: _startDate != null
-                                ? _displayDateFormat.format(_startDate!)
-                                : null,
-                            errorText: _hasTriedSubmit && _startDate == null
-                                ? 'Tanggal mulai wajib dipilih.'
-                                : null,
-                            onTap: () => _pickStartDate(bookedDates),
-                          );
-                          final endField = _DatePickerBox(
-                            fieldKey: const Key('leave_end_date_btn'),
-                            label: 'Tanggal Selesai',
-                            valueText: _endDate != null
-                                ? _displayDateFormat.format(_endDate!)
-                                : null,
-                            errorText: _hasTriedSubmit && _endDate == null
-                                ? 'Tanggal selesai wajib dipilih.'
-                                : null,
-                            onTap: () => _pickEndDate(bookedDates),
-                          );
-
-                          if (stackDates) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                startField,
-                                const SizedBox(height: 12),
-                                endField,
+                                ],
                               ],
-                            );
-                          }
-
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() => _selectedLeaveTypeId = value);
+                      },
+                      validator: (value) {
+                        if (value == null) return 'Jenis cuti wajib dipilih.';
+                        return null;
+                      },
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (context, dateConstraints) {
+                    final stackDates =
+                        (dateConstraints.maxWidth / textScale) < 280;
+                    return RequestTwoColumnPair(
+                      stack: stackDates,
+                      verticalGap: 12,
+                      horizontalGap: 12,
+                      left: FormDatePickerBox(
+                        fieldKey: const Key('leave_start_date_btn'),
+                        label: 'Tanggal Mulai',
+                        valueText: _startDate != null
+                            ? _displayDateFormat.format(_startDate!)
+                            : null,
+                        errorText: _hasTriedSubmit && _startDate == null
+                            ? 'Tanggal mulai wajib dipilih.'
+                            : null,
+                        onTap: () => _pickStartDate(bookedDates),
+                      ),
+                      right: FormDatePickerBox(
+                        fieldKey: const Key('leave_end_date_btn'),
+                        label: 'Tanggal Selesai',
+                        valueText: _endDate != null
+                            ? _displayDateFormat.format(_endDate!)
+                            : null,
+                        errorText: _hasTriedSubmit && _endDate == null
+                            ? 'Tanggal selesai wajib dipilih.'
+                            : null,
+                        onTap: () => _pickEndDate(bookedDates),
+                      ),
+                    );
+                  },
+                ),
+                _buildQuotaExceededNotice(
+                  balancesAsync,
+                  typesAsync.valueOrNull,
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: FormFieldLabel(text: 'Alasan Cuti / Izin'),
+                    ),
+                    Text(
+                      '${_reasonController.text.length}/250',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF475569),
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  key: const Key('leave_reason_input'),
+                  controller: _reasonController,
+                  minLines: 3,
+                  maxLines: 5,
+                  maxLength: 250,
+                  buildCounter: (
+                    context, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) =>
+                      null,
+                  onChanged: (_) => setState(() {}),
+                  decoration: requestFormInputDecoration(
+                    hintText: 'Tulis keperluan cuti atau izin Anda',
+                    contentPadding: const EdgeInsets.all(14),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Alasan cuti wajib diisi.';
+                    }
+                    if (value.trim().length < 5) {
+                      return 'Alasan cuti minimal 5 karakter.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                const Row(
+                  children: [
+                    Expanded(
+                      child: FormFieldLabel(text: 'Surat Dokter / Bukti Izin'),
+                    ),
+                    Text(
+                      'Opsional',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF475569),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                CustomPaint(
+                  painter: const DashedRoundedRectPainter(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 16,
+                    ),
+                    child: _pickedFile == null
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(child: startField),
-                              const SizedBox(width: 12),
-                              Expanded(child: endField),
+                              const Text(
+                                'Foto JPG atau PNG, maks. 4 MB',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF475569),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              LayoutBuilder(
+                                builder: (context, btnConstraints) {
+                                  final stackBtns =
+                                      (btnConstraints.maxWidth / textScale) <
+                                          260;
+                                  return RequestTwoColumnPair(
+                                    stack: stackBtns,
+                                    horizontalGap: 10,
+                                    left: _buildPickerButton(
+                                      key: const Key('leave_camera_btn'),
+                                      icon: LucideIcons.camera,
+                                      label: 'Kamera',
+                                      onPressed: () =>
+                                          _pickAttachment(fromCamera: true),
+                                    ),
+                                    right: _buildPickerButton(
+                                      key: const Key('leave_gallery_btn'),
+                                      icon: LucideIcons.image,
+                                      label: 'Galeri',
+                                      onPressed: () =>
+                                          _pickAttachment(fromCamera: false),
+                                    ),
+                                  );
+                                },
+                              ),
                             ],
-                          );
-                        },
-                      ),
-                      _buildQuotaExceededNotice(
-                        balancesAsync,
-                        typesAsync.valueOrNull,
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: _FieldLabel(text: 'Alasan Cuti / Izin'),
-                          ),
-                          Text(
-                            '${_reasonController.text.length}/250',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF475569),
-                              fontWeight: FontWeight.w500,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        key: const Key('leave_reason_input'),
-                        controller: _reasonController,
-                        minLines: 3,
-                        maxLines: 5,
-                        maxLength: 250,
-                        buildCounter: (
-                          context, {
-                          required currentLength,
-                          required isFocused,
-                          maxLength,
-                        }) =>
-                            null,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          hintText: 'Tulis keperluan cuti atau izin Anda',
-                          hintStyle: const TextStyle(
-                            color: Color(0xFF475569),
-                            fontSize: 14,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white,
-                          contentPadding: const EdgeInsets.all(14),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderNeutral,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderNeutral,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.actionAccent,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Alasan cuti wajib diisi.';
-                          }
-                          if (value.trim().length < 5) {
-                            return 'Alasan cuti minimal 5 karakter.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      const Row(
-                        children: [
-                          Expanded(
-                            child:
-                                _FieldLabel(text: 'Surat Dokter / Bukti Izin'),
-                          ),
-                          Text(
-                            'Opsional',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF475569),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      CustomPaint(
-                        painter: const _DashedRoundedRectPainter(
-                          color: AppColors.borderNeutral,
-                          strokeWidth: 1.2,
-                          radius: 10,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 16,
-                          ),
-                          child: _pickedFile == null
-                              ? Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
+                          )
+                        : Row(
+                            children: [
+                              const Icon(
+                                LucideIcons.fileText,
+                                size: 18,
+                                color: AppColors.actionAccent,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
+                                    Text(
+                                      _pickedFile!.name,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.inkPrimary,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2),
                                     const Text(
-                                      'Foto JPG atau PNG, maks. 4 MB',
+                                      'Lampiran siap dikirim',
                                       style: TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFF475569),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    LayoutBuilder(
-                                      builder: (context, btnConstraints) {
-                                        final effectiveWidth =
-                                            btnConstraints.maxWidth / textScale;
-
-                                        Widget buildCameraButton() {
-                                          return OutlinedButton.icon(
-                                            key: const Key('leave_camera_btn'),
-                                            style: OutlinedButton.styleFrom(
-                                              minimumSize: const Size(
-                                                116,
-                                                AppDimensions.minTouchTarget,
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                              ),
-                                              backgroundColor: Colors.white,
-                                              foregroundColor:
-                                                  AppColors.actionAccent,
-                                              side: const BorderSide(
-                                                color: AppColors.borderNeutral,
-                                              ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                            ),
-                                            onPressed: () => _pickAttachment(
-                                              fromCamera: true,
-                                            ),
-                                            icon: const Icon(
-                                              LucideIcons.camera,
-                                              size: 16,
-                                            ),
-                                            label: const Text(
-                                              'Kamera',
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          );
-                                        }
-
-                                        Widget buildGalleryButton() {
-                                          return OutlinedButton.icon(
-                                            key: const Key('leave_gallery_btn'),
-                                            style: OutlinedButton.styleFrom(
-                                              minimumSize: const Size(
-                                                116,
-                                                AppDimensions.minTouchTarget,
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                              ),
-                                              backgroundColor: Colors.white,
-                                              foregroundColor:
-                                                  AppColors.actionAccent,
-                                              side: const BorderSide(
-                                                color: AppColors.borderNeutral,
-                                              ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                            ),
-                                            onPressed: () => _pickAttachment(
-                                              fromCamera: false,
-                                            ),
-                                            icon: const Icon(
-                                              LucideIcons.image,
-                                              size: 16,
-                                            ),
-                                            label: const Text(
-                                              'Galeri',
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          );
-                                        }
-
-                                        if (effectiveWidth < 260) {
-                                          return Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              buildCameraButton(),
-                                              const SizedBox(height: 10),
-                                              buildGalleryButton(),
-                                            ],
-                                          );
-                                        }
-
-                                        return Row(
-                                          children: [
-                                            Expanded(
-                                              child: buildCameraButton(),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: buildGalleryButton(),
-                                            ),
-                                          ],
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                )
-                              : Row(
-                                  children: [
-                                    const Icon(
-                                      LucideIcons.fileText,
-                                      size: 18,
-                                      color: AppColors.actionAccent,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _pickedFile!.name,
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.inkPrimary,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 2),
-                                          const Text(
-                                            'Lampiran siap dikirim',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: Color(0xFF047857),
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      key: const Key('leave_remove_file_btn'),
-                                      icon: const Icon(
-                                        LucideIcons.x,
-                                        size: 18,
-                                        color: Color(0xFFB91C1C),
-                                      ),
-                                      tooltip: 'Hapus lampiran',
-                                      onPressed: _removeAttachment,
-                                      constraints: const BoxConstraints(
-                                        minWidth: AppDimensions.minTouchTarget,
-                                        minHeight: AppDimensions.minTouchTarget,
+                                        fontSize: 11,
+                                        color: Color(0xFF047857),
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ],
                                 ),
-                        ),
-                      ),
-                    ],
+                              ),
+                              IconButton(
+                                key: const Key('leave_remove_file_btn'),
+                                icon: const Icon(
+                                  LucideIcons.x,
+                                  size: 18,
+                                  color: Color(0xFFB91C1C),
+                                ),
+                                tooltip: 'Hapus lampiran',
+                                onPressed: _removeAttachment,
+                                constraints: const BoxConstraints(
+                                  minWidth: AppDimensions.minTouchTarget,
+                                  minHeight: AppDimensions.minTouchTarget,
+                                ),
+                              ),
+                            ],
+                          ),
                   ),
                 ),
-              );
-            },
+              ],
+            ),
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceCard,
-            border: Border(
-              top: BorderSide(color: AppColors.borderSubtle, width: 1),
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-          child: Align(
-            heightFactor: 1.0,
-            alignment: Alignment.center,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: IntrinsicHeight(
-                child: SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    key: const Key('leave_submit_btn'),
-                    text: 'Kirim Pengajuan',
-                    isLoading: actionState.isLoading,
-                    onPressed: actionState.isLoading ? null : _submitForm,
-                  ),
-                ),
-              ),
+      bottomNavigationBar: RequestStickyBottomBar(
+        child: IntrinsicHeight(
+          child: SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              key: const Key('leave_submit_btn'),
+              text: 'Kirim Pengajuan',
+              isLoading: actionState.isLoading,
+              onPressed: actionState.isLoading ? null : _submitForm,
             ),
           ),
         ),
@@ -1288,162 +998,5 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
         ],
       ),
     );
-  }
-}
-
-class _FieldLabel extends StatelessWidget {
-  final String text;
-
-  const _FieldLabel({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: AppColors.inkPrimary,
-      ),
-    );
-  }
-}
-
-class _DatePickerBox extends StatelessWidget {
-  final Key? fieldKey;
-  final String label;
-  final String? valueText;
-  final String? errorText;
-  final VoidCallback onTap;
-
-  const _DatePickerBox({
-    this.fieldKey,
-    required this.label,
-    required this.valueText,
-    this.errorText,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final hasValue = valueText != null && valueText!.isNotEmpty;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _FieldLabel(text: label),
-        const SizedBox(height: 6),
-        MergeSemantics(
-          child: InkWell(
-            key: fieldKey,
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(8),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppDimensions.minTouchTarget,
-              ),
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.white,
-                  errorText: errorText,
-                  errorMaxLines: 2,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 11,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide:
-                        const BorderSide(color: AppColors.borderNeutral),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide:
-                        const BorderSide(color: AppColors.borderNeutral),
-                  ),
-                  errorBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Color(0xFFB91C1C)),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        hasValue ? valueText! : 'Pilih tanggal',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight:
-                              hasValue ? FontWeight.w500 : FontWeight.w400,
-                          color: hasValue
-                              ? AppColors.inkPrimary
-                              : const Color(0xFF475569),
-                          fontFeatures: hasValue
-                              ? const [FontFeature.tabularFigures()]
-                              : null,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    const Icon(
-                      LucideIcons.calendar,
-                      size: 16,
-                      color: Color(0xFF475569),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DashedRoundedRectPainter extends CustomPainter {
-  final Color color;
-  final double strokeWidth;
-  final double radius;
-
-  const _DashedRoundedRectPainter({
-    required this.color,
-    required this.strokeWidth,
-    required this.radius,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke;
-
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(radius),
-    );
-    final path = Path()..addRRect(rrect);
-
-    const dashWidth = 5.0;
-    const dashSpace = 4.0;
-    for (final metric in path.computeMetrics()) {
-      double distance = 0;
-      while (distance < metric.length) {
-        final next = math.min(distance + dashWidth, metric.length);
-        canvas.drawPath(metric.extractPath(distance, next), paint);
-        distance = next + dashSpace;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedRoundedRectPainter oldDelegate) {
-    return oldDelegate.color != color ||
-        oldDelegate.strokeWidth != strokeWidth ||
-        oldDelegate.radius != radius;
   }
 }

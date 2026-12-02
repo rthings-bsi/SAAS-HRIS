@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Clock4,
@@ -8,28 +8,23 @@ import {
   Minus,
   Trash2,
   CheckCircle2,
-  AlertCircle,
   Check,
   X,
-  Calendar,
-  Clock,
   User as UserIcon,
   FileText,
   ExternalLink,
-  Filter,
   CheckSquare,
   Timer,
-  CheckCheck,
-  CalendarDays,
   Edit3,
   Ban,
-  AlertTriangle,
   Paperclip,
   RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Modal } from "@/components/ui/Modal";
+import { MobileFab } from "@/components/ui/MobileFab";
+import { ToastBanner, useToast } from "@/components/ui/ToastBanner";
 import { TableSkeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -38,12 +33,12 @@ import {
   type DisabledDateRange,
 } from "@/components/ui/SingleDateRangePicker";
 import apiClient from "@/lib/axios";
-import { cn, formatDate, getLocalDateIso } from "@/lib/utils";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+import { cn, formatDate, getLocalDateIso, unwrapList } from "@/lib/utils";
 import type {
   ApiResponse,
   OvertimeRequest,
   OvertimeRequestItem,
-  User,
 } from "@/types";
 
 const OVERTIME_TYPE_OPTIONS = [
@@ -80,11 +75,7 @@ function addDaysToIso(isoDate: string, days: number): string {
   if (!isoDate) return "";
   const [y, m, d] = isoDate.split("-").map(Number);
   if (!y || !m || !d) return isoDate;
-  const dt = new Date(y, m - 1, d + days);
-  const yy = dt.getFullYear();
-  const mm = String(dt.getMonth() + 1).padStart(2, "0");
-  const dd = String(dt.getDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
+  return getLocalDateIso(new Date(y, m - 1, d + days));
 }
 
 function extractAttachmentFileName(url?: string | null): string {
@@ -211,6 +202,78 @@ function calcWindowDuration(
   };
 }
 
+function OvertimeSummaryBox({
+  request,
+  items,
+  distinctDays,
+  dateLabel,
+  durationLabel,
+  showCrossTag = false,
+}: {
+  request: OvertimeRequest;
+  items: OvertimeRequestItem[];
+  distinctDays: number;
+  dateLabel: string;
+  durationLabel: string;
+  showCrossTag?: boolean;
+}) {
+  const isMulti = items.length > 1;
+  return (
+    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 font-sans">
+      <div className="flex justify-between gap-2">
+        <span className="text-slate-600">Nomor:</span>
+        <span className="font-mono font-bold text-slate-900">
+          {getDisplayRequestNumber(request)}
+        </span>
+      </div>
+      <div className="flex justify-between gap-2">
+        <span className="text-slate-600">Tanggal:</span>
+        <span className="font-bold text-slate-900 text-right">{dateLabel}</span>
+      </div>
+      <div className="flex justify-between gap-2">
+        <span className="text-slate-600">{durationLabel}:</span>
+        <span className="font-mono font-bold text-slate-900 text-right">
+          {isMulti
+            ? `${distinctDays} hari, ${items.length} sesi (${request.duration_hours} Jam)`
+            : `${request.start_time.slice(0, 5)} - ${request.end_time.slice(0, 5)} WIB (${request.duration_hours} Jam)`}
+        </span>
+      </div>
+      {isMulti && (
+        <div
+          className={cn(
+            "pt-1.5 border-t border-slate-200/70 divide-y divide-slate-200/60 overflow-y-auto",
+            showCrossTag ? "max-h-40" : "max-h-36"
+          )}
+        >
+          {items.map((slot, idx) => {
+            const sStart = normalizeIsoDate(slot.date);
+            const sEnd = normalizeIsoDate(slot.end_date) || sStart;
+            const crossTag = showCrossTag && sEnd > sStart ? " (+1)" : "";
+            return (
+              <div
+                key={`${slot.id_overtime_request_items || idx}-${sStart}`}
+                className="py-1 flex items-center justify-between text-[11px]"
+              >
+                <span className="text-slate-700 font-medium">
+                  {formatShortDateId(sStart)}
+                </span>
+                <span className="font-mono text-slate-700">
+                  {slot.start_time.slice(0, 5)}-{slot.end_time.slice(0, 5)}
+                  {crossTag} ({slot.duration_hours}j)
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div className="text-slate-700 pt-1.5 border-t border-slate-200/60">
+        <span className="text-slate-600 font-medium">Tugas: </span>
+        <span>{request.reason}</span>
+      </div>
+    </div>
+  );
+}
+
 interface ReviseEntryItem {
   key: string;
   date: string;
@@ -221,29 +284,7 @@ interface ReviseEntryItem {
 
 export default function OvertimePage() {
   const queryClient = useQueryClient();
-
-  // Role & Session State
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User);
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-    }
-  }, []);
-
-  const isEmployee = currentUser?.role === "employee";
-  const canApprove =
-    currentUser?.role &&
-    ["owner", "hr", "manager", "superadmin", "super_admin"].includes(
-      currentUser.role
-    );
+  const { user: currentUser, isEmployee, canManage: canApprove } = useCurrentUser();
 
   // Tab State: Manager/HR can switch between Approval queue and My Requests
   const [selectedTab, setSelectedTab] = useState<"approvals" | "my-requests">(
@@ -295,11 +336,7 @@ export default function OvertimePage() {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelError, setCancelError] = useState<string | null>(null);
 
-  // Toast Notification
-  const [toastNotice, setToastNotice] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
+  const { toast: toastNotice, showToast, dismiss: dismissToast } = useToast();
 
   const isMultiEntryRevision = Boolean(
     reviseTarget && reviseTarget.items && reviseTarget.items.length > 1
@@ -309,28 +346,21 @@ export default function OvertimePage() {
     setExpandedRowIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const calcTimeDurationHours = (startTime: string, endTime: string): number | null => {
-    if (!startTime || !endTime) return null;
-    const [startH, startM] = startTime.split(":").map(Number);
-    const [endH, endM] = endTime.split(":").map(Number);
-    if (isNaN(startH) || isNaN(startM) || isNaN(endH) || isNaN(endM)) {
-      return null;
-    }
-    const diff = endH * 60 + endM - (startH * 60 + startM);
-    if (diff <= 0) return 0;
-    return Math.round((diff / 60) * 100) / 100;
-  };
-
   // Real-time calculated totals across all apply entries
   const applySummary = useMemo(() => {
     let totalHours = 0;
     let allValid = applyEntries.length > 0;
     for (const entry of applyEntries) {
-      const h = calcTimeDurationHours(entry.startTime, entry.endTime);
-      if (h === null || h <= 0) {
+      const res = calcWindowDuration(
+        entry.date,
+        entry.date,
+        entry.startTime,
+        entry.endTime
+      );
+      if (!res || !res.valid || res.hours <= 0) {
         allValid = false;
       } else {
-        totalHours += h;
+        totalHours += res.hours;
       }
     }
     return {
@@ -425,19 +455,9 @@ export default function OvertimePage() {
         ApiResponse<OvertimeRequest[] | { data: OvertimeRequest[] }>
       >(endpoint, { params });
 
-      if (response.data.success && response.data.data) {
-        if (Array.isArray(response.data.data)) {
-          return response.data.data;
-        }
-        if (
-          typeof response.data.data === "object" &&
-          "data" in response.data.data &&
-          Array.isArray(response.data.data.data)
-        ) {
-          return response.data.data.data;
-        }
-      }
-      return [];
+      return response.data.success
+        ? unwrapList<OvertimeRequest>(response.data.data)
+        : [];
     },
     enabled: Boolean(currentUser),
   });
@@ -449,19 +469,9 @@ export default function OvertimePage() {
       const response = await apiClient.get<
         ApiResponse<OvertimeRequest[] | { data: OvertimeRequest[] }>
       >("/overtime/my-requests");
-      if (response.data.success && response.data.data) {
-        if (Array.isArray(response.data.data)) {
-          return response.data.data;
-        }
-        if (
-          typeof response.data.data === "object" &&
-          "data" in response.data.data &&
-          Array.isArray(response.data.data.data)
-        ) {
-          return response.data.data.data;
-        }
-      }
-      return [];
+      return response.data.success
+        ? unwrapList<OvertimeRequest>(response.data.data)
+        : [];
     },
     enabled: isApplyOpen || Boolean(reviseTarget),
   });
@@ -519,13 +529,11 @@ export default function OvertimePage() {
       setExtraDateInput("");
       setApplyReason("");
       setApplyError(null);
-      setToastNotice({
-        type: "success",
-        message:
-          resData?.message ||
-          "Pengajuan lembur berhasil dikirim dan menunggu persetujuan atasan.",
-      });
-      setTimeout(() => setToastNotice(null), 4000);
+      showToast(
+        "success",
+        resData?.message ||
+          "Pengajuan lembur berhasil dikirim dan menunggu persetujuan atasan."
+      );
     },
     onError: (err: {
       response?: { data?: { message?: string } };
@@ -612,11 +620,7 @@ export default function OvertimePage() {
       setReviseAttachmentFile(null);
       setReviseRemoveAttachment(false);
       setReviseError(null);
-      setToastNotice({
-        type: "success",
-        message: "Pengajuan lembur berhasil direvisi.",
-      });
-      setTimeout(() => setToastNotice(null), 4000);
+      showToast("success", "Pengajuan lembur berhasil direvisi.");
     },
     onError: (err: {
       response?: {
@@ -652,11 +656,7 @@ export default function OvertimePage() {
       setCancelTarget(null);
       setCancelReason("");
       setCancelError(null);
-      setToastNotice({
-        type: "success",
-        message: "Pengajuan lembur berhasil dibatalkan.",
-      });
-      setTimeout(() => setToastNotice(null), 4000);
+      showToast("success", "Pengajuan lembur berhasil dibatalkan.");
     },
     onError: (err: {
       response?: { data?: { message?: string } };
@@ -921,14 +921,12 @@ export default function OvertimePage() {
       setActionType(null);
       setActionNotes("");
       setActionError(null);
-      setToastNotice({
-        type: "success",
-        message:
-          variables.action === "approved"
-            ? "Pengajuan lembur berhasil disetujui."
-            : "Pengajuan lembur telah ditolak.",
-      });
-      setTimeout(() => setToastNotice(null), 4000);
+      showToast(
+        "success",
+        variables.action === "approved"
+          ? "Pengajuan lembur berhasil disetujui."
+          : "Pengajuan lembur telah ditolak."
+      );
     },
     onError: (err: {
       response?: { data?: { message?: string } };
@@ -963,10 +961,7 @@ export default function OvertimePage() {
     const endDt = new Date(`${effectiveEnd}T00:00:00`);
 
     while (cursor <= endDt && dates.length < 31) {
-      const y = cursor.getFullYear();
-      const m = String(cursor.getMonth() + 1).padStart(2, "0");
-      const d = String(cursor.getDate()).padStart(2, "0");
-      const iso = `${y}-${m}-${d}`;
+      const iso = getLocalDateIso(cursor);
       if (!isDateBooked(iso)) {
         dates.push(iso);
       }
@@ -1077,8 +1072,13 @@ export default function OvertimePage() {
         );
         return;
       }
-      const hours = calcTimeDurationHours(entry.startTime, entry.endTime);
-      if (hours === null || hours <= 0) {
+      const dur = calcWindowDuration(
+        entry.date,
+        entry.date,
+        entry.startTime,
+        entry.endTime
+      );
+      if (!dur || !dur.valid || dur.hours <= 0) {
         setApplyError(
           `Jam selesai lembur pada ${formatDate(entry.date)} harus lebih besar dari jam mulai.`
         );
@@ -1137,16 +1137,12 @@ export default function OvertimePage() {
     const rejectedCount = overtimeList.filter(
       (item) => item.status === "rejected"
     ).length;
-    const cancelledCount = overtimeList.filter(
-      (item) => item.status === "cancelled"
-    ).length;
 
     return {
       totalApprovedHours: Math.round(totalApprovedHours * 100) / 100,
       pendingCount,
       approvedCount,
       rejectedCount,
-      cancelledCount,
     };
   }, [overtimeList]);
 
@@ -1171,7 +1167,6 @@ export default function OvertimePage() {
         </div>
 
         <div className="hidden sm:flex items-center gap-2 self-start sm:self-auto">
-          {/* Apple HIG 48px touch target */}
           <button
             type="button"
             onClick={() => {
@@ -1186,36 +1181,8 @@ export default function OvertimePage() {
         </div>
       </div>
 
-      {/* 2. Toast Notice */}
-      {toastNotice && (
-        <div
-          role="status"
-          className={cn(
-            "flex items-center justify-between p-3.5 sm:p-4 rounded-2xl text-xs sm:text-sm font-medium border shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all",
-            toastNotice.type === "success"
-              ? "bg-emerald-50/90 border-emerald-200 text-emerald-800"
-              : "bg-rose-50/90 border-rose-200 text-rose-800"
-          )}
-        >
-          <div className="flex items-center gap-2.5">
-            {toastNotice.type === "success" ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-            ) : (
-              <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
-            )}
-            <span>{toastNotice.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastNotice(null)}
-            className="text-xs font-semibold hover:underline cursor-pointer ml-3"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
+      <ToastBanner toast={toastNotice} onDismiss={dismissToast} />
 
-      {/* 3. Apple Fitness / Health Style KPI Metric Cards (Sembunyikan saat mode mobile) */}
       <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Total Jam Disetujui */}
         <div className="rounded-3xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col justify-between">
@@ -1811,7 +1778,6 @@ export default function OvertimePage() {
         )}
       </div>
 
-      {/* 6. Modal Ajukan Lembur Baru (Apple HIG Sheet Style) */}
       {isApplyOpen && (
         <Modal
           isOpen={true}
@@ -1921,8 +1887,14 @@ export default function OvertimePage() {
               ) : (
                 <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl bg-white max-h-64 overflow-y-auto">
                   {applyEntries.map((entry) => {
-                    const hours = calcTimeDurationHours(entry.startTime, entry.endTime);
-                    const isValid = hours !== null && hours > 0;
+                    const dur = calcWindowDuration(
+                      entry.date,
+                      entry.date,
+                      entry.startTime,
+                      entry.endTime
+                    );
+                    const hours = dur ? dur.hours : null;
+                    const isValid = Boolean(dur?.valid && dur.hours > 0);
                     return (
                       <div key={entry.date} className="p-3 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
@@ -2602,7 +2574,6 @@ export default function OvertimePage() {
         const cancelStartIso = normalizeIsoDate(cancelTarget.date);
         const cancelEndIso = getEffectiveOvertimeEndDate(cancelTarget);
         const cancelDistinctDays = countDistinctOvertimeDays(cancelItems);
-        const isCancelMulti = cancelItems.length > 1;
         const cancelDateLabel =
           cancelEndIso && cancelEndIso !== cancelStartIso
             ? `${formatDate(cancelStartIso)} - ${formatDate(cancelEndIso)}`
@@ -2665,49 +2636,13 @@ export default function OvertimePage() {
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 font-sans">
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-600">Nomor:</span>
-                  <span className="font-mono font-bold text-slate-900">
-                    {getDisplayRequestNumber(cancelTarget)}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-600">Tanggal:</span>
-                  <span className="font-bold text-slate-900 text-right">
-                    {cancelDateLabel}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-600">Total Durasi:</span>
-                  <span className="font-mono font-bold text-slate-900 text-right">
-                    {isCancelMulti
-                      ? `${cancelDistinctDays} hari, ${cancelItems.length} sesi (${cancelTarget.duration_hours} Jam)`
-                      : `${cancelTarget.start_time.slice(0, 5)} - ${cancelTarget.end_time.slice(0, 5)} WIB (${cancelTarget.duration_hours} Jam)`}
-                  </span>
-                </div>
-                {isCancelMulti && (
-                  <div className="pt-1.5 border-t border-slate-200/70 divide-y divide-slate-200/60 max-h-36 overflow-y-auto">
-                    {cancelItems.map((slot, idx) => (
-                      <div
-                        key={`${slot.id_overtime_request_items || idx}-${slot.date}`}
-                        className="py-1 flex items-center justify-between text-[11px]"
-                      >
-                        <span className="text-slate-700 font-medium">
-                          {formatShortDateId(slot.date)}
-                        </span>
-                        <span className="font-mono text-slate-700">
-                          {slot.start_time.slice(0, 5)}-{slot.end_time.slice(0, 5)} ({slot.duration_hours}j)
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <div className="text-slate-700 pt-1.5 border-t border-slate-200/60">
-                  <span className="text-slate-600 font-medium">Tugas: </span>
-                  <span>{cancelTarget.reason}</span>
-                </div>
-              </div>
+              <OvertimeSummaryBox
+                request={cancelTarget}
+                items={cancelItems}
+                distinctDays={cancelDistinctDays}
+                dateLabel={cancelDateLabel}
+                durationLabel="Total Durasi"
+              />
 
               <div>
                 <label
@@ -2736,7 +2671,6 @@ export default function OvertimePage() {
         const actionStartIso = normalizeIsoDate(actionTarget.date);
         const actionEndIso = getEffectiveOvertimeEndDate(actionTarget);
         const actionDistinctDays = countDistinctOvertimeDays(actionItems);
-        const isActionMulti = actionItems.length > 1;
         const actionDateLabel =
           actionEndIso && actionEndIso !== actionStartIso
             ? `${formatDate(actionStartIso)} - ${formatDate(actionEndIso)}`
@@ -2800,55 +2734,14 @@ export default function OvertimePage() {
                 </div>
               )}
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5 font-sans">
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-600">Nomor:</span>
-                  <span className="font-mono font-bold text-slate-900">
-                    {getDisplayRequestNumber(actionTarget)}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-600">Tanggal:</span>
-                  <span className="font-bold text-slate-900 text-right">
-                    {actionDateLabel}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-600">Waktu:</span>
-                  <span className="font-mono font-bold text-slate-900 text-right">
-                    {isActionMulti
-                      ? `${actionDistinctDays} hari, ${actionItems.length} sesi (${actionTarget.duration_hours} Jam)`
-                      : `${actionTarget.start_time.slice(0, 5)} - ${actionTarget.end_time.slice(0, 5)} WIB (${actionTarget.duration_hours} Jam)`}
-                  </span>
-                </div>
-                {isActionMulti && (
-                  <div className="pt-1.5 border-t border-slate-200/70 divide-y divide-slate-200/60 max-h-40 overflow-y-auto">
-                    {actionItems.map((slot, idx) => {
-                      const sStart = normalizeIsoDate(slot.date);
-                      const sEnd = normalizeIsoDate(slot.end_date) || sStart;
-                      const crossTag = sEnd > sStart ? " (+1)" : "";
-                      return (
-                        <div
-                          key={`${slot.id_overtime_request_items || idx}-${sStart}`}
-                          className="py-1 flex items-center justify-between text-[11px]"
-                        >
-                          <span className="text-slate-700 font-medium">
-                            {formatShortDateId(sStart)}
-                          </span>
-                          <span className="font-mono text-slate-700">
-                            {slot.start_time.slice(0, 5)}-{slot.end_time.slice(0, 5)}
-                            {crossTag} ({slot.duration_hours}j)
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                <div className="text-slate-700 pt-1.5 border-t border-slate-200/60">
-                  <span className="text-slate-600 font-medium">Tugas: </span>
-                  <span>{actionTarget.reason}</span>
-                </div>
-              </div>
+              <OvertimeSummaryBox
+                request={actionTarget}
+                items={actionItems}
+                distinctDays={actionDistinctDays}
+                dateLabel={actionDateLabel}
+                durationLabel="Waktu"
+                showCrossTag
+              />
 
               {actionType === "rejected" && (
                 <div>
@@ -2874,18 +2767,13 @@ export default function OvertimePage() {
         );
       })()}
 
-      {/* Floating Action Button (FAB) + Mobile */}
-      <button
-        type="button"
+      <MobileFab
         onClick={() => {
           setApplyError(null);
           setIsApplyOpen(true);
         }}
-        aria-label="Ajukan Lembur"
-        className="sm:hidden fixed bottom-20 right-4 z-40 w-14 h-14 rounded-full bg-[#16A34A] hover:bg-[#15803D] active:scale-90 text-white shadow-[0_8px_24px_rgba(22,163,74,0.35)] flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"
-      >
-        <Plus className="w-7 h-7 stroke-[2.5]" aria-hidden="true" />
-      </button>
+        ariaLabel="Ajukan Lembur"
+      />
     </div>
   );
 }

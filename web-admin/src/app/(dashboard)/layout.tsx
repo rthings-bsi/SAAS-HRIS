@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { useIsClient } from "@/lib/useCurrentUser";
 
 export default function DashboardLayout({
   children,
@@ -12,10 +13,9 @@ export default function DashboardLayout({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [isClient, setIsClient] = useState(false);
+  const isClient = useIsClient();
 
   useEffect(() => {
-    setIsClient(true);
     if (!localStorage.getItem("hris_token")) {
       router.replace("/login");
     }

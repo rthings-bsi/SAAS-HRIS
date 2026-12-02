@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class OrganizationApiTest extends TestCase
@@ -23,44 +22,17 @@ class OrganizationApiTest extends TestCase
     {
         parent::setUp();
 
-        $this->companyA = Company::create([
-            'name' => 'Perusahaan A',
-            'slug' => 'perusahaan-a',
-            'email' => 'corp-a@test.com',
-            'subscription_status' => 'active',
-            'latitude' => -6.2088,
-            'longitude' => 106.8456,
-            'radius_meters' => 50,
-        ]);
-
-        $this->userA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Owner A',
-            'email' => 'owner.a@test.com',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
+        $this->companyA = $this->createTenant(['name' => 'Perusahaan A', 'radius_meters' => 50]);
+        $this->userA = $this->createUser($this->companyA, 'owner');
         $this->tokenA = $this->userA->createToken('test_token')->plainTextToken;
 
-        $this->companyB = Company::create([
+        $this->companyB = $this->createTenant([
             'name' => 'Perusahaan B',
-            'slug' => 'perusahaan-b',
-            'email' => 'corp-b@test.com',
-            'subscription_status' => 'active',
             'latitude' => -7.2504,
             'longitude' => 112.7688,
             'radius_meters' => 60,
         ]);
-
-        $this->userB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Owner B',
-            'email' => 'owner.b@test.com',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
+        $this->userB = $this->createUser($this->companyB, 'owner');
         $this->tokenB = $this->userB->createToken('test_token')->plainTextToken;
     }
 

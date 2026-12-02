@@ -40,11 +40,3 @@ class UnauthorizedException extends ApiException {
     super.statusCode = 401,
   });
 }
-
-class ValidationException extends ApiException {
-  const ValidationException({
-    required super.message,
-    super.errors,
-    super.statusCode = 422,
-  });
-}

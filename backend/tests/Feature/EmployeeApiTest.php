@@ -26,26 +26,8 @@ class EmployeeApiTest extends TestCase
     {
         parent::setUp();
 
-        // Setup Company A
-        $this->companyA = Company::create([
-            'name' => 'Company A',
-            'slug' => 'company-a',
-            'email' => 'comp-a@test.com',
-            'subscription_status' => 'active',
-            'latitude' => -6.2088,
-            'longitude' => 106.8456,
-            'radius_meters' => 100,
-        ]);
-
-        $this->userA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Owner Company A',
-            'email' => 'owner@companya.com',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
+        $this->companyA = $this->createTenant(['name' => 'Company A']);
+        $this->userA = $this->createUser($this->companyA, 'owner');
         $this->shiftA = Shift::create([
             'id_companies' => $this->companyA->id_companies,
             'name' => 'Shift Reguler A',
@@ -54,26 +36,12 @@ class EmployeeApiTest extends TestCase
             'late_tolerance_minutes' => 15,
         ]);
 
-        // Setup Company B
-        $this->companyB = Company::create([
+        $this->companyB = $this->createTenant([
             'name' => 'Company B',
-            'slug' => 'company-b',
-            'email' => 'comp-b@test.com',
-            'subscription_status' => 'active',
             'latitude' => -7.2575,
             'longitude' => 112.7521,
-            'radius_meters' => 100,
         ]);
-
-        $this->userB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Owner Company B',
-            'email' => 'owner@companyb.com',
-            'password' => Hash::make('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
+        $this->userB = $this->createUser($this->companyB, 'owner');
         $this->shiftB = Shift::create([
             'id_companies' => $this->companyB->id_companies,
             'name' => 'Shift Reguler B',
@@ -97,40 +65,17 @@ class EmployeeApiTest extends TestCase
 
     public function test_can_list_employees_for_current_company_with_relations(): void
     {
-        $userEmpA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Budi Santoso',
-            'email' => 'budi@companya.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $userEmpA->id_users,
+        $userEmpA = $this->createUser($this->companyA, 'employee', ['name' => 'Budi Santoso']);
+        $this->createEmployee($this->companyA, $userEmpA, [
             'department_name' => 'IT Department',
             'job_position_name' => 'Backend Developer',
             'id_shifts' => $this->shiftA->id_shifts,
             'nik' => 'EMP-001',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
             'basic_salary' => 8000000,
         ]);
 
-        // Employee Company B
-        $userEmpB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Siti Aminah',
-            'email' => 'siti@companyb.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $userEmpB->id_users,
+        $userEmpB = $this->createUser($this->companyB, 'employee', ['name' => 'Siti Aminah']);
+        $this->createEmployee($this->companyB, $userEmpB, [
             'department_name' => 'HR Department B',
             'job_position_name' => 'Recruiter B',
             'id_shifts' => $this->shiftB->id_shifts,
@@ -237,13 +182,7 @@ class EmployeeApiTest extends TestCase
 
     public function test_cannot_create_employee_with_existing_email(): void
     {
-        User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Existing User',
-            'email' => 'existing@companya.com',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-        ]);
+        $this->createUser($this->companyA, 'employee', ['email' => 'existing@companya.com']);
 
         Sanctum::actingAs($this->userA, ['*']);
 
@@ -306,23 +245,12 @@ class EmployeeApiTest extends TestCase
 
     public function test_can_get_employee_detail_with_relations(): void
     {
-        $userEmp = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Joko Anwar',
-            'email' => 'joko@companya.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'employee',
-        ]);
-
-        $emp = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $userEmp->id_users,
+        $userEmp = $this->createUser($this->companyA, 'employee', ['name' => 'Joko Anwar']);
+        $emp = $this->createEmployee($this->companyA, $userEmp, [
             'department_name' => 'IT Department',
             'job_position_name' => 'Backend Developer',
             'id_shifts' => $this->shiftA->id_shifts,
             'nik' => 'EMP-JOKO',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
         ]);
 
         Sanctum::actingAs($this->userA, ['*']);
@@ -340,22 +268,8 @@ class EmployeeApiTest extends TestCase
 
     public function test_cannot_get_employee_from_another_company(): void
     {
-        $userEmpB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Emp B User',
-            'email' => 'empb_secret@companyb.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'employee',
-        ]);
-
-        $empB = Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $userEmpB->id_users,
-            'department_name' => 'HR',
-            'nik' => 'EMP-B-SECRET',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
-        ]);
+        $userEmpB = $this->createUser($this->companyB, 'employee');
+        $empB = $this->createEmployee($this->companyB, $userEmpB, ['department_name' => 'HR']);
 
         Sanctum::actingAs($this->userA, ['*']);
 
@@ -367,21 +281,10 @@ class EmployeeApiTest extends TestCase
 
     public function test_can_update_employee_profile_and_associated_user(): void
     {
-        $userEmp = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Nama Lama',
-            'email' => 'lama@companya.com',
-            'password' => Hash::make('oldpassword'),
-            'role' => 'employee',
-        ]);
-
-        $emp = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $userEmp->id_users,
+        $userEmp = $this->createUser($this->companyA, 'employee', ['name' => 'Nama Lama', 'email' => 'lama@companya.com']);
+        $emp = $this->createEmployee($this->companyA, $userEmp, [
             'nik' => 'NIK-OLD',
             'phone' => '0811111111',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
             'basic_salary' => 5000000,
         ]);
 
@@ -418,21 +321,8 @@ class EmployeeApiTest extends TestCase
 
     public function test_can_update_employee_keeping_same_email(): void
     {
-        $userEmp = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Tetap Email',
-            'email' => 'tetap@companya.com',
-            'password' => Hash::make('oldpassword'),
-            'role' => 'employee',
-        ]);
-
-        $emp = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $userEmp->id_users,
-            'nik' => 'NIK-TETAP',
-            'gender' => 'female',
-            'hire_date' => '2024-01-01',
-        ]);
+        $userEmp = $this->createUser($this->companyA, 'employee', ['email' => 'tetap@companya.com']);
+        $emp = $this->createEmployee($this->companyA, $userEmp, ['gender' => 'female']);
 
         Sanctum::actingAs($this->userA, ['*']);
 
@@ -449,29 +339,9 @@ class EmployeeApiTest extends TestCase
 
     public function test_cannot_update_employee_with_email_already_taken_by_another_user(): void
     {
-        User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Other Person',
-            'email' => 'other@companya.com',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-        ]);
-
-        $userEmp = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'My Person',
-            'email' => 'myperson@companya.com',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-        ]);
-
-        $emp = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $userEmp->id_users,
-            'nik' => 'NIK-MY',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
-        ]);
+        $this->createUser($this->companyA, 'employee', ['email' => 'other@companya.com']);
+        $userEmp = $this->createUser($this->companyA, 'employee', ['email' => 'myperson@companya.com']);
+        $emp = $this->createEmployee($this->companyA, $userEmp);
 
         Sanctum::actingAs($this->userA, ['*']);
 
@@ -485,21 +355,8 @@ class EmployeeApiTest extends TestCase
 
     public function test_cannot_update_employee_from_another_company(): void
     {
-        $userEmpB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'User B Target',
-            'email' => 'targetb@companyb.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'employee',
-        ]);
-
-        $empB = Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $userEmpB->id_users,
-            'nik' => 'EMP-B-TGT',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
-        ]);
+        $userEmpB = $this->createUser($this->companyB, 'employee');
+        $empB = $this->createEmployee($this->companyB, $userEmpB);
 
         Sanctum::actingAs($this->userA, ['*']);
 
@@ -513,21 +370,8 @@ class EmployeeApiTest extends TestCase
 
     public function test_can_delete_employee_and_cascades_to_associated_user(): void
     {
-        $userEmp = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Delete Me',
-            'email' => 'deleteme@companya.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'employee',
-        ]);
-
-        $emp = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $userEmp->id_users,
-            'nik' => 'EMP-DEL',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
-        ]);
+        $userEmp = $this->createUser($this->companyA, 'employee');
+        $emp = $this->createEmployee($this->companyA, $userEmp);
 
         Sanctum::actingAs($this->userA, ['*']);
 
@@ -547,21 +391,8 @@ class EmployeeApiTest extends TestCase
 
     public function test_cannot_delete_employee_from_another_company(): void
     {
-        $userEmpB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Delete Protected B',
-            'email' => 'protb@companyb.com',
-            'password' => Hash::make('secret123'),
-            'role' => 'employee',
-        ]);
-
-        $empB = Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $userEmpB->id_users,
-            'nik' => 'EMP-B-PROT',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
-        ]);
+        $userEmpB = $this->createUser($this->companyB, 'employee');
+        $empB = $this->createEmployee($this->companyB, $userEmpB);
 
         Sanctum::actingAs($this->userA, ['*']);
 

@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/app_utils.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_skeleton.dart';
+import '../../../core/widgets/request_ui_components.dart';
+import '../../../core/widgets/responsive_page_body.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../data/overtime_models.dart';
 import '../provider/overtime_provider.dart';
@@ -83,17 +86,6 @@ class _OvertimeDetailReviewScreenState
   void dispose() {
     _scrollController.dispose();
     super.dispose();
-  }
-
-  String _initialsFromName(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .take(2)
-        .toList();
-    if (parts.isEmpty) return 'KR';
-    return parts.map((p) => p[0].toUpperCase()).join();
   }
 
   String _formatHoursLabel(double hours) {
@@ -417,7 +409,6 @@ class _OvertimeDetailReviewScreenState
   Widget build(BuildContext context) {
     final textScale =
         MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
-    final screenWidth = MediaQuery.sizeOf(context).width;
     final dayContextAsync = ref.watch(
       overtimeDayContextProvider((startDate: _startIso, endDate: _endIso)),
     );
@@ -434,179 +425,136 @@ class _OvertimeDetailReviewScreenState
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCard,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: AppColors.surfaceCard,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        titleSpacing: 4,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1.0),
-          child: Container(
-            color: AppColors.borderSubtle,
-            height: 1.0,
-          ),
-        ),
-        title: Row(
-          children: [
-            TextButton.icon(
-              key: const Key('overtime_review_back_btn'),
-              onPressed: () => Navigator.of(context).maybePop(),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.inkPrimary,
-                minimumSize: const Size(44, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+      appBar: buildBackTitleAppBar(
+        context,
+        title:
+            widget.isRevision ? 'Rincian Revisi Lembur' : 'Rincian Form Lembur',
+        backButtonKey: const Key('overtime_review_back_btn'),
+        titleFontSize: 17,
+        balanceTrailingSpace: true,
+      ),
+      body: ResponsivePageBody(
+        compactMidPadding: false,
+        builder: (context, viewportConstraints, hPad) {
+          final effWidth =
+              (viewportConstraints.maxWidth - (hPad * 2)) / textScale;
+          final stackPairs = effWidth < 260;
+
+          if (_schedules.isEmpty) {
+            return Padding(
+              padding: EdgeInsets.all(hPad),
+              child: AppEmptyState(
+                icon: LucideIcons.calendarX,
+                title: 'Tidak Ada Tanggal Lembur',
+                description:
+                    'Rentang tanggal belum dipilih. Kembali ke form untuk menentukan tanggal lembur.',
+                actionText: 'Kembali ke Form',
+                onAction: () => Navigator.of(context).maybePop(),
               ),
-              icon: const Icon(LucideIcons.chevronLeft, size: 20),
-              label: const Text(
-                'Kembali',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                widget.isRevision ? 'Rincian Revisi Lembur' : 'Rincian Form Lembur',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkPrimary,
-                  letterSpacing: -0.2,
+            );
+          }
+
+          return ListView(
+            controller: _scrollController,
+            padding: EdgeInsets.fromLTRB(hPad, 18, hPad, 24),
+            children: [
+              const Text(
+                'Permintaan Untuk',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF475569),
                 ),
               ),
-            ),
-            if (screenWidth >= 380) const SizedBox(width: 72),
-          ],
-        ),
-      ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: LayoutBuilder(
-            builder: (context, viewportConstraints) {
-              final hPad = viewportConstraints.maxWidth < 310 ? 12.0 : 20.0;
-              final effWidth =
-                  (viewportConstraints.maxWidth - (hPad * 2)) / textScale;
-              final stackPairs = effWidth < 260;
-
-              if (_schedules.isEmpty) {
-                return Padding(
-                  padding: EdgeInsets.all(hPad),
-                  child: AppEmptyState(
-                    icon: LucideIcons.calendarX,
-                    title: 'Tidak Ada Tanggal Lembur',
-                    description:
-                        'Rentang tanggal belum dipilih. Kembali ke form untuk menentukan tanggal lembur.',
-                    actionText: 'Kembali ke Form',
-                    onAction: () => Navigator.of(context).maybePop(),
-                  ),
-                );
-              }
-
-              return ListView(
-                controller: _scrollController,
-                padding: EdgeInsets.fromLTRB(hPad, 18, hPad, 24),
+              const SizedBox(height: 8),
+              Row(
                 children: [
-                  const Text(
-                    'Permintaan Untuk',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF475569),
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      color: AppColors.surfaceMuted,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      extractInitials(widget.employeeName),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.inkPrimary,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: const BoxDecoration(
-                          color: AppColors.surfaceMuted,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          _initialsFromName(widget.employeeName),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.employeeName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: AppColors.inkPrimary,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.employeeName,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.inkPrimary,
-                              ),
+                        if (widget.employeePosition != null &&
+                            widget.employeePosition!.trim().isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            widget.employeePosition!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF475569),
                             ),
-                            if (widget.employeePosition != null &&
-                                widget.employeePosition!.trim().isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                widget.employeePosition!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Color(0xFF475569),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildTwoColumnPair(
-                    stack: stackPairs,
-                    left: _SummaryMetaColumn(
-                      label: 'Tanggal Mulai',
-                      value: _metaDateFormat.format(widget.startDate),
-                    ),
-                    right: _SummaryMetaColumn(
-                      label: 'Tanggal Berakhir',
-                      value: _metaDateFormat.format(
-                        (widget.isRevision &&
-                                !widget.allowMultiEntryRevision &&
-                                _schedules.isNotEmpty &&
-                                _schedules.first.validSlots.isNotEmpty)
-                            ? _schedules.first.validSlots.first.endDate
-                            : widget.endDate,
-                      ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _buildTwoColumnPair(
-                    stack: stackPairs,
-                    left: _SummaryMetaColumn(
-                      label: 'Tipe Lembur',
-                      value: widget.overtimeType,
-                    ),
-                    right: _SummaryMetaColumn(
-                      label: 'Alasan Lembur',
-                      value: widget.reasonCategory,
-                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              RequestTwoColumnPair(
+                stack: stackPairs,
+                left: DetailMetaColumn(
+                  label: 'Tanggal Mulai',
+                  value: _metaDateFormat.format(widget.startDate),
+                ),
+                right: DetailMetaColumn(
+                  label: 'Tanggal Berakhir',
+                  value: _metaDateFormat.format(
+                    (widget.isRevision &&
+                            !widget.allowMultiEntryRevision &&
+                            _schedules.isNotEmpty &&
+                            _schedules.first.validSlots.isNotEmpty)
+                        ? _schedules.first.validSlots.first.endDate
+                        : widget.endDate,
                   ),
-                  const SizedBox(height: 10),
-                  _SummaryMetaColumn(
-                    label: 'Keterangan',
-                    value: widget.reason,
-                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              RequestTwoColumnPair(
+                stack: stackPairs,
+                left: DetailMetaColumn(
+                  label: 'Tipe Lembur',
+                  value: widget.overtimeType,
+                ),
+                right: DetailMetaColumn(
+                  label: 'Alasan Lembur',
+                  value: widget.reasonCategory,
+                ),
+              ),
+              const SizedBox(height: 10),
+              DetailMetaColumn(
+                label: 'Keterangan',
+                value: widget.reason,
+              ),
                   if ((widget.attachmentName != null &&
                           widget.attachmentName!.trim().isNotEmpty) ||
                       widget.removeAttachment) ...[
@@ -770,140 +718,94 @@ class _OvertimeDetailReviewScreenState
                   ],
                 ],
               );
-            },
-          ),
-        ),
+        },
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceCard,
-            border: Border(
-              top: BorderSide(color: AppColors.borderSubtle, width: 1),
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-          child: Align(
-            heightFactor: 1.0,
-            alignment: Alignment.center,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: LayoutBuilder(
-                builder: (context, footerConstraints) {
-                  final effWidth = footerConstraints.maxWidth / textScale;
-                  final draftBtn = OutlinedButton(
-                    key: const Key('overtime_save_draft_btn'),
-                    onPressed:
-                        (actionState.isLoading || _isSavingDraft) ? null : _saveDraft,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.actionAccent,
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: AppColors.borderNeutral),
-                      minimumSize: const Size(0, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    child: _isSavingDraft
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Draf'),
-                  );
-
-                  final submitBtn = ElevatedButton(
-                    key: const Key('overtime_submit_btn'),
-                    onPressed:
-                        (actionState.isLoading || _isSavingDraft) ? null : _handleSubmit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.actionAccent,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      minimumSize: const Size(0, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    child: actionState.isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(widget.isRevision ? 'Simpan Revisi' : 'Ajukan'),
-                  );
-
-                  if (widget.isRevision) {
-                    return SizedBox(
-                      width: double.infinity,
-                      child: submitBtn,
-                    );
-                  }
-
-                  if (effWidth < 250) {
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        draftBtn,
-                        const SizedBox(height: 10),
-                        submitBtn,
-                      ],
-                    );
-                  }
-
-                  return Row(
-                    children: [
-                      Expanded(child: draftBtn),
-                      const SizedBox(width: 12),
-                      Expanded(child: submitBtn),
-                    ],
-                  );
-                },
+      bottomNavigationBar: RequestStickyBottomBar(
+        child: LayoutBuilder(
+          builder: (context, footerConstraints) {
+            final effWidth = footerConstraints.maxWidth / textScale;
+            final draftBtn = OutlinedButton(
+              key: const Key('overtime_save_draft_btn'),
+              onPressed:
+                  (actionState.isLoading || _isSavingDraft) ? null : _saveDraft,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.actionAccent,
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: AppColors.borderNeutral),
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ),
+              child: _isSavingDraft
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Draf'),
+            );
+
+            final submitBtn = ElevatedButton(
+              key: const Key('overtime_submit_btn'),
+              onPressed: (actionState.isLoading || _isSavingDraft)
+                  ? null
+                  : _handleSubmit,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.actionAccent,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: actionState.isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(widget.isRevision ? 'Simpan Revisi' : 'Ajukan'),
+            );
+
+            if (widget.isRevision) {
+              return SizedBox(width: double.infinity, child: submitBtn);
+            }
+
+            if (effWidth < 250) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  draftBtn,
+                  const SizedBox(height: 10),
+                  submitBtn,
+                ],
+              );
+            }
+
+            return Row(
+              children: [
+                Expanded(child: draftBtn),
+                const SizedBox(width: 12),
+                Expanded(child: submitBtn),
+              ],
+            );
+          },
         ),
       ),
-    );
-  }
-
-  Widget _buildTwoColumnPair({
-    required bool stack,
-    required Widget left,
-    required Widget right,
-  }) {
-    if (stack) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          left,
-          const SizedBox(height: 10),
-          right,
-        ],
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: left),
-        const SizedBox(width: 16),
-        Expanded(child: right),
-      ],
     );
   }
 
@@ -1082,44 +984,6 @@ class _OvertimeDetailReviewScreenState
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SummaryMetaColumn extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _SummaryMetaColumn({
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF475569),
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.inkPrimary,
-            height: 1.35,
-            fontFeatures: [FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
     );
   }
 }

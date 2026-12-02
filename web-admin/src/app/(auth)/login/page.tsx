@@ -1,7 +1,1 @@
-"use client";
-
-import LandingPage from "@/app/page";
-
-export default function LoginPage() {
-  return <LandingPage />;
-}
+export { default } from "@/app/page";

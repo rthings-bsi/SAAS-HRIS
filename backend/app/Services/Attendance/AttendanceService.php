@@ -2,7 +2,7 @@
 
 namespace App\Services\Attendance;
 
-use App\Exceptions\AttendanceException;
+use App\Exceptions\DomainException;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\Shift;
@@ -14,7 +14,7 @@ class AttendanceService
     public function getTodayAttendance(Employee $employee, string $date): array
     {
         $employee->loadMissing('company');
-        $shift = $this->resolveShift($employee, $date);
+        $shift = $this->resolveShift($employee);
 
         $attendance = Attendance::where('id_employees', $employee->id_employees)
             ->whereDate('date', $date)
@@ -28,32 +28,45 @@ class AttendanceService
         ];
     }
 
-    public function resolveShift(Employee $employee, string $date): ?Shift
+    public function resolveShift(Employee $employee): ?Shift
     {
         return $employee->shift
             ?? Shift::where('id_companies', $employee->id_companies)->orderBy('id_shifts', 'asc')->first();
     }
 
-    public function clockIn(Employee $employee, array $data, ?UploadedFile $photo): Attendance
+    protected function requireBranch(Employee $employee): object
     {
         $branch = $employee->branch;
         if (! $branch) {
-            throw new AttendanceException('Karyawan belum memiliki kantor cabang penugasan.', 422);
+            throw new DomainException('Karyawan belum memiliki kantor cabang penugasan.', 422);
         }
 
+        return $branch;
+    }
+
+    protected function assertWithinGeofence(object $branch, float $latitude, float $longitude): int
+    {
         $distance = GeofenceService::calculateDistanceInMeters(
-            (float) $data['latitude'],
-            (float) $data['longitude'],
+            $latitude,
+            $longitude,
             (float) $branch->latitude,
             (float) $branch->longitude
         );
 
         if ($distance > $branch->radius_meters) {
-            throw new AttendanceException(
+            throw new DomainException(
                 'Jarak perangkat ' . round($distance) . 'm, melebihi batas radius kantor (' . $branch->radius_meters . 'm).',
                 422
             );
         }
+
+        return (int) round($distance);
+    }
+
+    public function clockIn(Employee $employee, array $data, ?UploadedFile $photo): Attendance
+    {
+        $branch = $this->requireBranch($employee);
+        $distanceMeters = $this->assertWithinGeofence($branch, (float) $data['latitude'], (float) $data['longitude']);
 
         $deviceTime = ! empty($data['device_time'])
             ? Carbon::parse($data['device_time'])
@@ -65,52 +78,39 @@ class AttendanceService
             ->first();
 
         if ($existingAttendance && ! empty($existingAttendance->clock_in_time)) {
-            throw new AttendanceException('Anda sudah melakukan clock-in hari ini.', 422);
+            throw new DomainException('Anda sudah melakukan clock-in hari ini.', 422);
         }
 
         if (! $photo) {
-            throw new AttendanceException('Foto presensi wajib diunggah.', 422);
+            throw new DomainException('Foto presensi wajib diunggah.', 422);
         }
 
         $photoPath = $photo->store("{$employee->id_companies}/attendances", 'public');
 
-        $shift = $this->resolveShift($employee, $date);
+        $shift = $this->resolveShift($employee);
         $lateCalculation = $this->calculateLate($shift, $deviceTime, $date);
 
-        if ($existingAttendance) {
-            $existingAttendance->update([
+        return Attendance::updateOrCreate(
+            [
+                'id_companies' => $employee->id_companies,
+                'id_employees' => $employee->id_employees,
+                'date' => $date,
+            ],
+            [
                 'clock_in_time' => $deviceTime->toTimeString(),
                 'clock_in_latitude' => $data['latitude'],
                 'clock_in_longitude' => $data['longitude'],
                 'clock_in_photo_path' => $photoPath,
-                'clock_in_distance_meters' => (int) round($distance),
+                'clock_in_distance_meters' => $distanceMeters,
                 'status' => $lateCalculation['status'],
                 'late_duration_minutes' => $lateCalculation['late_duration_minutes'],
-            ]);
-
-            return $existingAttendance;
-        }
-
-        return Attendance::create([
-            'id_companies' => $employee->id_companies,
-            'id_employees' => $employee->id_employees,
-            'date' => $date,
-            'clock_in_time' => $deviceTime->toTimeString(),
-            'clock_in_latitude' => $data['latitude'],
-            'clock_in_longitude' => $data['longitude'],
-            'clock_in_photo_path' => $photoPath,
-            'clock_in_distance_meters' => (int) round($distance),
-            'status' => $lateCalculation['status'],
-            'late_duration_minutes' => $lateCalculation['late_duration_minutes'],
-        ]);
+            ]
+        );
     }
 
     public function clockOut(Employee $employee, array $data, ?UploadedFile $photo = null): Attendance
     {
-        $branch = $employee->branch;
-        if (! $branch) {
-            throw new AttendanceException('Karyawan belum memiliki kantor cabang penugasan.', 422);
-        }
+        $branch = $this->requireBranch($employee);
 
         $deviceTime = ! empty($data['device_time'])
             ? Carbon::parse($data['device_time'])
@@ -122,35 +122,23 @@ class AttendanceService
             ->first();
 
         if (! $attendance || empty($attendance->clock_in_time)) {
-            throw new AttendanceException('Presensi clock-in belum ditemukan untuk hari ini.', 422);
+            throw new DomainException('Presensi clock-in belum ditemukan untuk hari ini.', 422);
         }
 
         if (! empty($attendance->clock_out_time)) {
-            throw new AttendanceException('Anda sudah melakukan clock-out hari ini.', 422);
+            throw new DomainException('Anda sudah melakukan clock-out hari ini.', 422);
         }
 
-        $distance = GeofenceService::calculateDistanceInMeters(
-            (float) $data['latitude'],
-            (float) $data['longitude'],
-            (float) $branch->latitude,
-            (float) $branch->longitude
-        );
+        $distanceMeters = $this->assertWithinGeofence($branch, (float) $data['latitude'], (float) $data['longitude']);
 
-        if ($distance > $branch->radius_meters) {
-            throw new AttendanceException(
-                'Jarak perangkat ' . round($distance) . 'm, melebihi batas radius kantor (' . $branch->radius_meters . 'm).',
-                422
-            );
-        }
-
-        $shift = $this->resolveShift($employee, $date);
+        $shift = $this->resolveShift($employee);
         $earlyLeaveMinutes = $this->calculateEarlyLeave($shift, $deviceTime, $date);
 
         $updateData = [
             'clock_out_time' => $deviceTime->toTimeString(),
             'clock_out_latitude' => $data['latitude'],
             'clock_out_longitude' => $data['longitude'],
-            'clock_out_distance_meters' => (int) round($distance),
+            'clock_out_distance_meters' => $distanceMeters,
             'early_leave_minutes' => $earlyLeaveMinutes,
         ];
 

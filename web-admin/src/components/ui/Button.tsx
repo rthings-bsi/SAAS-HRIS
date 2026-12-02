@@ -4,15 +4,14 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 
-export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
-export type ButtonSize = "sm" | "md" | "lg";
+type ButtonVariant = "primary" | "secondary" | "danger";
+type ButtonSize = "sm" | "md";
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   isLoading?: boolean;
   leftIcon?: ReactNode;
-  rightIcon?: ReactNode;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -24,7 +23,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       isLoading = false,
       disabled,
       leftIcon,
-      rightIcon,
       children,
       type = "button",
       ...props
@@ -41,14 +39,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         "bg-white/95 backdrop-blur-sm text-slate-800 border border-slate-200/90 shadow-2xs hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100",
       danger:
         "bg-rose-600 text-white shadow-xs hover:bg-rose-500 active:bg-rose-700 border border-rose-500/30",
-      ghost:
-        "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200/70 shadow-none",
     };
 
     const sizeStyles: Record<ButtonSize, string> = {
       sm: "h-8 px-3 text-xs gap-1.5 rounded-lg",
       md: "h-10 px-4 text-sm gap-2 min-h-[40px] rounded-xl",
-      lg: "h-11 px-5 text-base gap-2.5 min-h-[44px] rounded-xl",
     };
 
     return (
@@ -66,7 +61,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           leftIcon
         )}
         <span className="inline-flex items-center justify-center gap-1.5">{children}</span>
-        {!isLoading && rightIcon}
       </button>
     );
   }

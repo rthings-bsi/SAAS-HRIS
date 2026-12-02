@@ -6,13 +6,11 @@ use App\Models\Attendance;
 use App\Models\Company;
 use App\Models\Employee;
 use App\Models\OvertimeRequest;
-use App\Models\OvertimeRequestItem;
 use App\Models\PayrollSlip;
 use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -36,91 +34,26 @@ class OvertimeApiTest extends TestCase
     {
         parent::setUp();
 
-        // Setup Company A
-        $this->companyA = Company::create([
-            'name' => 'PT Perusahaan A',
-            'slug' => 'pt-perusahaan-a',
-            'email' => 'info@a.test',
-            'subscription_status' => 'active',
-            'latitude' => -6.2088,
-            'longitude' => 106.8456,
-            'radius_meters' => 100,
-        ]);
-
-        $this->hrA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'HR User A',
-            'email' => 'hr@a.test',
-            'password' => Hash::make('password123'),
-            'role' => 'hr',
-            'is_active' => true,
-        ]);
-
-        $this->managerA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Manager User A',
-            'email' => 'manager@a.test',
-            'password' => Hash::make('password123'),
-            'role' => 'manager',
-            'is_active' => true,
-        ]);
-
-        $this->userEmpA = User::create([
-            'id_companies' => $this->companyA->id_companies,
-            'name' => 'Employee A',
-            'email' => 'employee@a.test',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeA = Employee::create([
-            'id_companies' => $this->companyA->id_companies,
-            'id_users' => $this->userEmpA->id_users,
+        $this->companyA = $this->createTenant(['name' => 'PT Perusahaan A']);
+        $this->hrA = $this->createUser($this->companyA, 'hr');
+        $this->managerA = $this->createUser($this->companyA, 'manager');
+        $this->userEmpA = $this->createUser($this->companyA, 'employee', ['name' => 'Employee A']);
+        $this->employeeA = $this->createEmployee($this->companyA, $this->userEmpA, [
             'nik' => 'EMP-001',
-            'gender' => 'male',
-            'hire_date' => '2024-01-01',
             'basic_salary' => 5000000,
-            'employment_status' => 'permanent',
         ]);
 
-        // Setup Company B
-        $this->companyB = Company::create([
+        $this->companyB = $this->createTenant([
             'name' => 'PT Perusahaan B',
-            'slug' => 'pt-perusahaan-b',
-            'email' => 'info@b.test',
-            'subscription_status' => 'active',
             'latitude' => -6.9175,
             'longitude' => 107.6191,
-            'radius_meters' => 100,
         ]);
-
-        $this->managerB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Manager B',
-            'email' => 'manager@b.test',
-            'password' => Hash::make('password123'),
-            'role' => 'manager',
-            'is_active' => true,
-        ]);
-
-        $this->userEmpB = User::create([
-            'id_companies' => $this->companyB->id_companies,
-            'name' => 'Employee B',
-            'email' => 'employee@b.test',
-            'password' => Hash::make('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
-
-        $this->employeeB = Employee::create([
-            'id_companies' => $this->companyB->id_companies,
-            'id_users' => $this->userEmpB->id_users,
+        $this->managerB = $this->createUser($this->companyB, 'manager');
+        $this->userEmpB = $this->createUser($this->companyB, 'employee', ['name' => 'Employee B']);
+        $this->employeeB = $this->createEmployee($this->companyB, $this->userEmpB, [
             'nik' => 'EMP-002',
             'gender' => 'female',
-            'hire_date' => '2024-01-01',
             'basic_salary' => 6000000,
-            'employment_status' => 'permanent',
         ]);
     }
 

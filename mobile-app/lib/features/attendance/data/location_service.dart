@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -39,12 +41,36 @@ class GeolocatorLocationService implements LocationService {
       );
     }
 
-    return await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 15),
-      ),
-    );
+    final LocationSettings settings = defaultTargetPlatform == TargetPlatform.android
+        ? AndroidSettings(
+            accuracy: LocationAccuracy.high,
+            distanceFilter: 0,
+            timeLimit: const Duration(seconds: 12),
+            useMSLAltitude: false,
+          )
+        : const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 12),
+          );
+
+    try {
+      return await Geolocator.getCurrentPosition(locationSettings: settings);
+    } on TimeoutException {
+      throw const LocationServiceException(
+        'Waktu pencarian lokasi GPS habis. Pastikan sinyal GPS memadai lalu coba lagi.',
+      );
+    } on LocationServiceDisabledException {
+      throw const LocationServiceException(
+        'Layanan lokasi (GPS) tidak aktif. Silakan aktifkan GPS perangkat Anda.',
+      );
+    } on PermissionDeniedException {
+      throw const LocationServiceException(
+        'Izin lokasi ditolak. Izin diperlukan untuk memverifikasi lokasi presensi.',
+      );
+    } catch (e) {
+      if (e is LocationServiceException) rethrow;
+      throw LocationServiceException('Gagal membaca lokasi GPS: $e');
+    }
   }
 }
 

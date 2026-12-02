@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Leave\ApprovalActionRequest;
 use App\Http\Requests\Overtime\ApplyOvertimeRequest;
-use App\Http\Requests\Overtime\OvertimeApprovalActionRequest;
 use App\Http\Requests\Overtime\UpdateOvertimeRequest;
 use App\Models\Attendance;
 use App\Models\OvertimeRequest;
 use App\Services\Overtime\OvertimeService;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -19,16 +18,6 @@ class OvertimeController extends Controller
     public function __construct(
         protected OvertimeService $overtimeService
     ) {}
-
-    private function normalizeIsoDate(mixed $value): string
-    {
-        if ($value instanceof Carbon) {
-            return $value->format('Y-m-d');
-        }
-        $str = (string) $value;
-
-        return strlen($str) >= 10 ? substr($str, 0, 10) : $str;
-    }
 
     /**
      * Melampirkan jam masuk/keluar aktual pada tanggal lembur secara batch (tanpa N+1).
@@ -44,10 +33,10 @@ class OvertimeController extends Controller
         $dates = collect();
 
         foreach ($rows as $row) {
-            $dates->push($this->normalizeIsoDate($row->date));
+            $dates->push(OvertimeService::resolveDateString($row->date));
             if ($row->relationLoaded('items') && $row->items->isNotEmpty()) {
                 foreach ($row->items as $child) {
-                    $dates->push($this->normalizeIsoDate($child->date));
+                    $dates->push(OvertimeService::resolveDateString($child->date));
                 }
             }
         }
@@ -62,20 +51,16 @@ class OvertimeController extends Controller
             ->whereIn('id_employees', $employeeIds)
             ->whereIn('date', $dates)
             ->get()
-            ->keyBy(function ($att) {
-                return $att->id_employees . '|' . $this->normalizeIsoDate($att->date);
-            });
+            ->keyBy(fn ($att) => $att->id_employees . '|' . OvertimeService::resolveDateString($att->date));
 
         foreach ($rows as $row) {
-            $d = $this->normalizeIsoDate($row->date);
-            $att = $attendances->get($row->id_employees . '|' . $d);
+            $att = $attendances->get($row->id_employees . '|' . OvertimeService::resolveDateString($row->date));
             $row->setAttribute('actual_clock_in', $att?->clock_in_time);
             $row->setAttribute('actual_clock_out', $att?->clock_out_time);
 
             if ($row->relationLoaded('items') && $row->items->isNotEmpty()) {
                 foreach ($row->items as $child) {
-                    $cd = $this->normalizeIsoDate($child->date);
-                    $childAtt = $attendances->get($row->id_employees . '|' . $cd);
+                    $childAtt = $attendances->get($row->id_employees . '|' . OvertimeService::resolveDateString($child->date));
                     $child->setAttribute('actual_clock_in', $childAtt?->clock_in_time);
                     $child->setAttribute('actual_clock_out', $childAtt?->clock_out_time);
                 }
@@ -83,16 +68,11 @@ class OvertimeController extends Controller
         }
     }
 
-    /**
-     * Mengambil daftar riwayat lembur milik karyawan login.
-     */
     public function myRequests(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $employee = $user?->employee;
-
-        if (! $employee) {
-            return $this->errorResponse('Profil karyawan tidak ditemukan.', null, 404);
+        $employee = $this->requireEmployee(404, $request);
+        if ($employee instanceof JsonResponse) {
+            return $employee;
         }
 
         $query = OvertimeRequest::where('id_employees', $employee->id_employees)
@@ -119,16 +99,11 @@ class OvertimeController extends Controller
         return $this->successResponse($requests, 'Riwayat pengajuan lembur berhasil diambil.');
     }
 
-    /**
-     * Mengajukan permohonan lembur baru oleh karyawan.
-     */
     public function applyOvertime(ApplyOvertimeRequest $request): JsonResponse
     {
-        $user = $request->user();
-        $employee = $user?->employee;
-
-        if (! $employee) {
-            return $this->errorResponse('Profil karyawan tidak ditemukan.', null, 404);
+        $employee = $this->requireEmployee(404, $request);
+        if ($employee instanceof JsonResponse) {
+            return $employee;
         }
 
         try {
@@ -148,47 +123,27 @@ class OvertimeController extends Controller
                 $message = $itemCount > 1
                     ? "Pengajuan lembur ({$itemCount} sesi) berhasil dikirim."
                     : 'Pengajuan lembur berhasil dikirim.';
-
-                $this->attachActualAttendance([$overtime], (int) $employee->id_companies);
-
-                return $this->successResponse(
-                    $overtime,
-                    $message,
-                    201
-                );
+            } else {
+                $overtime = $this->overtimeService->applyOvertime($employee, $validated, $attachment);
+                $message = 'Pengajuan lembur berhasil dikirim.';
             }
 
-            $overtime = $this->overtimeService->applyOvertime(
-                $employee,
-                $validated,
-                $attachment
-            );
             $this->attachActualAttendance([$overtime], (int) $employee->id_companies);
 
-            return $this->successResponse(
-                $overtime,
-                'Pengajuan lembur berhasil dikirim.',
-                201
-            );
+            return $this->successResponse($overtime, $message, 201);
         } catch (ValidationException $e) {
             return $this->errorResponse($e->getMessage(), $e->errors(), 422);
         }
     }
 
-    /**
-     * Memperbarui / merevisi permohonan lembur oleh karyawan.
-     */
     public function updateRequest(UpdateOvertimeRequest $request, int|string $id): JsonResponse
     {
-        $user = $request->user();
-        $employee = $user?->employee;
-
-        if (! $employee) {
-            return $this->errorResponse('Profil karyawan tidak ditemukan.', null, 404);
+        $employee = $this->requireEmployee(404, $request);
+        if ($employee instanceof JsonResponse) {
+            return $employee;
         }
 
-        $overtime = OvertimeRequest::where('id_companies', $employee->id_companies)
-            ->find($id);
+        $overtime = OvertimeRequest::where('id_companies', $employee->id_companies)->find($id);
 
         if (! $overtime) {
             return $this->errorResponse('Pengajuan lembur tidak ditemukan.', null, 404);
@@ -203,63 +158,46 @@ class OvertimeController extends Controller
             );
             $this->attachActualAttendance([$updated], (int) $employee->id_companies);
 
-            return $this->successResponse(
-                $updated,
-                'Pengajuan lembur berhasil diperbarui.'
-            );
+            return $this->successResponse($updated, 'Pengajuan lembur berhasil diperbarui.');
         } catch (ValidationException $e) {
             return $this->errorResponse($e->getMessage(), $e->errors(), 422);
         }
     }
 
-    /**
-     * Membatalkan permohonan lembur oleh karyawan.
-     */
     public function cancelRequest(Request $request, int|string $id): JsonResponse
     {
-        $user = $request->user();
-        $employee = $user?->employee;
-
-        if (! $employee) {
-            return $this->errorResponse('Profil karyawan tidak ditemukan.', null, 404);
+        $employee = $this->requireEmployee(404, $request);
+        if ($employee instanceof JsonResponse) {
+            return $employee;
         }
 
-        $overtime = OvertimeRequest::where('id_companies', $employee->id_companies)
-            ->find($id);
+        $overtime = OvertimeRequest::where('id_companies', $employee->id_companies)->find($id);
 
         if (! $overtime) {
             return $this->errorResponse('Pengajuan lembur tidak ditemukan.', null, 404);
         }
 
         try {
-            $reason = $request->input('reason');
             $cancelled = $this->overtimeService->cancelOvertime(
                 $overtime,
                 $employee,
-                $reason
+                $request->input('reason')
             );
             $this->attachActualAttendance([$cancelled], (int) $employee->id_companies);
 
-            return $this->successResponse(
-                $cancelled,
-                'Pengajuan lembur berhasil dibatalkan.'
-            );
+            return $this->successResponse($cancelled, 'Pengajuan lembur berhasil dibatalkan.');
         } catch (ValidationException $e) {
             return $this->errorResponse($e->getMessage(), $e->errors(), 422);
         }
     }
 
-    /**
-     * Mengambil daftar seluruh pengajuan lembur untuk persetujuan (Atasan / HR).
-     */
     public function approvals(Request $request): JsonResponse
     {
-        $user = $request->user();
-
-        if (! in_array($user?->role, ['owner', 'hr', 'manager', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki izin melihat daftar persetujuan lembur.', null, 403);
+        if ($deny = $this->authorizeRoles(self::APPROVER_ROLES, 'Akses ditolak. Anda tidak memiliki izin melihat daftar persetujuan lembur.', $request)) {
+            return $deny;
         }
 
+        $user = $this->currentUser($request);
         $query = OvertimeRequest::where('id_companies', $user->id_companies)
             ->with(['items', 'employee.user', 'employee.shift', 'approver']);
 
@@ -285,19 +223,14 @@ class OvertimeController extends Controller
         return $this->successResponse($approvals, 'Daftar pengajuan lembur untuk persetujuan berhasil diambil.');
     }
 
-    /**
-     * Memproses aksi persetujuan atau penolakan pengajuan lembur.
-     */
-    public function takeApprovalAction(OvertimeApprovalActionRequest $request, int|string $id): JsonResponse
+    public function takeApprovalAction(ApprovalActionRequest $request, int|string $id): JsonResponse
     {
-        $user = $request->user();
-
-        if (! in_array($user?->role, ['owner', 'hr', 'manager', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki izin memproses persetujuan lembur.', null, 403);
+        if ($deny = $this->authorizeRoles(self::APPROVER_ROLES, 'Akses ditolak. Anda tidak memiliki izin memproses persetujuan lembur.', $request)) {
+            return $deny;
         }
 
-        $overtime = OvertimeRequest::where('id_companies', $user->id_companies)
-            ->find($id);
+        $user = $this->currentUser($request);
+        $overtime = OvertimeRequest::where('id_companies', $user->id_companies)->find($id);
 
         if (! $overtime) {
             return $this->errorResponse('Pengajuan lembur tidak ditemukan.', null, 404);

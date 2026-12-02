@@ -40,7 +40,6 @@ class AuthState {
     );
   }
 
-  bool get isAuthenticated => status == AuthStatus.authenticated;
   String? get role => user?['role'] as String?;
   bool get hasEmployeeProfile => user?['employee'] != null;
   bool get isAdministrator =>
@@ -56,7 +55,6 @@ class AuthState {
       role == 'superadmin' ||
       role == 'super_admin' ||
       role == 'admin';
-  bool get isEmployee => role == 'employee' && hasEmployeeProfile;
 
   String get roleLabel {
     switch (role) {
@@ -112,12 +110,6 @@ class AuthState {
     return companyName;
   }
   String? get employeePhone => employee?['phone'] as String?;
-  String? get employeeGender {
-    final g = employee?['gender'] as String?;
-    if (g == 'male') return 'Laki-laki';
-    if (g == 'female') return 'Perempuan';
-    return g;
-  }
   String? get employmentStatusLabel {
     final st = employee?['employment_status'] as String?;
     switch (st) {
@@ -133,10 +125,8 @@ class AuthState {
         return st ?? 'Karyawan';
     }
   }
-  String? get hireDate => employee?['hire_date'] as String?;
   String? get bankName => employee?['bank_name'] as String?;
   String? get bankAccountNumber => employee?['bank_account_number'] as String?;
-  String? get bankAccountHolder => employee?['bank_account_holder'] as String?;
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
@@ -276,8 +266,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
       prefs.remove(userKey);
     }).catchError((_) {});
   }
-
-  void handleUnauthorized() => resetAuth();
 }
 
 final authStateProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {

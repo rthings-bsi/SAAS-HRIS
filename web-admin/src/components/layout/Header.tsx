@@ -8,49 +8,47 @@ import {
   LogOut,
   ChevronDown,
   Building2,
-  X,
   ShieldCheck,
 } from "lucide-react";
-import type { User, Company } from "@/types";
+import { clearAuthSession, useCurrentUser } from "@/lib/useCurrentUser";
+import { getInitials } from "@/lib/utils";
 import { NotificationDropdown } from "./NotificationDropdown";
 import { GlobalSearch } from "./GlobalSearch";
 
+function getRoleBadge(role?: string) {
+  switch (role) {
+    case "superadmin":
+    case "super_admin":
+    case "director":
+    case "owner":
+      return "Super Admin";
+    case "hr":
+      return "Admin HRD";
+    case "manager":
+      return "Manager";
+    case "employee":
+      return "Karyawan";
+    default:
+      return "Super Admin";
+  }
+}
+
 export function Header() {
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<(User & { company?: Company }) | null>(null);
-  const [currentDateString, setCurrentDateString] = useState("Rabu, 14 Oktober 2026");
+  const { user: currentUser, isClient } = useCurrentUser();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User & { company?: Company });
-        } catch {
-          setCurrentUser(null);
-        }
-      }
+  const currentDateString = isClient
+    ? new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(new Date())
+    : "";
 
-      // Format date in Indonesian format: "Rabu, 14 Oktober 2026"
-      try {
-        const now = new Date();
-        const formatted = new Intl.DateTimeFormat("id-ID", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        }).format(now);
-        setCurrentDateString(formatted);
-      } catch {
-        setCurrentDateString("Rabu, 14 Oktober 2026");
-      }
-    }
-  }, []);
-
-  // Click outside to close profile popover
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
@@ -66,7 +64,6 @@ export function Header() {
     };
   }, [isProfileOpen]);
 
-  // ESC key to close profile menu or mobile search
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -79,46 +76,13 @@ export function Header() {
   }, []);
 
   const handleLogout = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("hris_token");
-      localStorage.removeItem("hris_user");
-      localStorage.removeItem("token");
-      router.push("/login");
-    }
-  };
-
-  const getInitials = (name?: string) => {
-    if (!name) return "SR";
-    const parts = name.trim().split(" ");
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  };
-
-  const getRoleBadge = (role?: string) => {
-    switch (role) {
-      case "superadmin":
-      case "super_admin":
-      case "director":
-      case "owner":
-        return "Super Admin";
-      case "hr":
-        return "Admin HRD";
-      case "manager":
-        return "Manager";
-      case "employee":
-        return "Karyawan";
-      default:
-        return "Super Admin";
-    }
+    clearAuthSession();
+    router.push("/login");
   };
 
   return (
     <header className="sticky top-0 z-50 flex items-center justify-between h-14 sm:h-16 px-4 sm:px-6 lg:px-8 bg-white/92 backdrop-blur-xl border-b border-slate-200/70 transition-colors shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-      {/* Left: Mobile Brand Title (< lg) OR Desktop Indonesian Date (>= lg) */}
       <div className="flex items-center gap-3 min-w-0">
-        {/* Mobile Brand Title (< lg) */}
         <div className="flex lg:hidden items-center gap-2.5 min-w-0">
           <Link
             href="/dashboard"
@@ -147,7 +111,6 @@ export function Header() {
           </Link>
         </div>
 
-        {/* Desktop Date Display (>= lg) matching 12.webp */}
         <div className="hidden lg:flex items-center gap-2 text-xs font-medium text-slate-500 select-none">
           <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
           <span>{currentDateString}</span>

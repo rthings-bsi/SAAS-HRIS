@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Exceptions\AttendanceException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Attendance\ClockInRequest;
 use App\Http\Requests\Attendance\ClockOutRequest;
@@ -19,12 +18,9 @@ class AttendanceController extends Controller
 
     public function today(Request $request): JsonResponse
     {
-        /** @var \App\Models\User|null $user */
-        $user = $request->user();
-        $employee = $user?->employee;
-
-        if (! $employee) {
-            return $this->errorResponse('Profil karyawan tidak ditemukan.', null, 404);
+        $employee = $this->requireEmployee(404, $request);
+        if ($employee instanceof JsonResponse) {
+            return $employee;
         }
 
         $date = $request->input('date', Carbon::today()->toDateString());
@@ -35,58 +31,41 @@ class AttendanceController extends Controller
 
     public function clockIn(ClockInRequest $request): JsonResponse
     {
-        /** @var \App\Models\User|null $user */
-        $user = $request->user();
-        $employee = $user?->employee;
-
-        if (! $employee) {
-            return $this->errorResponse('Profil karyawan tidak ditemukan.', null, 422);
+        $employee = $this->requireEmployee(422, $request);
+        if ($employee instanceof JsonResponse) {
+            return $employee;
         }
 
-        try {
-            $attendance = $this->attendanceService->clockIn(
-                $employee,
-                $request->validated(),
-                $request->file('photo')
-            );
+        $attendance = $this->attendanceService->clockIn(
+            $employee,
+            $request->validated(),
+            $request->file('photo')
+        );
 
-            return $this->successResponse($attendance, 'Clock-in berhasil.', 201);
-        } catch (AttendanceException $e) {
-            return $this->errorResponse($e->getMessage(), null, $e->getCode() ?: 422);
-        }
+        return $this->successResponse($attendance, 'Clock-in berhasil.', 201);
     }
 
     public function clockOut(ClockOutRequest $request): JsonResponse
     {
-        /** @var \App\Models\User|null $user */
-        $user = $request->user();
-        $employee = $user?->employee;
-
-        if (! $employee) {
-            return $this->errorResponse('Profil karyawan tidak ditemukan.', null, 422);
+        $employee = $this->requireEmployee(422, $request);
+        if ($employee instanceof JsonResponse) {
+            return $employee;
         }
 
-        try {
-            $attendance = $this->attendanceService->clockOut(
-                $employee,
-                $request->validated(),
-                $request->file('photo')
-            );
+        $attendance = $this->attendanceService->clockOut(
+            $employee,
+            $request->validated(),
+            $request->file('photo')
+        );
 
-            return $this->successResponse($attendance, 'Clock-out berhasil.');
-        } catch (AttendanceException $e) {
-            return $this->errorResponse($e->getMessage(), null, $e->getCode() ?: 422);
-        }
+        return $this->successResponse($attendance, 'Clock-out berhasil.');
     }
 
     public function history(Request $request): JsonResponse
     {
-        /** @var \App\Models\User|null $user */
-        $user = $request->user();
-        $employee = $user?->employee;
-
-        if (! $employee) {
-            return $this->errorResponse('Profil karyawan tidak ditemukan.', null, 404);
+        $employee = $this->requireEmployee(404, $request);
+        if ($employee instanceof JsonResponse) {
+            return $employee;
         }
 
         $perPage = (int) $request->input('per_page', 15);
@@ -97,19 +76,13 @@ class AttendanceController extends Controller
 
     public function recap(Request $request): JsonResponse
     {
-        /** @var \App\Models\User|null $user */
-        $user = $request->user();
-
-        if (! in_array($user?->role, ['owner', 'hr', 'manager', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki izin melihat rekap presensi.', null, 403);
+        if ($deny = $this->authorizeRoles(self::APPROVER_ROLES, 'Akses ditolak. Anda tidak memiliki izin melihat rekap presensi.', $request)) {
+            return $deny;
         }
 
+        $user = $this->currentUser($request);
         $companyId = $user->id_companies ?? (int) $request->input('id_companies', 1) ?: 1;
-
-        $date = $request->input('date');
-        $month = $request->input('month');
-
-        $recap = $this->attendanceService->getRecapData($companyId, $date, $month);
+        $recap = $this->attendanceService->getRecapData($companyId, $request->input('date'), $request->input('month'));
 
         return $this->successResponse($recap, 'Rekap presensi berhasil diambil.');
     }

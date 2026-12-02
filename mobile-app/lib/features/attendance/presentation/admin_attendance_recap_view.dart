@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,11 +11,12 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/network_provider.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/app_utils.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_error_state.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/hr_hub_logo.dart';
+import '../../../core/widgets/responsive_page_body.dart';
 
 class AdminAttendanceRecapItem {
   final int id;
@@ -148,57 +151,74 @@ final adminAttendanceRecapProvider =
 
 enum _RecapFilter { all, onTime, late }
 
-String _initialsFromUserName(String name) {
-  final parts = name
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((p) => p.isNotEmpty)
-      .toList();
-  if (parts.isEmpty) return 'HR';
-  if (parts.length == 1) {
-    return parts.first
-        .substring(0, parts.first.length >= 2 ? 2 : 1)
-        .toUpperCase();
-  }
-  return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-}
-
 class AdminAttendanceRecapView extends StatelessWidget {
   const AdminAttendanceRecapView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
-      appBar: AppBar(
-        backgroundColor: AppColors.surfaceCard,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: AppColors.borderSubtle),
-        ),
-        title: const Row(
-          children: [
-            HrHubLogo(size: 26),
-            SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                'Absensi Karyawan',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  letterSpacing: -0.3,
+    const canvasBg = Color(0xFFEEF1F6);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: canvasBg,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: canvasBg,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 10, 16, 6),
+                    child: Row(
+                      children: [
+                        HrHubLogo(size: 36, isSquircleCard: true),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Pantauan Harian',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF475569),
+                                ),
+                              ),
+                              SizedBox(height: 1),
+                              Text(
+                                'Absensi Karyawan',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A),
+                                  letterSpacing: -0.35,
+                                  height: 1.15,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ],
+              const Expanded(child: AdminAttendanceRecapBody()),
+            ],
+          ),
         ),
       ),
-      body: const AdminAttendanceRecapBody(),
     );
   }
 }
@@ -215,6 +235,34 @@ class _AdminAttendanceRecapBodyState
     extends ConsumerState<AdminAttendanceRecapBody> {
   late DateTime _selectedDate;
   _RecapFilter _filter = _RecapFilter.all;
+
+  static const Color _kCanvasBg = Color(0xFFEEF1F6);
+  static const Color _kCardBg = Color(0xFFFFFFFF);
+  static const Color _kWellBg = Color(0xFFF6F8FB);
+  static const Color _kTrackBg = Color(0xFFE6EBF2);
+  static const Color _kBrandNavy = Color(0xFF003893);
+  static const Color _kInkPrimary = Color(0xFF0F172A);
+  static const Color _kInkSecondary = Color(0xFF475569);
+  static const Color _kInkMuted = Color(0xFF64748B);
+
+  static const List<FontFeature> _tabularNums = [
+    ui.FontFeature.tabularFigures(),
+  ];
+
+  static const BoxDecoration _kBentoCardDecoration = BoxDecoration(
+    color: _kCardBg,
+    borderRadius: BorderRadius.all(Radius.circular(20)),
+    border: Border.fromBorderSide(
+      BorderSide(color: Color(0x0E0F172A), width: 1.0),
+    ),
+    boxShadow: [
+      BoxShadow(
+        color: Color(0x0A0F172A),
+        blurRadius: 6,
+        offset: Offset(0, 2),
+      ),
+    ],
+  );
 
   @override
   void initState() {
@@ -272,65 +320,59 @@ class _AdminAttendanceRecapBodyState
   @override
   Widget build(BuildContext context) {
     final recapAsync = ref.watch(adminAttendanceRecapProvider(_dateIso));
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final animDuration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
-        child: LayoutBuilder(
-          builder: (context, viewportConstraints) {
-            final double hPad = viewportConstraints.maxWidth < 310
-                ? 12
-                : (viewportConstraints.maxWidth < 470
-                    ? AppDimensions.space16
-                    : 20);
-
-            return RefreshIndicator(
-              color: AppColors.primary,
-              onRefresh: () async {
-                ref.invalidate(adminAttendanceRecapProvider(_dateIso));
-                await ref
-                    .read(adminAttendanceRecapProvider(_dateIso).future)
-                    .catchError(
-                      (_) => AdminAttendanceRecapData(
-                        period: _dateIso,
-                        totalEmployees: 0,
-                        totalPresent: 0,
-                        onTimeCount: 0,
-                        lateCount: 0,
-                        earlyLeaveCount: 0,
-                        attendances: const [],
-                      ),
-                    );
-              },
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 28),
-                children: [
-                  _buildDateSelector(),
-                  const SizedBox(height: 14),
-                  recapAsync.when(
-                    loading: () => _buildLoadingState(),
-                    error: (err, _) {
-                      final msg = err is ApiException
-                          ? err.userFriendlyMessage
-                          : 'Gagal memuat rekap absensi karyawan.';
-                      return AppErrorState(
-                        isCard: true,
-                        title: 'Gagal Memuat Absensi',
-                        message: msg,
-                        retryText: 'Muat Ulang',
-                        onRetry: () => ref.invalidate(
-                          adminAttendanceRecapProvider(_dateIso),
-                        ),
-                      );
-                    },
-                    data: (recap) => _buildRecapBody(recap),
+    return ResponsivePageBody(
+      builder: (context, _, hPad) => RefreshIndicator(
+        color: _kBrandNavy,
+        backgroundColor: _kCardBg,
+        onRefresh: () async {
+          ref.invalidate(adminAttendanceRecapProvider(_dateIso));
+          await ref
+              .read(adminAttendanceRecapProvider(_dateIso).future)
+              .catchError(
+                (_) => AdminAttendanceRecapData(
+                  period: _dateIso,
+                  totalEmployees: 0,
+                  totalPresent: 0,
+                  onTimeCount: 0,
+                  lateCount: 0,
+                  earlyLeaveCount: 0,
+                  attendances: const [],
+                ),
+              );
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 24),
+          children: [
+            _buildDateSelector(),
+            const SizedBox(height: 10),
+            recapAsync.when(
+              loading: () => _buildLoadingState(),
+              error: (err, _) {
+                final msg = err is ApiException
+                    ? err.userFriendlyMessage
+                    : 'Gagal memuat rekap absensi karyawan.';
+                return AppErrorState(
+                  isCard: true,
+                  title: 'Gagal Memuat Absensi',
+                  message: msg,
+                  retryText: 'Muat Ulang',
+                  onRetry: () => ref.invalidate(
+                    adminAttendanceRecapProvider(_dateIso),
                   ),
-                ],
+                );
+              },
+              data: (recap) => _buildRecapBody(
+                recap: recap,
+                animDuration: animDuration,
               ),
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
@@ -338,18 +380,26 @@ class _AdminAttendanceRecapBodyState
 
   Widget _buildDateSelector() {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: _kBentoCardDecoration,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       child: Row(
         children: [
           IconButton(
             key: const Key('admin_attendance_prev_day'),
-            icon: const Icon(LucideIcons.chevronLeft, size: 18),
-            color: AppColors.textPrimary,
+            icon: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: _kWellBg,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                LucideIcons.chevronLeft,
+                size: 17,
+                color: _kInkSecondary,
+              ),
+            ),
             tooltip: 'Hari sebelumnya',
             constraints: const BoxConstraints(
               minWidth: AppDimensions.minTouchTarget,
@@ -361,50 +411,46 @@ class _AdminAttendanceRecapBodyState
             child: InkWell(
               key: const Key('admin_attendance_pick_date'),
               onTap: _pickDate,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
                   minHeight: AppDimensions.minTouchTarget,
                 ),
-                child: Row(
+                child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      LucideIcons.calendar,
-                      size: 15,
-                      color: AppColors.navActive,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        _formatDateLabel(_selectedDate),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          LucideIcons.calendar,
+                          size: 14,
+                          color: _kBrandNavy,
                         ),
-                      ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            _formatDateLabel(_selectedDate),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: _kInkPrimary,
+                              fontFeatures: _tabularNums,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     if (_isToday) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: const Text(
-                          'Hari Ini',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.navActive,
-                          ),
+                      const SizedBox(height: 1),
+                      const Text(
+                        'Hari Ini',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: _kBrandNavy,
                         ),
                       ),
                     ],
@@ -415,8 +461,20 @@ class _AdminAttendanceRecapBodyState
           ),
           IconButton(
             key: const Key('admin_attendance_next_day'),
-            icon: const Icon(LucideIcons.chevronRight, size: 18),
-            color: _isToday ? AppColors.borderStrong : AppColors.textPrimary,
+            icon: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: _isToday ? _kCanvasBg : _kWellBg,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                LucideIcons.chevronRight,
+                size: 17,
+                color: _isToday ? const Color(0xFFCBD5E1) : _kInkSecondary,
+              ),
+            ),
             tooltip: 'Hari berikutnya',
             constraints: const BoxConstraints(
               minWidth: AppDimensions.minTouchTarget,
@@ -433,20 +491,43 @@ class _AdminAttendanceRecapBodyState
     return const Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSkeleton(height: 112),
-        SizedBox(height: 14),
-        AppSkeleton(height: 36, width: 220),
-        SizedBox(height: 12),
-        AppSkeleton(height: 76),
-        SizedBox(height: 8),
-        AppSkeleton(height: 76),
-        SizedBox(height: 8),
-        AppSkeleton(height: 76),
+        Row(
+          children: [
+            Expanded(
+              child: AppSkeleton(
+                height: 76,
+                borderRadius: BorderRadius.all(Radius.circular(18)),
+              ),
+            ),
+            SizedBox(width: 8),
+            Expanded(
+              child: AppSkeleton(
+                height: 76,
+                borderRadius: BorderRadius.all(Radius.circular(18)),
+              ),
+            ),
+            SizedBox(width: 8),
+            Expanded(
+              child: AppSkeleton(
+                height: 76,
+                borderRadius: BorderRadius.all(Radius.circular(18)),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 10),
+        AppSkeleton(
+          height: 220,
+          borderRadius: BorderRadius.all(Radius.circular(20)),
+        ),
       ],
     );
   }
 
-  Widget _buildRecapBody(AdminAttendanceRecapData recap) {
+  Widget _buildRecapBody({
+    required AdminAttendanceRecapData recap,
+    required Duration animDuration,
+  }) {
     final filtered = recap.attendances.where((item) {
       switch (_filter) {
         case _RecapFilter.all:
@@ -461,147 +542,255 @@ class _AdminAttendanceRecapBodyState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 2x2 Summary KPI Card
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceCard,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.borderSubtle),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _RecapKpiCell(
-                      label: 'Hadir',
-                      value: '${recap.totalPresent}/${recap.totalEmployees}',
-                      accentColor: AppColors.navActive,
-                    ),
-                  ),
-                  Container(width: 1, height: 64, color: AppColors.borderSubtle),
-                  Expanded(
-                    child: _RecapKpiCell(
-                      label: 'Tepat Waktu',
-                      value: '${recap.onTimeCount}',
-                      accentColor: AppColors.successText,
-                    ),
-                  ),
-                ],
-              ),
-              const Divider(height: 1, thickness: 1, color: AppColors.borderSubtle),
-              Row(
-                children: [
-                  Expanded(
-                    child: _RecapKpiCell(
-                      label: 'Terlambat',
-                      value: '${recap.lateCount}',
-                      accentColor: AppColors.warningText,
-                    ),
-                  ),
-                  Container(width: 1, height: 64, color: AppColors.borderSubtle),
-                  Expanded(
-                    child: _RecapKpiCell(
-                      label: 'Belum Hadir',
-                      value: '${recap.absentCount}',
-                      accentColor: AppColors.inkMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // Filter Pills
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        // A. 3-Column Soft Bento Metrics Row (Tepat Waktu, Terlambat, Belum Hadir)
+        IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _FilterPill(
-                label: 'Semua (${recap.attendances.length})',
-                selected: _filter == _RecapFilter.all,
-                onTap: () => setState(() => _filter = _RecapFilter.all),
+              Expanded(
+                child: _RecapBentoMetricCard(
+                  label: 'Tepat Waktu',
+                  value: '${recap.onTimeCount}',
+                  accentColor: const Color(0xFF047857),
+                ),
               ),
               const SizedBox(width: 8),
-              _FilterPill(
-                label: 'Tepat Waktu (${recap.onTimeCount})',
-                selected: _filter == _RecapFilter.onTime,
-                onTap: () => setState(() => _filter = _RecapFilter.onTime),
+              Expanded(
+                child: _RecapBentoMetricCard(
+                  label: 'Terlambat',
+                  value: '${recap.lateCount}',
+                  accentColor: const Color(0xFFB45309),
+                ),
               ),
               const SizedBox(width: 8),
-              _FilterPill(
-                label: 'Terlambat (${recap.lateCount})',
-                selected: _filter == _RecapFilter.late,
-                onTap: () => setState(() => _filter = _RecapFilter.late),
+              Expanded(
+                child: _RecapBentoMetricCard(
+                  label: 'Belum Hadir',
+                  value: '${recap.absentCount}',
+                  accentColor: _kInkMuted,
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
 
-        // Attendance List or Empty State
-        if (filtered.isEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceCard,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.borderSubtle),
-            ),
-            child: AppEmptyState(
-              icon: LucideIcons.clock,
-              title: _filter == _RecapFilter.all
-                  ? 'Belum Ada Catatan Absensi'
-                  : 'Tidak Ada Data Sesuai Filter',
-              description: _filter == _RecapFilter.all
-                  ? 'Catatan presensi masuk dan pulang karyawan pada tanggal ${_formatDateLabel(_selectedDate)} akan tampil di sini.'
-                  : 'Coba pilih filter Semua atau ganti tanggal untuk melihat data presensi lainnya.',
-              actionText: !_isToday ? 'Kembali ke Hari Ini' : null,
-              onAction: !_isToday
-                  ? () => setState(() {
-                        _selectedDate = _todayDate;
-                        _filter = _RecapFilter.all;
-                      })
-                  : null,
-            ),
-          )
-        else
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceCard,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.borderSubtle),
-            ),
-            child: Column(
-              children: [
-                for (int i = 0; i < filtered.length; i++) ...[
-                  if (i > 0)
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: Color(0xFFF1F5F9),
+        // B. Soft Bento Feed Card with Sliding Pill Segmented Filter
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: _kBentoCardDecoration,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Flexible(
+                    child: Text(
+                      'Daftar Kehadiran',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: _kInkPrimary,
+                        letterSpacing: -0.15,
+                      ),
                     ),
-                  _AttendanceEntryRow(
-                    item: filtered[i],
-                    initials: _initialsFromUserName(filtered[i].employeeName),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Hadir ',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: _kBrandNavy,
+                          ),
+                        ),
+                        Text(
+                          '${recap.totalPresent}/${recap.totalEmployees}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: _kBrandNavy,
+                            fontFeatures: _tabularNums,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-              ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                height: 38,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: _kTrackBg,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedAlign(
+                      duration: animDuration,
+                      curve: Curves.easeOutCubic,
+                      alignment: switch (_filter) {
+                        _RecapFilter.onTime => Alignment.center,
+                        _RecapFilter.late => Alignment.centerRight,
+                        _RecapFilter.all => Alignment.centerLeft,
+                      },
+                      child: FractionallySizedBox(
+                        widthFactor: 1 / 3,
+                        heightFactor: 1.0,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: _kCardBg,
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x100F172A),
+                                blurRadius: 3,
+                                offset: Offset(0, 1),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildSegmentedFilterLabel(
+                            target: _RecapFilter.all,
+                            label: 'Semua (${recap.attendances.length})',
+                            animDuration: animDuration,
+                          ),
+                        ),
+                        Expanded(
+                          child: _buildSegmentedFilterLabel(
+                            target: _RecapFilter.onTime,
+                            label: 'Tepat (${recap.onTimeCount})',
+                            animDuration: animDuration,
+                          ),
+                        ),
+                        Expanded(
+                          child: _buildSegmentedFilterLabel(
+                            target: _RecapFilter.late,
+                            label: 'Telat (${recap.lateCount})',
+                            animDuration: animDuration,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (filtered.isEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 24,
+                    horizontal: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _kWellBg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: AppEmptyState(
+                    icon: LucideIcons.clock,
+                    title: _filter == _RecapFilter.all
+                        ? 'Belum Ada Catatan Absensi'
+                        : 'Tidak Ada Data Sesuai Filter',
+                    description: _filter == _RecapFilter.all
+                        ? 'Catatan presensi masuk dan pulang karyawan pada tanggal ${_formatDateLabel(_selectedDate)} akan tampil di sini.'
+                        : 'Coba pilih filter Semua atau ganti tanggal untuk melihat data presensi lainnya.',
+                    actionText: !_isToday ? 'Kembali ke Hari Ini' : null,
+                    onAction: !_isToday
+                        ? () => setState(() {
+                              _selectedDate = _todayDate;
+                              _filter = _RecapFilter.all;
+                            })
+                        : null,
+                  ),
+                )
+              else
+                Column(
+                  children: [
+                    for (int i = 0; i < filtered.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _AttendanceEntryRow(
+                        item: filtered[i],
+                        initials: extractInitials(
+                          filtered[i].employeeName,
+                          fallback: 'HR',
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSegmentedFilterLabel({
+    required _RecapFilter target,
+    required String label,
+    required Duration animDuration,
+  }) {
+    final isSelected = _filter == target;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (_filter != target) {
+          HapticFeedback.selectionClick();
+          setState(() => _filter = target);
+        }
+      },
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: AnimatedDefaultTextStyle(
+            duration: animDuration,
+            curve: Curves.easeOutCubic,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected ? _kInkPrimary : _kInkSecondary,
+              fontFeatures: _tabularNums,
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }
 
-class _RecapKpiCell extends StatelessWidget {
+class _RecapBentoMetricCard extends StatelessWidget {
   final String label;
   final String value;
   final Color accentColor;
 
-  const _RecapKpiCell({
+  const _RecapBentoMetricCard({
     required this.label,
     required this.value,
     required this.accentColor,
@@ -609,76 +798,50 @@ class _RecapKpiCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: AppColors.inkMuted,
-            ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.all(Radius.circular(18)),
+        border: Border.fromBorderSide(
+          BorderSide(color: Color(0x0E0F172A), width: 1.0),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0A0F172A),
+            blurRadius: 6,
+            offset: Offset(0, 2),
           ),
-          const SizedBox(height: 4),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyle.time(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
               color: accentColor,
+              height: 1.05,
+              fontFeatures: const [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF64748B),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FilterPill extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _FilterPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.navActive : AppColors.surfaceCard,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 38),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected ? AppColors.navActive : AppColors.borderSubtle,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : AppColors.textBody,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -702,35 +865,45 @@ class _AttendanceEntryRow extends StatelessWidget {
         : (item.isEarlyLeave ? 'Pulang Awal' : 'Tepat Waktu');
 
     final Color badgeBg = item.isLate || item.isEarlyLeave
-        ? AppColors.warningBg
-        : AppColors.successBg;
+        ? const Color(0xFFFEF3C7)
+        : const Color(0xFFDCFCE7);
     final Color badgeText = item.isLate || item.isEarlyLeave
-        ? AppColors.warningText
-        : AppColors.successText;
+        ? const Color(0xFF92400E)
+        : const Color(0xFF166534);
+    final Color avatarBg = item.isLate || item.isEarlyLeave
+        ? const Color(0xFFFEF3C7)
+        : const Color(0xFFDBEAFE);
+    final Color avatarFg = item.isLate || item.isEarlyLeave
+        ? const Color(0xFF92400E)
+        : const Color(0xFF003893);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F8FB),
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 38,
-            height: 38,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
-              borderRadius: BorderRadius.circular(12),
+              color: avatarBg,
+              borderRadius: BorderRadius.circular(11),
             ),
             alignment: Alignment.center,
             child: Text(
               initials,
-              style: const TextStyle(
-                fontSize: 12.5,
+              style: TextStyle(
+                fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: AppColors.navActive,
+                color: avatarFg,
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -740,30 +913,32 @@ class _AttendanceEntryRow extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Wrap(
-                  spacing: 10,
+                  spacing: 8,
                   runSpacing: 2,
                   children: [
                     Text(
                       'Masuk ${item.clockIn}',
-                      style: AppTextStyle.time(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.inkMuted,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                     Text(
                       'Pulang ${item.clockOut}',
-                      style: AppTextStyle.time(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.inkMuted,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -773,7 +948,7 @@ class _AttendanceEntryRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: badgeBg,
               borderRadius: BorderRadius.circular(999),
@@ -781,9 +956,10 @@ class _AttendanceEntryRow extends StatelessWidget {
             child: Text(
               statusLabel,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
                 color: badgeText,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
               ),
             ),
           ),

@@ -55,50 +55,6 @@ class OvertimeRepository {
     return [];
   }
 
-  Future<Map<String, dynamic>> applyOvertime({
-    required String date,
-    required String startTime,
-    required String endTime,
-    required String reason,
-  }) async {
-    final payload = {
-      'date': date,
-      'start_time': startTime,
-      'end_time': endTime,
-      'reason': reason,
-    };
-
-    final response = await _client.post(
-      ApiEndpoints.applyOvertime,
-      data: payload,
-    );
-
-    if (response is Map<String, dynamic>) {
-      return response;
-    }
-    return {'success': true};
-  }
-
-  Future<Map<String, dynamic>> applyOvertimeBatch({
-    required List<Map<String, dynamic>> entries,
-    required String reason,
-  }) async {
-    final payload = {
-      'entries': entries,
-      'reason': reason,
-    };
-
-    final response = await _client.post(
-      ApiEndpoints.applyOvertime,
-      data: payload,
-    );
-
-    if (response is Map<String, dynamic>) {
-      return response;
-    }
-    return {'success': true};
-  }
-
   Future<Map<String, dynamic>> submitOvertimeForm({
     required List<Map<String, dynamic>> entries,
     required String reason,

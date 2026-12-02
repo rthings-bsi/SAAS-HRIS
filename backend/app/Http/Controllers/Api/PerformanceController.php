@@ -20,39 +20,6 @@ class PerformanceController extends Controller
         protected SmartCalculationService $smartService
     ) {}
 
-    public function criteria(): JsonResponse
-    {
-        $latestPeriod = PerformancePeriod::orderBy('id_performance_periods', 'desc')->first();
-        $criteria = $latestPeriod ? $latestPeriod->getCriteriaList() : collect(PerformancePeriod::defaultCriteria());
-
-        return $this->successResponse($criteria, 'Daftar kriteria penilaian kinerja berhasil diambil.');
-    }
-
-    public function storeCriterion(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'code' => 'required|string|max:20',
-            'name' => 'required|string|max:100',
-            'type' => 'required|in:benefit,cost',
-            'weight' => 'required|numeric|min:0.01|max:100',
-            'c_min' => 'required|numeric',
-            'c_max' => 'required|numeric|gt:c_min',
-            'source_type' => 'nullable|in:manual,attendance',
-        ]);
-
-        $period = PerformancePeriod::orderBy('id_performance_periods', 'desc')->first();
-        if ($period) {
-            $criteria = $period->getCriteriaList()->toArray();
-            $maxId = collect($criteria)->max('id_performance_criteria') ?? 0;
-            $validated['id_performance_criteria'] = $maxId + 1;
-            $validated['is_active'] = true;
-            $criteria[] = $validated;
-            $period->update(['criteria_config' => $criteria]);
-        }
-
-        return $this->successResponse($validated, 'Kriteria berhasil ditambahkan.', 201);
-    }
-
     public function updateCriterion(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([
@@ -102,9 +69,8 @@ class PerformanceController extends Controller
 
     public function storePeriod(StorePerformancePeriodRequest $request): JsonResponse
     {
-        $user = $request->user();
-        if (! in_array($user?->role, ['owner', 'hr', 'manager', 'superadmin', 'super_admin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki izin untuk membuka periode penilaian.', null, 403);
+        if ($deny = $this->authorizeRoles([...self::APPROVER_ROLES, 'super_admin'], 'Akses ditolak. Anda tidak memiliki izin untuk membuka periode penilaian.', $request)) {
+            return $deny;
         }
 
         $name = trim($request->validated('name'));
@@ -154,9 +120,8 @@ class PerformanceController extends Controller
 
     public function destroyPeriod(Request $request, int $id): JsonResponse
     {
-        $user = $request->user();
-        if (! in_array($user?->role, ['owner', 'hr', 'manager', 'superadmin', 'super_admin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki izin menghapus periode penilaian.', null, 403);
+        if ($deny = $this->authorizeRoles([...self::APPROVER_ROLES, 'super_admin'], 'Akses ditolak. Anda tidak memiliki izin menghapus periode penilaian.', $request)) {
+            return $deny;
         }
 
         $period = PerformancePeriod::findOrFail($id);

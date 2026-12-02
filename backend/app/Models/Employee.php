@@ -3,14 +3,28 @@
 namespace App\Models;
 
 use App\Models\Traits\BelongsToCompany;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Employee extends Model
 {
-    use HasFactory, BelongsToCompany;
+    use BelongsToCompany;
+
+    public const DEFAULT_DEPARTMENTS = [
+        1 => ['name' => 'Teknologi Informasi', 'description' => 'Departemen IT & Software Engineering'],
+        2 => ['name' => 'Sumber Daya Manusia', 'description' => 'Human Resources & Talent Management'],
+        3 => ['name' => 'Operasional & Produksi', 'description' => 'Operasional Pabrik & Logistik'],
+        4 => ['name' => 'Keuangan & Akuntansi', 'description' => 'Finance & Accounting'],
+        5 => ['name' => 'Pemasaran & Penjualan', 'description' => 'Marketing & Sales'],
+    ];
+
+    public const DEFAULT_JOB_POSITIONS = [
+        1 => ['name' => 'Direktur Utama', 'level' => 'director'],
+        2 => ['name' => 'Manajer HRD', 'level' => 'manager'],
+        3 => ['name' => 'Software Engineer', 'level' => 'staff'],
+        4 => ['name' => 'Staff Administrasi', 'level' => 'staff'],
+        5 => ['name' => 'Operator Mesin', 'level' => 'staff'],
+    ];
 
     protected $table = 'employees';
     protected $primaryKey = 'id_employees';
@@ -39,7 +53,6 @@ class Employee extends Model
         'branch',
         'department',
         'job_position',
-        'jobPosition',
         'id_branches',
         'id_departments',
         'id_job_positions',
@@ -56,14 +69,14 @@ class Employee extends Model
         ];
     }
 
-    public function setBirthDateAttribute($value): void
+    public static function resolveDepartmentName(int|string $id): string
     {
-        $this->attributes['birth_date'] = $value ? \Carbon\Carbon::parse($value)->format('Y-m-d') : null;
+        return self::DEFAULT_DEPARTMENTS[(int) $id]['name'] ?? ('Departemen ' . $id);
     }
 
-    public function setHireDateAttribute($value): void
+    public static function resolveJobPositionName(int|string $id): string
     {
-        $this->attributes['hire_date'] = $value ? \Carbon\Carbon::parse($value)->format('Y-m-d') : null;
+        return self::DEFAULT_JOB_POSITIONS[(int) $id]['name'] ?? ('Jabatan ' . $id);
     }
 
     public function user(): BelongsTo
@@ -79,9 +92,10 @@ class Employee extends Model
     public function getBranchAttribute(): ?object
     {
         $company = $this->company;
-        if (!$company || $company->latitude === null || $company->longitude === null) {
+        if (! $company || $company->latitude === null || $company->longitude === null) {
             return null;
         }
+
         return (object) [
             'id_branches' => 1,
             'name' => $company->name,
@@ -109,51 +123,23 @@ class Employee extends Model
 
     public function getIdDepartmentsAttribute(): ?int
     {
-        if (!$this->department_name) {
+        if (! $this->department_name) {
             return null;
         }
-        $map = [
-            'Teknologi Informasi' => 1,
-            'Sumber Daya Manusia' => 2,
-            'Operasional & Produksi' => 3,
-            'Keuangan & Akuntansi' => 4,
-            'Pemasaran & Penjualan' => 5,
-        ];
-        return $map[$this->department_name] ?? 1;
+
+        $names = array_map(fn (array $dept): string => $dept['name'], self::DEFAULT_DEPARTMENTS);
+
+        return array_search($this->department_name, $names, true) ?: 1;
     }
 
     public function getIdJobPositionsAttribute(): ?int
     {
-        if (!$this->job_position_name) {
+        if (! $this->job_position_name) {
             return null;
         }
-        $map = [
-            'Direktur Utama' => 1,
-            'Manajer HRD' => 2,
-            'Software Engineer' => 3,
-            'Staff Administrasi' => 4,
-            'Operator Mesin' => 5,
-        ];
-        return $map[$this->job_position_name] ?? 3;
-    }
 
-    public function attendances(): HasMany
-    {
-        return $this->hasMany(Attendance::class, 'id_employees', 'id_employees');
-    }
+        $names = array_map(fn (array $pos): string => $pos['name'], self::DEFAULT_JOB_POSITIONS);
 
-    public function leaveRequests(): HasMany
-    {
-        return $this->hasMany(LeaveRequest::class, 'id_employees', 'id_employees');
-    }
-
-    public function payrollSlips(): HasMany
-    {
-        return $this->hasMany(PayrollSlip::class, 'id_employees', 'id_employees');
-    }
-
-    public function overtimeRequests(): HasMany
-    {
-        return $this->hasMany(OvertimeRequest::class, 'id_employees', 'id_employees');
+        return array_search($this->job_position_name, $names, true) ?: 3;
     }
 }

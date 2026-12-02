@@ -1,13 +1,14 @@
-import 'dart:math' as math;
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/widgets/request_ui_components.dart';
+import '../../../core/widgets/responsive_page_body.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../data/overtime_models.dart';
 import '../provider/overtime_provider.dart';
@@ -126,26 +127,20 @@ class _ApplyOvertimeFormScreenState
 
   DateTime _normalizeDate(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  String? _extractAttachmentName(String? url) {
-    if (url == null || url.trim().isEmpty) return null;
-    final uri = Uri.tryParse(url.trim());
-    if (uri != null && uri.pathSegments.isNotEmpty) {
-      final last = uri.pathSegments.last.trim();
-      if (last.isNotEmpty) return last;
-    }
-    return 'Lampiran tersimpan';
-  }
-
   void _applyExistingRequestValues(OvertimeRequestModel existing) {
     final typeRaw = existing.overtime_type?.trim();
     final catRaw = existing.reason_category?.trim();
 
     _overtimeType =
         (typeRaw != null && typeRaw.isNotEmpty) ? typeRaw : _overtimeTypes.first;
-    _reasonCategory =
-        (catRaw != null && catRaw.isNotEmpty) ? catRaw : _reasonCategories.first;
+    _reasonCategory = (catRaw != null && catRaw.isNotEmpty)
+        ? catRaw
+        : _reasonCategories.first;
     _reasonController.text = existing.reason;
-    _existingRemoteAttachmentName = _extractAttachmentName(existing.attachment_url);
+    final rawUrl = existing.attachment_url?.trim();
+    _existingRemoteAttachmentName = (rawUrl != null && rawUrl.isNotEmpty)
+        ? extractAttachmentFileName(rawUrl, fallback: 'Lampiran tersimpan')
+        : null;
     _removeExistingAttachment = false;
 
     _cachedSchedulesByIso.clear();
@@ -162,9 +157,7 @@ class _ApplyOvertimeFormScreenState
         final sDay = _normalizeDate(sDateRaw);
         var eDay = DateTime.tryParse(item.effectiveEndDate) ?? sDay;
         eDay = _normalizeDate(eDay);
-        if (eDay.isBefore(sDay)) {
-          eDay = sDay;
-        }
+        if (eDay.isBefore(sDay)) eDay = sDay;
 
         if (minDay == null || sDay.isBefore(minDay)) minDay = sDay;
         if (maxDay == null || sDay.isAfter(maxDay)) maxDay = sDay;
@@ -192,9 +185,8 @@ class _ApplyOvertimeFormScreenState
       _endDate = resolvedEnd;
 
       groupedSlots.forEach((iso, slots) {
-        final dayDate = slots.first.startDate;
         _cachedSchedulesByIso[iso] = OvertimeDaySchedule(
-          date: dayDate,
+          date: slots.first.startDate,
           slots: slots,
         );
       });
@@ -206,9 +198,7 @@ class _ApplyOvertimeFormScreenState
     final normStart = _normalizeDate(parsedStart);
     var slotEnd = DateTime.tryParse(existing.end_date ?? '') ?? normStart;
     slotEnd = _normalizeDate(slotEnd);
-    if (slotEnd.isBefore(normStart)) {
-      slotEnd = normStart;
-    }
+    if (slotEnd.isBefore(normStart)) slotEnd = normStart;
 
     _startDate = normStart;
     _endDate = normStart;
@@ -235,9 +225,7 @@ class _ApplyOvertimeFormScreenState
   void _applyDraftValues(OvertimeDraftModel draft, {bool notifyUi = true}) {
     final normStart = _normalizeDate(draft.startDate);
     var normEnd = _normalizeDate(draft.endDate);
-    if (normEnd.isBefore(normStart)) {
-      normEnd = normStart;
-    }
+    if (normEnd.isBefore(normStart)) normEnd = normStart;
     if (normEnd.difference(normStart).inDays + 1 > _maxSpanDays) {
       normEnd = normStart.add(const Duration(days: _maxSpanDays - 1));
     }
@@ -368,8 +356,7 @@ class _ApplyOvertimeFormScreenState
         maxBySpan.isBefore(defaultLast) ? maxBySpan : defaultLast;
     final effectiveLast =
         lastAllowed.isBefore(_startDate) ? _startDate : lastAllowed;
-    final initial =
-        _endDate.isAfter(effectiveLast) ? effectiveLast : _endDate;
+    final initial = _endDate.isAfter(effectiveLast) ? effectiveLast : _endDate;
 
     final picked = await showDatePicker(
       context: context,
@@ -380,9 +367,7 @@ class _ApplyOvertimeFormScreenState
     );
     if (picked == null || !mounted) return;
 
-    setState(() {
-      _endDate = _normalizeDate(picked);
-    });
+    setState(() => _endDate = _normalizeDate(picked));
   }
 
   Future<PickedOvertimeAttachment?> _defaultPickAttachment() async {
@@ -412,11 +397,20 @@ class _ApplyOvertimeFormScreenState
     );
   }
 
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: const Color(0xFFB91C1C),
+        ),
+      );
+  }
+
   Future<void> _pickAttachment() async {
     if (_isPickingFile) return;
-    setState(() {
-      _isPickingFile = true;
-    });
+    setState(() => _isPickingFile = true);
 
     try {
       final picker = widget.onPickAttachment ?? _defaultPickAttachment;
@@ -429,28 +423,14 @@ class _ApplyOvertimeFormScreenState
           : '';
       final ext = (file.extension ?? extFromName).toLowerCase();
       if (ext.isEmpty || !_allowedExtensions.contains(ext)) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Format berkas tidak didukung. Gunakan txt, doc, docx, xls, xlsx, pdf, jpg, png, gif, atau jpeg.',
-              ),
-              backgroundColor: Color(0xFFB91C1C),
-            ),
-          );
+        _showErrorSnackBar(
+          'Format berkas tidak didukung. Gunakan txt, doc, docx, xls, xlsx, pdf, jpg, png, gif, atau jpeg.',
+        );
         return;
       }
 
       if (file.size > _maxAttachmentBytes) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text('Ukuran berkas melebihi batas maksimal 5 MB.'),
-              backgroundColor: Color(0xFFB91C1C),
-            ),
-          );
+        _showErrorSnackBar('Ukuran berkas melebihi batas maksimal 5 MB.');
         return;
       }
 
@@ -464,19 +444,10 @@ class _ApplyOvertimeFormScreenState
       });
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Gagal memilih berkas lampiran. Coba lagi.'),
-            backgroundColor: Color(0xFFB91C1C),
-          ),
-        );
+      _showErrorSnackBar('Gagal memilih berkas lampiran. Coba lagi.');
     } finally {
       if (mounted) {
-        setState(() {
-          _isPickingFile = false;
-        });
+        setState(() => _isPickingFile = false);
       }
     }
   }
@@ -506,9 +477,7 @@ class _ApplyOvertimeFormScreenState
   String _formatFileSize(int? bytes) {
     if (bytes == null || bytes <= 0) return '';
     if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(0)} KB';
-    }
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
@@ -703,11 +672,7 @@ class _ApplyOvertimeFormScreenState
     while (!cursor.isAfter(_endDate)) {
       final iso = OvertimeSlotEntry.formatIsoDate(cursor);
       final cached = _cachedSchedulesByIso[iso];
-      if (cached != null) {
-        result.add(cached.copy());
-      } else {
-        result.add(OvertimeDaySchedule(date: cursor));
-      }
+      result.add(cached != null ? cached.copy() : OvertimeDaySchedule(date: cursor));
       cursor = cursor.add(const Duration(days: 1));
     }
     return result;
@@ -715,9 +680,7 @@ class _ApplyOvertimeFormScreenState
 
   Future<void> _goToDetailReview() async {
     if (!_hasTriedSubmit) {
-      setState(() {
-        _hasTriedSubmit = true;
-      });
+      setState(() => _hasTriedSubmit = true);
     }
     if (!_formKey.currentState!.validate()) return;
 
@@ -725,15 +688,20 @@ class _ApplyOvertimeFormScreenState
     final existingName = widget.existingRequest?.employee_name?.trim();
     final existingPos = widget.existingRequest?.employee_position?.trim();
     final empName =
-        (existingName != null && existingName.isNotEmpty) ? existingName : auth.userName;
+        (existingName != null && existingName.isNotEmpty)
+            ? existingName
+            : auth.userName;
     final empPosition = (existingPos != null && existingPos.isNotEmpty)
         ? existingPos
         : (auth.jobPositionName ?? auth.departmentName);
     final initialSchedules = _buildSchedulesForRange();
-    final hasNewAttachment = (_attachmentBytes != null && _attachmentBytes!.isNotEmpty) ||
-        (_attachmentPath != null && _attachmentPath!.isNotEmpty);
-    final activeExistingRemote =
-        _isRevision && !hasNewAttachment && !_removeExistingAttachment && _existingRemoteAttachmentName != null;
+    final hasNewAttachment =
+        (_attachmentBytes != null && _attachmentBytes!.isNotEmpty) ||
+            (_attachmentPath != null && _attachmentPath!.isNotEmpty);
+    final activeExistingRemote = _isRevision &&
+        !hasNewAttachment &&
+        !_removeExistingAttachment &&
+        _existingRemoteAttachmentName != null;
 
     final result = await Navigator.of(context).push<Object?>(
       MaterialPageRoute(
@@ -754,7 +722,8 @@ class _ApplyOvertimeFormScreenState
           draftId: _draftId,
           revisingRequestId: widget.existingRequest?.id_overtime_requests,
           allowMultiEntryRevision: _isMultiEntryRevision,
-          removeAttachment: _isRevision && _removeExistingAttachment && !hasNewAttachment,
+          removeAttachment:
+              _isRevision && _removeExistingAttachment && !hasNewAttachment,
           hasExistingRemoteAttachment: activeExistingRemote,
           initialSchedules: initialSchedules,
           onSchedulesChanged: (updated) {
@@ -773,18 +742,57 @@ class _ApplyOvertimeFormScreenState
     }
   }
 
+  Widget _buildSimpleDropdown({
+    required Key fieldKey,
+    required String value,
+    required List<String> options,
+    required ValueChanged<String> onSelected,
+  }) {
+    return DropdownButtonFormField<String>(
+      key: fieldKey,
+      initialValue: value,
+      isExpanded: true,
+      icon: const Icon(
+        LucideIcons.chevronDown,
+        size: 18,
+        color: Color(0xFF475569),
+      ),
+      decoration: requestFormInputDecoration(),
+      items: options
+          .map(
+            (opt) => DropdownMenuItem<String>(
+              value: opt,
+              child: Text(
+                opt,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.inkPrimary,
+                ),
+              ),
+            ),
+          )
+          .toList(),
+      onChanged: (val) {
+        if (val != null) onSelected(val);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authStateProvider);
-    final draftsAsync = ref.watch(localOvertimeDraftsProvider);
-    final drafts = draftsAsync.valueOrNull ?? [];
+    final drafts = ref.watch(localOvertimeDraftsProvider).valueOrNull ?? [];
     final showDraftBanner = !_isRevision &&
         widget.initialDraft == null &&
         _draftId == null &&
         drafts.isNotEmpty;
     final existingName = widget.existingRequest?.employee_name?.trim();
     final displayEmployeeName =
-        (existingName != null && existingName.isNotEmpty) ? existingName : auth.userName;
+        (existingName != null && existingName.isNotEmpty)
+            ? existingName
+            : auth.userName;
     final overtimeTypeOptions = _overtimeTypes.contains(_overtimeType)
         ? _overtimeTypes
         : [..._overtimeTypes, _overtimeType];
@@ -798,772 +806,395 @@ class _ApplyOvertimeFormScreenState
         _existingRemoteAttachmentName != null;
     final textScale =
         MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
-    final screenWidth = MediaQuery.sizeOf(context).width;
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCard,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: AppColors.surfaceCard,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        titleSpacing: 4,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1.0),
-          child: Container(
-            color: AppColors.borderSubtle,
-            height: 1.0,
-          ),
-        ),
-        title: Row(
-          children: [
-            TextButton.icon(
-              key: const Key('overtime_form_back_btn'),
-              onPressed: () => Navigator.of(context).maybePop(),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.inkPrimary,
-                minimumSize: const Size(44, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              icon: const Icon(LucideIcons.chevronLeft, size: 20),
-              label: const Text(
-                'Kembali',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                _isRevision ? 'Revisi Lembur' : 'Form Lembur',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkPrimary,
-                  letterSpacing: -0.2,
-                ),
-              ),
-            ),
-            if (screenWidth >= 380) const SizedBox(width: 72),
-          ],
-        ),
+      appBar: buildBackTitleAppBar(
+        context,
+        title: _isRevision ? 'Revisi Lembur' : 'Form Lembur',
+        backButtonKey: const Key('overtime_form_back_btn'),
+        titleFontSize: 17,
+        balanceTrailingSpace: true,
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: LayoutBuilder(
-            builder: (context, viewportConstraints) {
-              final hPad = viewportConstraints.maxWidth < 310 ? 12.0 : 20.0;
-              final effWidth =
-                  (viewportConstraints.maxWidth - (hPad * 2)) / textScale;
-              final stackDates = effWidth < 280;
+      body: ResponsivePageBody(
+        compactMidPadding: false,
+        builder: (context, viewportConstraints, hPad) {
+          final effWidth =
+              (viewportConstraints.maxWidth - (hPad * 2)) / textScale;
+          final stackDates = effWidth < 280;
 
-              return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(hPad, 18, hPad, 28),
-                child: KeyedSubtree(
-                  key: ValueKey(
-                    _draftId ??
-                        (widget.existingRequest != null
-                            ? 'revise_${widget.existingRequest!.id_overtime_requests}'
-                            : 'new_form'),
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    autovalidateMode: _hasTriedSubmit
-                        ? AutovalidateMode.onUserInteraction
-                        : AutovalidateMode.disabled,
-                    child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (showDraftBanner) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.corporateChipBg,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: AppColors.corporateChipBorder,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                LucideIcons.fileText,
-                                size: 18,
-                                color: AppColors.actionAccent,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Ada ${drafts.length} draf lembur tersimpan',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.inkPrimary,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                key: const Key('overtime_open_drafts_btn'),
-                                onPressed: () => _openDraftPickerSheet(drafts),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.actionAccent,
-                                  minimumSize: const Size(0, 44),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Buka Draf',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(hPad, 18, hPad, 28),
+            child: KeyedSubtree(
+              key: ValueKey(
+                _draftId ??
+                    (widget.existingRequest != null
+                        ? 'revise_${widget.existingRequest!.id_overtime_requests}'
+                        : 'new_form'),
+              ),
+              child: Form(
+                key: _formKey,
+                autovalidateMode: _hasTriedSubmit
+                    ? AutovalidateMode.onUserInteraction
+                    : AutovalidateMode.disabled,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (showDraftBanner) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
                         ),
-                        const SizedBox(height: 16),
-                      ],
-                      const _FieldLabel(text: 'Permintaan Untuk'),
-                      const SizedBox(height: 6),
-                      InputDecorator(
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: AppColors.surfaceCanvas,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderNeutral,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderNeutral,
-                            ),
+                        decoration: BoxDecoration(
+                          color: AppColors.corporateChipBg,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.corporateChipBorder,
                           ),
                         ),
                         child: Row(
                           children: [
+                            const Icon(
+                              LucideIcons.fileText,
+                              size: 18,
+                              color: AppColors.actionAccent,
+                            ),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                displayEmployeeName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                'Ada ${drafts.length} draf lembur tersimpan',
                                 style: const TextStyle(
-                                  fontSize: 14,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.inkPrimary,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            const Icon(
-                              LucideIcons.user,
-                              size: 18,
-                              color: Color(0xFF475569),
+                            TextButton(
+                              key: const Key('overtime_open_drafts_btn'),
+                              onPressed: () => _openDraftPickerSheet(drafts),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.actionAccent,
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                              ),
+                              child: const Text(
+                                'Buka Draf',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(height: 16),
-                      if (_isRevision && !_isMultiEntryRevision) ...[
-                        _DatePickerBox(
-                          fieldKey: const Key('overtime_start_date_btn'),
-                          label: 'Tanggal Lembur',
-                          valueText: _dateFormat.format(_startDate),
-                          onTap: _pickStartDate,
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Revisi berlaku untuk 1 jadwal (jam lintas hari diatur di rincian).',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF475569),
-                          ),
-                        ),
-                      ] else ...[
-                        _buildDatePair(stack: stackDates),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Rentang dipilih: $_selectedDaySpan hari (maks. $_maxSpanDays hari)',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF475569),
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      const _FieldLabel(text: 'Tipe Lembur'),
+                    ],
+                    RequestReadOnlyOwnerField(
+                      employeeName: displayEmployeeName,
+                    ),
+                    const SizedBox(height: 16),
+                    if (_isRevision && !_isMultiEntryRevision) ...[
+                      FormDatePickerBox(
+                        fieldKey: const Key('overtime_start_date_btn'),
+                        label: 'Tanggal Lembur',
+                        valueText: _dateFormat.format(_startDate),
+                        onTap: _pickStartDate,
+                      ),
                       const SizedBox(height: 6),
-                      DropdownButtonFormField<String>(
-                        key: const Key('overtime_type_dropdown'),
-                        initialValue: _overtimeType,
-                        isExpanded: true,
-                        icon: const Icon(
-                          LucideIcons.chevronDown,
-                          size: 18,
-                          color: Color(0xFF475569),
-                        ),
-                        decoration: _dropdownDecoration(),
-                        items: overtimeTypeOptions
-                            .map(
-                              (opt) => DropdownMenuItem<String>(
-                                value: opt,
-                                child: Text(
-                                  opt,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: AppColors.inkPrimary,
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            setState(() {
-                              _overtimeType = val;
-                            });
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      const _FieldLabel(text: 'Alasan Lembur'),
-                      const SizedBox(height: 6),
-                      DropdownButtonFormField<String>(
-                        key: const Key('overtime_reason_category_dropdown'),
-                        initialValue: _reasonCategory,
-                        isExpanded: true,
-                        icon: const Icon(
-                          LucideIcons.chevronDown,
-                          size: 18,
-                          color: Color(0xFF475569),
-                        ),
-                        decoration: _dropdownDecoration(),
-                        items: reasonCategoryOptions
-                            .map(
-                              (opt) => DropdownMenuItem<String>(
-                                value: opt,
-                                child: Text(
-                                  opt,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: AppColors.inkPrimary,
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            setState(() {
-                              _reasonCategory = val;
-                            });
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      const _FieldLabel(text: 'Keterangan'),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        key: const Key('overtime_reason_input'),
-                        controller: _reasonController,
-                        maxLines: 3,
-                        maxLength: 1000,
-                        decoration: InputDecoration(
-                          hintText: 'Tuliskan rincian pekerjaan lembur...',
-                          hintStyle: const TextStyle(
-                            fontSize: 14,
-                            color: Color(0xFF475569),
-                          ),
-                          filled: true,
-                          fillColor: Colors.white,
-                          contentPadding: const EdgeInsets.all(14),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderNeutral,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.borderNeutral,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(
-                              color: AppColors.actionAccent,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Keterangan wajib diisi.';
-                          }
-                          if (val.trim().length < 5) {
-                            return 'Keterangan minimal 5 karakter.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      const _FieldLabel(text: 'Lampiran (Opsional)'),
-                      const SizedBox(height: 8),
-                      CustomPaint(
-                        painter: _DashedRoundedRectPainter(
-                          color: AppColors.borderNeutral,
-                          strokeWidth: 1.2,
-                          radius: 10,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 16,
-                          ),
-                          child: activeAttachmentName != null
-                              ? Row(
-                                  children: [
-                                    const Icon(
-                                      LucideIcons.paperclip,
-                                      size: 18,
-                                      color: AppColors.actionAccent,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            activeAttachmentName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.inkPrimary,
-                                            ),
-                                          ),
-                                          if (isShowingExistingRemote) ...[
-                                            const SizedBox(height: 2),
-                                            const Text(
-                                              'Lampiran tersimpan saat ini',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: Color(0xFF475569),
-                                              ),
-                                            ),
-                                          ] else if (_attachmentSizeBytes !=
-                                                  null &&
-                                              _attachmentSizeBytes! > 0) ...[
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              _formatFileSize(
-                                                _attachmentSizeBytes,
-                                              ),
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                color: Color(0xFF475569),
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      key: const Key(
-                                        'overtime_remove_file_btn',
-                                      ),
-                                      tooltip: 'Hapus lampiran',
-                                      onPressed: _removeAttachment,
-                                      constraints: const BoxConstraints(
-                                        minWidth: AppDimensions.minTouchTarget,
-                                        minHeight:
-                                            AppDimensions.minTouchTarget,
-                                      ),
-                                      icon: const Icon(
-                                        LucideIcons.x,
-                                        size: 18,
-                                        color: AppColors.dangerText,
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    OutlinedButton.icon(
-                                      key: const Key('overtime_pick_file_btn'),
-                                      onPressed: _isPickingFile
-                                          ? null
-                                          : _pickAttachment,
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: AppColors.actionAccent,
-                                        backgroundColor: Colors.white,
-                                        side: const BorderSide(
-                                          color: AppColors.borderNeutral,
-                                        ),
-                                        minimumSize: const Size(140, 44),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 10,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        textStyle: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      icon: _isPickingFile
-                                          ? const SizedBox(
-                                              width: 16,
-                                              height: 16,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                              ),
-                                            )
-                                          : const Icon(
-                                              LucideIcons.plus,
-                                              size: 16,
-                                            ),
-                                      label: const Text('Pilih File'),
-                                    ),
-                                    if (_isRevision &&
-                                        _removeExistingAttachment &&
-                                        _existingRemoteAttachmentName !=
-                                            null) ...[
-                                      const SizedBox(height: 8),
-                                      Wrap(
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        spacing: 6,
-                                        children: [
-                                          const Text(
-                                            'Lampiran sebelumnya akan dihapus saat revisi disimpan.',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Color(0xFFB45309),
-                                            ),
-                                          ),
-                                          TextButton(
-                                            key: const Key(
-                                              'overtime_restore_file_btn',
-                                            ),
-                                            onPressed:
-                                                _restoreExistingAttachment,
-                                            style: TextButton.styleFrom(
-                                              foregroundColor:
-                                                  AppColors.actionAccent,
-                                              minimumSize: const Size(44, 44),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                              ),
-                                            ),
-                                            child: const Text(
-                                              'Batalkan',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ] else if (_draftPreviousAttachmentName !=
-                                            null &&
-                                        _draftPreviousAttachmentName!
-                                            .isNotEmpty) ...[
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'Lampiran draf sebelumnya: $_draftPreviousAttachmentName (pilih ulang jika diperlukan)',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFF475569),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
                       const Text(
-                        'Berkas yang Didukung: txt, doc, docx, jpg, png, gif, xls, xlsx, pdf, jpeg (maks. 5 MB)',
+                        'Revisi berlaku untuk 1 jadwal (jam lintas hari diatur di rincian).',
                         style: TextStyle(
                           fontSize: 12,
                           color: Color(0xFF475569),
-                          height: 1.35,
+                        ),
+                      ),
+                    ] else ...[
+                      RequestTwoColumnPair(
+                        stack: stackDates,
+                        verticalGap: 12,
+                        horizontalGap: 12,
+                        left: FormDatePickerBox(
+                          fieldKey: const Key('overtime_start_date_btn'),
+                          label: 'Tanggal Mulai',
+                          valueText: _dateFormat.format(_startDate),
+                          onTap: _pickStartDate,
+                        ),
+                        right: FormDatePickerBox(
+                          fieldKey: const Key('overtime_end_date_btn'),
+                          label: 'Tanggal Berakhir',
+                          valueText: _dateFormat.format(_endDate),
+                          onTap: _pickEndDate,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Rentang dipilih: $_selectedDaySpan hari (maks. $_maxSpanDays hari)',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF475569),
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ),
-              );
-            },
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceCard,
-            border: Border(
-              top: BorderSide(color: AppColors.borderSubtle, width: 1),
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-          child: Align(
-            heightFactor: 1.0,
-            alignment: Alignment.center,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  key: const Key('overtime_next_step_btn'),
-                  onPressed: _goToDetailReview,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.actionAccent,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    minimumSize: const Size(double.infinity, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                    const SizedBox(height: 16),
+                    const FormFieldLabel(text: 'Tipe Lembur'),
+                    const SizedBox(height: 6),
+                    _buildSimpleDropdown(
+                      fieldKey: const Key('overtime_type_dropdown'),
+                      value: _overtimeType,
+                      options: overtimeTypeOptions,
+                      onSelected: (val) => setState(() => _overtimeType = val),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                    const SizedBox(height: 16),
+                    const FormFieldLabel(text: 'Alasan Lembur'),
+                    const SizedBox(height: 6),
+                    _buildSimpleDropdown(
+                      fieldKey: const Key('overtime_reason_category_dropdown'),
+                      value: _reasonCategory,
+                      options: reasonCategoryOptions,
+                      onSelected: (val) =>
+                          setState(() => _reasonCategory = val),
                     ),
-                  ),
-                  child: const Text('Lanjut'),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  InputDecoration _dropdownDecoration() {
-    return InputDecoration(
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.borderNeutral),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: AppColors.borderNeutral),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(
-          color: AppColors.actionAccent,
-          width: 1.5,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDatePair({required bool stack}) {
-    final startField = _DatePickerBox(
-      fieldKey: const Key('overtime_start_date_btn'),
-      label: 'Tanggal Mulai',
-      valueText: _dateFormat.format(_startDate),
-      onTap: _pickStartDate,
-    );
-    final endField = _DatePickerBox(
-      fieldKey: const Key('overtime_end_date_btn'),
-      label: 'Tanggal Berakhir',
-      valueText: _dateFormat.format(_endDate),
-      onTap: _pickEndDate,
-    );
-
-    if (stack) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          startField,
-          const SizedBox(height: 12),
-          endField,
-        ],
-      );
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: startField),
-        const SizedBox(width: 12),
-        Expanded(child: endField),
-      ],
-    );
-  }
-}
-
-class _FieldLabel extends StatelessWidget {
-  final String text;
-
-  const _FieldLabel({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: AppColors.inkPrimary,
-      ),
-    );
-  }
-}
-
-class _DatePickerBox extends StatelessWidget {
-  final Key? fieldKey;
-  final String label;
-  final String valueText;
-  final VoidCallback onTap;
-
-  const _DatePickerBox({
-    this.fieldKey,
-    required this.label,
-    required this.valueText,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _FieldLabel(text: label),
-        const SizedBox(height: 6),
-        InkWell(
-          key: fieldKey,
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AppDimensions.minTouchTarget,
-            ),
-            child: InputDecorator(
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 11,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.borderNeutral),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: AppColors.borderNeutral),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      valueText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.inkPrimary,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                    const SizedBox(height: 16),
+                    const FormFieldLabel(text: 'Keterangan'),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      key: const Key('overtime_reason_input'),
+                      controller: _reasonController,
+                      maxLines: 3,
+                      maxLength: 1000,
+                      decoration: requestFormInputDecoration(
+                        hintText: 'Tuliskan rincian pekerjaan lembur...',
+                        contentPadding: const EdgeInsets.all(14),
+                      ),
+                      validator: (val) {
+                        if (val == null || val.trim().isEmpty) {
+                          return 'Keterangan wajib diisi.';
+                        }
+                        if (val.trim().length < 5) {
+                          return 'Keterangan minimal 5 karakter.';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    const FormFieldLabel(text: 'Lampiran (Opsional)'),
+                    const SizedBox(height: 8),
+                    CustomPaint(
+                      painter: const DashedRoundedRectPainter(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 16,
+                        ),
+                        child: activeAttachmentName != null
+                            ? Row(
+                                children: [
+                                  const Icon(
+                                    LucideIcons.paperclip,
+                                    size: 18,
+                                    color: AppColors.actionAccent,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          activeAttachmentName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.inkPrimary,
+                                          ),
+                                        ),
+                                        if (isShowingExistingRemote) ...[
+                                          const SizedBox(height: 2),
+                                          const Text(
+                                            'Lampiran tersimpan saat ini',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xFF475569),
+                                            ),
+                                          ),
+                                        ] else if (_attachmentSizeBytes !=
+                                                null &&
+                                            _attachmentSizeBytes! > 0) ...[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            _formatFileSize(
+                                              _attachmentSizeBytes,
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xFF475569),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    key: const Key('overtime_remove_file_btn'),
+                                    tooltip: 'Hapus lampiran',
+                                    onPressed: _removeAttachment,
+                                    constraints: const BoxConstraints(
+                                      minWidth: AppDimensions.minTouchTarget,
+                                      minHeight: AppDimensions.minTouchTarget,
+                                    ),
+                                    icon: const Icon(
+                                      LucideIcons.x,
+                                      size: 18,
+                                      color: AppColors.dangerText,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  OutlinedButton.icon(
+                                    key: const Key('overtime_pick_file_btn'),
+                                    onPressed: _isPickingFile
+                                        ? null
+                                        : _pickAttachment,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.actionAccent,
+                                      backgroundColor: Colors.white,
+                                      side: const BorderSide(
+                                        color: AppColors.borderNeutral,
+                                      ),
+                                      minimumSize: const Size(140, 44),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 10,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      textStyle: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    icon: _isPickingFile
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            LucideIcons.plus,
+                                            size: 16,
+                                          ),
+                                    label: const Text('Pilih File'),
+                                  ),
+                                  if (_isRevision &&
+                                      _removeExistingAttachment &&
+                                      _existingRemoteAttachmentName !=
+                                          null) ...[
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 6,
+                                      children: [
+                                        const Text(
+                                          'Lampiran sebelumnya akan dihapus saat revisi disimpan.',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xFFB45309),
+                                          ),
+                                        ),
+                                        TextButton(
+                                          key: const Key(
+                                            'overtime_restore_file_btn',
+                                          ),
+                                          onPressed: _restoreExistingAttachment,
+                                          style: TextButton.styleFrom(
+                                            foregroundColor:
+                                                AppColors.actionAccent,
+                                            minimumSize: const Size(44, 44),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Batalkan',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ] else if (_draftPreviousAttachmentName !=
+                                          null &&
+                                      _draftPreviousAttachmentName!
+                                          .isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Lampiran draf sebelumnya: $_draftPreviousAttachmentName (pilih ulang jika diperlukan)',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF475569),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(
-                    LucideIcons.calendar,
-                    size: 16,
-                    color: Color(0xFF475569),
-                  ),
-                ],
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Berkas yang Didukung: txt, doc, docx, jpg, png, gif, xls, xlsx, pdf, jpeg (maks. 5 MB)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF475569),
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
+          );
+        },
+      ),
+      bottomNavigationBar: RequestStickyBottomBar(
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            key: const Key('overtime_next_step_btn'),
+            onPressed: _goToDetailReview,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.actionAccent,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              minimumSize: const Size(double.infinity, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: const Text('Lanjut'),
           ),
         ),
-      ],
+      ),
     );
-  }
-}
-
-class _DashedRoundedRectPainter extends CustomPainter {
-  final Color color;
-  final double strokeWidth;
-  final double radius;
-
-  const _DashedRoundedRectPainter({
-    required this.color,
-    required this.strokeWidth,
-    required this.radius,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke;
-
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(radius),
-    );
-    final path = Path()..addRRect(rrect);
-
-    const dashWidth = 5.0;
-    const dashSpace = 4.0;
-    for (final metric in path.computeMetrics()) {
-      double distance = 0;
-      while (distance < metric.length) {
-        final next = math.min(distance + dashWidth, metric.length);
-        canvas.drawPath(metric.extractPath(distance, next), paint);
-        distance = next + dashSpace;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedRoundedRectPainter oldDelegate) {
-    return oldDelegate.color != color ||
-        oldDelegate.strokeWidth != strokeWidth ||
-        oldDelegate.radius != radius;
   }
 }

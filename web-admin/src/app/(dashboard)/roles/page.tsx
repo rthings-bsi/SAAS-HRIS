@@ -5,8 +5,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ShieldCheck,
   AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
   Briefcase,
   Building,
   Edit2,
@@ -30,9 +28,7 @@ import {
   Award,
   Smartphone,
   KeyRound,
-  Sparkles,
   ArrowRight,
-  Filter,
   X,
   Shield,
   Layers,
@@ -40,11 +36,14 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { ToastBanner, useToast } from "@/components/ui/ToastBanner";
 import { TableSkeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { apiClient, ApiError } from "@/lib/axios";
+import { unwrapList } from "@/lib/utils";
 import type {
   ApiResponse,
   User as UserType,
@@ -132,52 +131,31 @@ export default function RolesPage() {
 function RolesContent() {
   const queryClient = useQueryClient();
 
-  // Active Tab: "roles" (Konfigurasi & Tambah Role) | "users" (Penugasan Role Pengguna)
   const [activeTab, setActiveTab] = useState<"roles" | "users">("roles");
-
-  // Filter State in Users Tab
   const [selectedRoleFilter, setSelectedRoleFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  // Status feedback toast/notice
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const { toast, showToast, dismiss: dismissToast } = useToast(4500);
 
-  // Edit User Role Modal State
   const [isUserRoleModalOpen, setIsUserRoleModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserType | null>(null);
   const [newRoleForUser, setNewRoleForUser] = useState<UserRole>("employee");
   const [userRoleModalError, setUserRoleModalError] = useState<string | null>(null);
-
-  // Toggle User Active Status State
   const [togglingUser, setTogglingUser] = useState<UserType | null>(null);
 
-  // Create Custom Role Modal State
-  const [isAddRoleModalOpen, setIsAddRoleModalOpen] = useState(false);
-  const [addRoleName, setAddRoleName] = useState("");
-  const [addRoleKey, setAddRoleKey] = useState("");
-  const [addRoleDescription, setAddRoleDescription] = useState("");
-  const [addRoleBadgeClass, setAddRoleBadgeClass] = useState(BADGE_COLOR_OPTIONS[0].value);
-  const [addRolePermissions, setAddRolePermissions] = useState<string[]>([]);
-  const [addRoleError, setAddRoleError] = useState<string | null>(null);
-  const [addPermSearchQuery, setAddPermSearchQuery] = useState("");
-
-  // Configure / Edit Role Modal State
-  const [isEditRoleModalOpen, setIsEditRoleModalOpen] = useState(false);
+  const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<RoleItem | null>(null);
-  const [editRoleLabel, setEditRoleLabel] = useState("");
-  const [editRoleDescription, setEditRoleDescription] = useState("");
-  const [editRoleBadgeClass, setEditRoleBadgeClass] = useState("");
-  const [editRolePermissions, setEditRolePermissions] = useState<string[]>([]);
-  const [editRoleError, setEditRoleError] = useState<string | null>(null);
-  const [editPermSearchQuery, setEditPermSearchQuery] = useState("");
+  const [roleName, setRoleName] = useState("");
+  const [roleKey, setRoleKey] = useState("");
+  const [roleDescription, setRoleDescription] = useState("");
+  const [roleBadgeClass, setRoleBadgeClass] = useState(BADGE_COLOR_OPTIONS[0].value);
+  const [rolePermissions, setRolePermissions] = useState<string[]>([]);
+  const [roleFormError, setRoleFormError] = useState<string | null>(null);
+  const [permSearchQuery, setPermSearchQuery] = useState("");
 
-  // Delete Custom Role Modal State
   const [deletingRole, setDeletingRole] = useState<RoleItem | null>(null);
-
-  // Reset Roles Confirmation Modal State
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
 
-  // 1. Query: Roles Configuration & Available Permissions
   const {
     data: rolesData,
     isLoading: isLoadingRoles,
@@ -198,7 +176,6 @@ function RolesContent() {
   const roles = rolesData?.roles || [];
   const availablePermissions: PermissionCategory[] = rolesData?.available_permissions || [];
 
-  // 2. Query: Users List
   const {
     data: users = [],
     isLoading: isLoadingUsers,
@@ -209,20 +186,14 @@ function RolesContent() {
     queryKey: ["users-roles"],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<UserType[]>>("/users");
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<UserType>(response.data.data) : [];
     },
   });
 
-  // Notice Helper
-  const triggerNotice = (msg: string) => {
-    setActionNotice(msg);
-    setTimeout(() => setActionNotice(null), 4500);
+  const triggerNotice = (msg: string, type: "success" | "error" = "success") => {
+    showToast(type, msg);
   };
 
-  // 3. Mutation: Update User's Assigned Role
   const updateUserRoleMutation = useMutation({
     mutationFn: async ({ userId, role }: { userId: number; role: UserRole }) => {
       const response = await apiClient.put<ApiResponse<UserType>>(`/users/${userId}/role`, {
@@ -243,17 +214,14 @@ function RolesContent() {
       }
     },
     onError: (err: unknown) => {
-      if (err instanceof ApiError) {
+      if (err instanceof ApiError || err instanceof Error) {
         setUserRoleModalError(err.message || "Gagal memperbarui role.");
-      } else if (err instanceof Error) {
-        setUserRoleModalError(err.message || "Terjadi kesalahan pada server.");
       } else {
         setUserRoleModalError("Terjadi kendala saat mengubah role.");
       }
     },
   });
 
-  // 4. Mutation: Toggle User Status
   const toggleStatusMutation = useMutation({
     mutationFn: async (userId: number) => {
       const response = await apiClient.put<ApiResponse<UserType>>(`/users/${userId}/status`);
@@ -267,13 +235,26 @@ function RolesContent() {
       }
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Gagal mengubah status akun.";
       setTogglingUser(null);
-      triggerNotice(msg);
+      triggerNotice(err instanceof Error ? err.message : "Gagal mengubah status akun.", "error");
     },
   });
 
-  // 5. Mutation: Create Custom Role
+  const closeRoleModal = () => {
+    setIsRoleModalOpen(false);
+    setEditingRole(null);
+    setRoleFormError(null);
+    setPermSearchQuery("");
+  };
+
+  const handleRoleMutationError = (err: unknown, fallback: string) => {
+    if (err instanceof ApiError || err instanceof Error) {
+      setRoleFormError(err.message || fallback);
+    } else {
+      setRoleFormError(fallback);
+    }
+  };
+
   const createRoleMutation = useMutation({
     mutationFn: async (payload: {
       name: string;
@@ -287,31 +268,16 @@ function RolesContent() {
     },
     onSuccess: (data) => {
       if (data.success) {
-        setIsAddRoleModalOpen(false);
-        setAddRoleName("");
-        setAddRoleKey("");
-        setAddRoleDescription("");
-        setAddRolePermissions([]);
-        setAddRoleError(null);
-        setAddPermSearchQuery("");
+        closeRoleModal();
         triggerNotice(data.message || "Role kustom berhasil ditambahkan.");
         queryClient.invalidateQueries({ queryKey: ["roles-configuration"] });
       } else {
-        setAddRoleError(data.message || "Gagal menambahkan role.");
+        setRoleFormError(data.message || "Gagal menambahkan role.");
       }
     },
-    onError: (err: unknown) => {
-      if (err instanceof ApiError) {
-        setAddRoleError(err.message || "Gagal menambahkan role.");
-      } else if (err instanceof Error) {
-        setAddRoleError(err.message || "Terjadi kendala saat menyimpan data role.");
-      } else {
-        setAddRoleError("Terjadi kesalahan sistem saat membuat role.");
-      }
-    },
+    onError: (err: unknown) => handleRoleMutationError(err, "Terjadi kesalahan sistem saat membuat role."),
   });
 
-  // 6. Mutation: Update Role Configuration & Permissions
   const updateRoleConfigMutation = useMutation({
     mutationFn: async ({
       key,
@@ -330,28 +296,16 @@ function RolesContent() {
     },
     onSuccess: (data) => {
       if (data.success) {
-        setIsEditRoleModalOpen(false);
-        setEditingRole(null);
-        setEditRoleError(null);
-        setEditPermSearchQuery("");
+        closeRoleModal();
         triggerNotice(data.message || "Konfigurasi role berhasil diperbarui.");
         queryClient.invalidateQueries({ queryKey: ["roles-configuration"] });
       } else {
-        setEditRoleError(data.message || "Gagal menyimpan konfigurasi role.");
+        setRoleFormError(data.message || "Gagal menyimpan konfigurasi role.");
       }
     },
-    onError: (err: unknown) => {
-      if (err instanceof ApiError) {
-        setEditRoleError(err.message || "Gagal menyimpan konfigurasi role.");
-      } else if (err instanceof Error) {
-        setEditRoleError(err.message || "Terjadi kendala pada server.");
-      } else {
-        setEditRoleError("Terjadi kesalahan sistem saat memperbarui role.");
-      }
-    },
+    onError: (err: unknown) => handleRoleMutationError(err, "Terjadi kesalahan sistem saat memperbarui role."),
   });
 
-  // 7. Mutation: Delete Custom Role
   const deleteRoleMutation = useMutation({
     mutationFn: async (key: string) => {
       const response = await apiClient.delete<ApiResponse<null>>(`/roles/${key}`);
@@ -363,17 +317,15 @@ function RolesContent() {
         triggerNotice(data.message || "Role berhasil dihapus.");
         queryClient.invalidateQueries({ queryKey: ["roles-configuration"] });
       } else {
-        triggerNotice(data.message || "Gagal menghapus role.");
+        triggerNotice(data.message || "Gagal menghapus role.", "error");
       }
     },
     onError: (err: unknown) => {
       setDeletingRole(null);
-      const msg = err instanceof Error ? err.message : "Gagal menghapus role.";
-      triggerNotice(msg);
+      triggerNotice(err instanceof Error ? err.message : "Gagal menghapus role.", "error");
     },
   });
 
-  // 8. Mutation: Reset Roles to Factory Default
   const resetRolesMutation = useMutation({
     mutationFn: async () => {
       const response = await apiClient.post<ApiResponse<RoleItem[]>>("/roles/reset");
@@ -388,12 +340,10 @@ function RolesContent() {
     },
     onError: (err: unknown) => {
       setIsResetConfirmOpen(false);
-      const msg = err instanceof Error ? err.message : "Gagal mereset konfigurasi role.";
-      triggerNotice(msg);
+      triggerNotice(err instanceof Error ? err.message : "Gagal mereset konfigurasi role.", "error");
     },
   });
 
-  // Handlers for User Role Assignment
   const handleOpenUserRoleModal = (user: UserType) => {
     setSelectedUser(user);
     setNewRoleForUser(user.role);
@@ -411,95 +361,61 @@ function RolesContent() {
     });
   };
 
-  // Handlers for Role Configuration Modal
-  const handleOpenEditRoleModal = (role: RoleItem) => {
+  const handleOpenRoleModal = (role: RoleItem | null) => {
     setEditingRole(role);
-    setEditRoleLabel(role.label);
-    setEditRoleDescription(role.description || "");
-    setEditRoleBadgeClass(role.badgeClass || BADGE_COLOR_OPTIONS[0].value);
-    setEditRolePermissions([...(role.permissions || [])]);
-    setEditRoleError(null);
-    setEditPermSearchQuery("");
-    setIsEditRoleModalOpen(true);
+    setRoleName(role ? role.label : "");
+    setRoleKey(role ? role.key : "");
+    setRoleDescription(role ? role.description || "" : "");
+    setRoleBadgeClass(role?.badgeClass || BADGE_COLOR_OPTIONS[0].value);
+    setRolePermissions(role ? [...(role.permissions || [])] : ["dashboard.view"]);
+    setRoleFormError(null);
+    setPermSearchQuery("");
+    setIsRoleModalOpen(true);
   };
 
-  const handleSaveRoleConfig = (e: React.FormEvent) => {
+  const handleSaveRole = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingRole) return;
-    setEditRoleError(null);
-    updateRoleConfigMutation.mutate({
-      key: editingRole.key,
-      payload: {
-        label: editRoleLabel,
-        description: editRoleDescription,
-        badgeClass: editRoleBadgeClass,
-        permissions: editRolePermissions,
-      },
-    });
-  };
-
-  // Handlers for Add Role Modal
-  const handleOpenAddRoleModal = () => {
-    setAddRoleName("");
-    setAddRoleKey("");
-    setAddRoleDescription("");
-    setAddRoleBadgeClass(BADGE_COLOR_OPTIONS[0].value);
-    setAddRolePermissions(["dashboard.view"]);
-    setAddRoleError(null);
-    setAddPermSearchQuery("");
-    setIsAddRoleModalOpen(true);
-  };
-
-  const handleSaveAddRole = (e: React.FormEvent) => {
-    e.preventDefault();
-    setAddRoleError(null);
-    if (!addRoleName.trim()) {
-      setAddRoleError("Nama role wajib diisi.");
+    setRoleFormError(null);
+    if (!roleName.trim()) {
+      setRoleFormError("Nama role wajib diisi.");
       return;
     }
-    createRoleMutation.mutate({
-      name: addRoleName.trim(),
-      key: addRoleKey.trim() || addRoleName.trim().toLowerCase().replace(/\s+/g, "_"),
-      description: addRoleDescription.trim(),
-      badgeClass: addRoleBadgeClass,
-      permissions: addRolePermissions,
-    });
-  };
 
-  // Permission selection toggle helper
-  const togglePermission = (
-    currentList: string[],
-    setList: React.Dispatch<React.SetStateAction<string[]>>,
-    permKey: string
-  ) => {
-    if (currentList.includes(permKey)) {
-      setList(currentList.filter((k) => k !== permKey));
+    if (editingRole) {
+      updateRoleConfigMutation.mutate({
+        key: editingRole.key,
+        payload: {
+          label: roleName,
+          description: roleDescription,
+          badgeClass: roleBadgeClass,
+          permissions: rolePermissions,
+        },
+      });
     } else {
-      setList([...currentList, permKey]);
+      createRoleMutation.mutate({
+        name: roleName.trim(),
+        key: roleKey.trim() || roleName.trim().toLowerCase().replace(/\s+/g, "_"),
+        description: roleDescription.trim(),
+        badgeClass: roleBadgeClass,
+        permissions: rolePermissions,
+      });
     }
   };
 
-  const toggleCategoryPermissions = (
-    currentList: string[],
-    setList: React.Dispatch<React.SetStateAction<string[]>>,
-    catPermissions: { key: string }[]
-  ) => {
+  const togglePermission = (permKey: string) => {
+    setRolePermissions((prev) =>
+      prev.includes(permKey) ? prev.filter((k) => k !== permKey) : [...prev, permKey]
+    );
+  };
+
+  const toggleCategoryPermissions = (catPermissions: { key: string }[]) => {
     const catKeys = catPermissions.map((p) => p.key);
-    const allSelected = catKeys.every((k) => currentList.includes(k));
-
-    if (allSelected) {
-      setList(currentList.filter((k) => !catKeys.includes(k)));
-    } else {
-      const merged = Array.from(new Set([...currentList, ...catKeys]));
-      setList(merged);
-    }
+    setRolePermissions((prev) =>
+      catKeys.every((k) => prev.includes(k))
+        ? prev.filter((k) => !catKeys.includes(k))
+        : Array.from(new Set([...prev, ...catKeys]))
+    );
   };
-
-  // Dynamic user count by role
-  const roleCounts: Record<string, number> = {};
-  roles.forEach((r) => {
-    roleCounts[r.key] = r.user_count || 0;
-  });
 
   // Switch to users tab with a preselected filter
   const handleViewUsersForRole = (roleKey: string) => {
@@ -541,7 +457,6 @@ function RolesContent() {
     );
   };
 
-  // Thematic styling per role
   const getRoleMeta = (roleKey: string) => {
     switch (roleKey) {
       case "superadmin":
@@ -552,9 +467,6 @@ function RolesContent() {
           iconColor: "text-purple-600",
           iconBg: "bg-purple-50 border-purple-200/80 text-purple-700",
           cardBorderHover: "hover:border-purple-300",
-          gradientBar: "from-purple-500 to-indigo-600",
-          accentRing: "ring-purple-500/20",
-          badgeColor: "bg-purple-50 text-purple-700 border-purple-200/80",
         };
       case "hr":
         return {
@@ -562,9 +474,6 @@ function RolesContent() {
           iconColor: "text-indigo-600",
           iconBg: "bg-indigo-50 border-indigo-200/80 text-indigo-700",
           cardBorderHover: "hover:border-indigo-300",
-          gradientBar: "from-indigo-500 to-blue-600",
-          accentRing: "ring-indigo-500/20",
-          badgeColor: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
         };
       case "manager":
         return {
@@ -572,9 +481,6 @@ function RolesContent() {
           iconColor: "text-amber-600",
           iconBg: "bg-amber-50 border-amber-200/80 text-amber-700",
           cardBorderHover: "hover:border-amber-300",
-          gradientBar: "from-amber-500 to-orange-500",
-          accentRing: "ring-amber-500/20",
-          badgeColor: "bg-amber-50 text-amber-700 border-amber-200/80",
         };
       case "employee":
         return {
@@ -582,9 +488,6 @@ function RolesContent() {
           iconColor: "text-emerald-600",
           iconBg: "bg-emerald-50 border-emerald-200/80 text-emerald-700",
           cardBorderHover: "hover:border-emerald-300",
-          gradientBar: "from-emerald-500 to-teal-600",
-          accentRing: "ring-emerald-500/20",
-          badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
         };
       default:
         return {
@@ -592,9 +495,6 @@ function RolesContent() {
           iconColor: "text-blue-600",
           iconBg: "bg-blue-50 border-blue-200/80 text-blue-700",
           cardBorderHover: "hover:border-blue-300",
-          gradientBar: "from-blue-500 to-cyan-600",
-          accentRing: "ring-blue-500/20",
-          badgeColor: "bg-blue-50 text-blue-700 border-blue-200/80",
         };
     }
   };
@@ -642,7 +542,7 @@ function RolesContent() {
               variant="primary"
               size="sm"
               leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
-              onClick={handleOpenAddRoleModal}
+              onClick={() => handleOpenRoleModal(null)}
               className="text-xs font-bold shadow-xs cursor-pointer active:scale-[0.98]"
             >
               Tambah Role Baru
@@ -651,26 +551,7 @@ function RolesContent() {
         </div>
       </div>
 
-      {/* Global Status Feedback Notice */}
-      {actionNotice && (
-        <div
-          role="status"
-          className="rounded-2xl border border-emerald-200/90 bg-emerald-50/90 backdrop-blur-sm p-4 text-xs text-emerald-800 flex items-center justify-between gap-2.5 shadow-2xs animate-fade-in-up"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" aria-hidden="true" />
-            <p className="font-semibold truncate">{actionNotice}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            className="p-1 rounded-lg text-emerald-600 hover:bg-emerald-100/70 transition-colors cursor-pointer"
-            aria-label="Tutup notifikasi"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+      <ToastBanner toast={toast} onDismiss={dismissToast} />
 
       {/* 2. EXECUTIVE METRICS BAR: CLEAN, PURPOSEFUL HIERARCHY */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
@@ -821,9 +702,6 @@ function RolesContent() {
         </div>
       </div>
 
-      {/* ======================================================== */}
-      {/* TAB 1: KONFIGURASI ROLE & HAK AKSES                      */}
-      {/* ======================================================== */}
       {activeTab === "roles" && (
         <div className="space-y-6">
           {isLoadingRoles ? (
@@ -985,7 +863,7 @@ function RolesContent() {
                         variant="secondary"
                         size="sm"
                         leftIcon={<Settings2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />}
-                        onClick={() => handleOpenEditRoleModal(role)}
+                        onClick={() => handleOpenRoleModal(role)}
                         className="text-xs font-semibold flex-1 justify-center active:scale-[0.98] cursor-pointer"
                       >
                         Atur Hak Akses & Wewenang
@@ -1012,9 +890,6 @@ function RolesContent() {
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* TAB 2: DAFTAR PENGGUNA & PENUGASAN ROLE                  */}
-      {/* ======================================================== */}
       {activeTab === "users" && (
         <Card className="shadow-2xs overflow-hidden">
           <CardHeader className="p-5 sm:p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -1025,7 +900,6 @@ function RolesContent() {
               </p>
             </div>
 
-            {/* User Search Input */}
             <div className="relative w-full md:w-72">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -1047,8 +921,7 @@ function RolesContent() {
             </div>
           </CardHeader>
 
-          {/* Role Filter Chips Bar */}
-          <div className="px-5 sm:px-6 py-3 border-b border-slate-100 bg-slate-50/60 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+          <div className="px-5 sm:px-6 py-3 border-b border-slate-100 bg-slate-50/60 flex items-center gap-1.5 overflow-x-auto">
             <button
               type="button"
               onClick={() => setSelectedRoleFilter("all")}
@@ -1061,7 +934,7 @@ function RolesContent() {
               Semua Akun ({users.length})
             </button>
             {roles.map((r) => {
-              const count = roleCounts[r.key] || 0;
+              const count = r.user_count || 0;
               const isSelected = selectedRoleFilter === r.key;
               return (
                 <button
@@ -1260,334 +1133,88 @@ function RolesContent() {
         </Card>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL: TAMBAH ROLE BARU (UI/UX PRO MAX)                  */}
-      {/* ======================================================== */}
       <Modal
-        isOpen={isAddRoleModalOpen}
-        onClose={() => setIsAddRoleModalOpen(false)}
-        title="Tambah Role Kustom Baru"
-        description="Buat role wewenang baru dan tetapkan izin modul operasional untuk organisasi Anda."
+        isOpen={isRoleModalOpen}
+        onClose={closeRoleModal}
+        title={editingRole ? `Konfigurasi Role: ${editingRole.label}` : "Tambah Role Kustom Baru"}
+        description={
+          editingRole
+            ? "Atur nama tampilan, deskripsi wewenang, dan izin akses modul operasional untuk role ini."
+            : "Buat role wewenang baru dan tetapkan izin modul operasional untuk organisasi Anda."
+        }
         maxWidth="2xl"
         footer={
           <div className="flex items-center justify-between w-full">
             <span className="text-xs text-slate-500 font-medium hidden sm:inline-block">
-              <strong className="text-slate-800">{addRolePermissions.length}</strong> izin modul dipilih
+              <strong className="text-slate-800">{rolePermissions.length}</strong>{" "}
+              {editingRole ? "izin modul aktif" : "izin modul dipilih"}
             </span>
             <div className="flex items-center justify-end gap-2.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setIsAddRoleModalOpen(false)}
-              >
+              <Button type="button" variant="secondary" size="sm" onClick={closeRoleModal}>
                 Batal
               </Button>
               <Button
-                form="add-role-form"
+                form="role-config-form"
                 type="submit"
                 variant="primary"
                 size="sm"
-                isLoading={createRoleMutation.isPending}
+                isLoading={createRoleMutation.isPending || updateRoleConfigMutation.isPending}
               >
-                Simpan Role Baru
+                {editingRole ? "Simpan Konfigurasi" : "Simpan Role Baru"}
               </Button>
             </div>
           </div>
         }
       >
-        <form id="add-role-form" onSubmit={handleSaveAddRole} className="space-y-5">
-          {addRoleError && (
+        <form id="role-config-form" onSubmit={handleSaveRole} className="space-y-5">
+          {roleFormError && (
             <div
               role="alert"
               className="rounded-2xl border border-rose-200/80 bg-rose-50/80 p-3.5 text-xs text-rose-700 flex items-start gap-2 animate-fade-in-up"
             >
               <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
-              <p className="font-semibold">{addRoleError}</p>
+              <p className="font-semibold">{roleFormError}</p>
             </div>
           )}
 
-          {/* Role Identifiers */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Nama Role <span className="text-rose-500">*</span>
+                {editingRole ? "Nama Tampilan Role" : "Nama Role"}{" "}
+                <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
-                placeholder="Contoh: Finance & Accounting"
-                value={addRoleName}
+                placeholder={editingRole ? undefined : "Contoh: Finance & Accounting"}
+                value={roleName}
                 onChange={(e) => {
-                  setAddRoleName(e.target.value);
-                  if (!addRoleKey) {
-                    setAddRoleKey(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "_"));
+                  setRoleName(e.target.value);
+                  if (!editingRole && !roleKey) {
+                    setRoleKey(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "_"));
                   }
                 }}
-                className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 transition-all shadow-2xs"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Kode Identitas Slug (Unik)
-              </label>
-              <input
-                type="text"
-                placeholder="Contoh: finance"
-                value={addRoleKey}
-                onChange={(e) => setAddRoleKey(e.target.value.toLowerCase().replace(/[^a-z0-9_\-]/g, ""))}
-                className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 font-mono transition-all shadow-2xs"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Deskripsi Wewenang
-            </label>
-            <input
-              type="text"
-              placeholder="Contoh: Pengelola kompensasi gaji dan verifikasi data payroll pegawai."
-              value={addRoleDescription}
-              onChange={(e) => setAddRoleDescription(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 transition-all shadow-2xs"
-            />
-          </div>
-
-          {/* Badge Color Swatches with Live Preview */}
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-slate-800">
-                Pilihan Warna Badge Tampilan
-              </label>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-slate-400">Pratinjau:</span>
-                <span className={`px-2.5 py-0.5 rounded-lg border text-xs font-bold ${addRoleBadgeClass}`}>
-                  {addRoleName.trim() || "Nama Role"}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {BADGE_COLOR_OPTIONS.map((badge) => {
-                const isSelected = addRoleBadgeClass === badge.value;
-                return (
-                  <button
-                    key={badge.label}
-                    type="button"
-                    onClick={() => setAddRoleBadgeClass(badge.value)}
-                    className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                      isSelected
-                        ? "border-emerald-600 ring-2 ring-emerald-600/20 bg-white shadow-2xs"
-                        : "border-slate-200/90 hover:border-slate-300 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className={`w-2.5 h-2.5 rounded-full ${badge.dot}`} />
-                      <span className="text-[11px] text-slate-700">{badge.label}</span>
-                    </div>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Categorized Permission Matrix */}
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-800">
-                  Pilih Hak Akses Modul Operasional
-                </label>
-                <span className="text-[11px] text-slate-400 font-normal">
-                  Pilih wewenang yang diizinkan untuk role ini.
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2.5 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const allKeys = availablePermissions.flatMap((c) => c.permissions.map((p) => p.key));
-                    setAddRolePermissions(allKeys);
-                  }}
-                  className="text-emerald-700 hover:underline font-bold cursor-pointer"
-                >
-                  Pilih Semua
-                </button>
-                <span className="text-slate-300">•</span>
-                <button
-                  type="button"
-                  onClick={() => setAddRolePermissions([])}
-                  className="text-slate-500 hover:underline font-semibold cursor-pointer"
-                >
-                  Kosongkan
-                </button>
-              </div>
-            </div>
-
-            {/* Quick Search Permissions */}
-            <div className="relative mb-3">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                placeholder="Cari izin modul (contoh: payroll, cuti, shift)..."
-                value={addPermSearchQuery}
-                onChange={(e) => setAddPermSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600"
-              />
-            </div>
-
-            {/* Scrollable Categories List */}
-            <div className="max-h-72 overflow-y-auto pr-1.5 space-y-3.5 divide-y divide-slate-100 border border-slate-200/90 rounded-2xl p-3.5 bg-slate-50/50">
-              {availablePermissions.map((cat) => {
-                const catFilteredPerms = cat.permissions.filter(
-                  (p) =>
-                    !addPermSearchQuery ||
-                    p.label.toLowerCase().includes(addPermSearchQuery.toLowerCase()) ||
-                    p.key.toLowerCase().includes(addPermSearchQuery.toLowerCase()) ||
-                    p.description.toLowerCase().includes(addPermSearchQuery.toLowerCase())
-                );
-
-                if (catFilteredPerms.length === 0) return null;
-
-                const catKeys = cat.permissions.map((p) => p.key);
-                const allCatSelected = catKeys.every((k) => addRolePermissions.includes(k));
-
-                return (
-                  <div key={cat.category} className="pt-3 first:pt-0">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold text-[#0B2545] flex items-center gap-1.5">
-                        <Layers className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{cat.category}</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          toggleCategoryPermissions(
-                            addRolePermissions,
-                            setAddRolePermissions,
-                            cat.permissions
-                          )
-                        }
-                        className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer"
-                      >
-                        {allCatSelected ? "Batal Kategori" : "Pilih Kategori"}
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {catFilteredPerms.map((perm) => {
-                        const isChecked = addRolePermissions.includes(perm.key);
-                        return (
-                          <label
-                            key={perm.key}
-                            className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${
-                              isChecked
-                                ? "bg-white border-emerald-500 ring-1 ring-emerald-500/20 shadow-2xs"
-                                : "bg-white/70 border-slate-200/80 hover:bg-white hover:border-slate-300"
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={() =>
-                                togglePermission(addRolePermissions, setAddRolePermissions, perm.key)
-                              }
-                              className="mt-0.5 text-emerald-600 accent-emerald-600 rounded focus:ring-emerald-500 w-4 h-4"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <span className="font-bold text-slate-900 block text-xs leading-tight">
-                                {perm.label}
-                              </span>
-                              <span className="text-[11px] text-slate-500 font-normal line-clamp-1 mt-0.5">
-                                {perm.description}
-                              </span>
-                            </div>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </form>
-      </Modal>
-
-      {/* ======================================================== */}
-      {/* MODAL: KONFIGURASI ROLE & PERMISSIONS (UI/UX PRO MAX)     */}
-      {/* ======================================================== */}
-      <Modal
-        isOpen={isEditRoleModalOpen}
-        onClose={() => setIsEditRoleModalOpen(false)}
-        title={`Konfigurasi Role: ${editingRole?.label || ""}`}
-        description="Atur nama tampilan, deskripsi wewenang, dan izin akses modul operasional untuk role ini."
-        maxWidth="2xl"
-        footer={
-          <div className="flex items-center justify-between w-full">
-            <span className="text-xs text-slate-500 font-medium hidden sm:inline-block">
-              <strong className="text-slate-800">{editRolePermissions.length}</strong> izin modul aktif
-            </span>
-            <div className="flex items-center justify-end gap-2.5">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setIsEditRoleModalOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button
-                form="edit-role-form"
-                type="submit"
-                variant="primary"
-                size="sm"
-                isLoading={updateRoleConfigMutation.isPending}
-              >
-                Simpan Konfigurasi
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        <form id="edit-role-form" onSubmit={handleSaveRoleConfig} className="space-y-5">
-          {editRoleError && (
-            <div
-              role="alert"
-              className="rounded-2xl border border-rose-200/80 bg-rose-50/80 p-3.5 text-xs text-rose-700 flex items-start gap-2 animate-fade-in-up"
-            >
-              <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
-              <p className="font-semibold">{editRoleError}</p>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Nama Tampilan Role <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                value={editRoleLabel}
-                onChange={(e) => setEditRoleLabel(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 transition-all shadow-2xs font-semibold"
               />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Kode Identitas Slug (Kunci Sistem)
+                {editingRole ? "Kode Identitas Slug (Kunci Sistem)" : "Kode Identitas Slug (Unik)"}
               </label>
               <input
                 type="text"
-                disabled
-                value={editingRole?.key || ""}
-                className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed font-mono shadow-2xs"
+                disabled={!!editingRole}
+                placeholder={editingRole ? undefined : "Contoh: finance"}
+                value={editingRole ? editingRole.key : roleKey}
+                onChange={(e) =>
+                  setRoleKey(e.target.value.toLowerCase().replace(/[^a-z0-9_\-]/g, ""))
+                }
+                className={`w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 font-mono shadow-2xs ${
+                  editingRole
+                    ? "bg-slate-100 text-slate-500 cursor-not-allowed"
+                    : "bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 transition-all"
+                }`}
               />
             </div>
           </div>
@@ -1598,13 +1225,17 @@ function RolesContent() {
             </label>
             <input
               type="text"
-              value={editRoleDescription}
-              onChange={(e) => setEditRoleDescription(e.target.value)}
+              placeholder={
+                editingRole
+                  ? undefined
+                  : "Contoh: Pengelola kompensasi gaji dan verifikasi data payroll pegawai."
+              }
+              value={roleDescription}
+              onChange={(e) => setRoleDescription(e.target.value)}
               className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 transition-all shadow-2xs"
             />
           </div>
 
-          {/* Badge Color Swatches with Live Preview */}
           <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-bold text-slate-800">
@@ -1612,20 +1243,20 @@ function RolesContent() {
               </label>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-slate-400">Pratinjau:</span>
-                <span className={`px-2.5 py-0.5 rounded-lg border text-xs font-bold ${editRoleBadgeClass}`}>
-                  {editRoleLabel.trim() || editingRole?.key}
+                <span className={`px-2.5 py-0.5 rounded-lg border text-xs font-bold ${roleBadgeClass}`}>
+                  {roleName.trim() || editingRole?.key || "Nama Role"}
                 </span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {BADGE_COLOR_OPTIONS.map((badge) => {
-                const isSelected = editRoleBadgeClass === badge.value;
+                const isSelected = roleBadgeClass === badge.value;
                 return (
                   <button
                     key={badge.label}
                     type="button"
-                    onClick={() => setEditRoleBadgeClass(badge.value)}
+                    onClick={() => setRoleBadgeClass(badge.value)}
                     className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                       isSelected
                         ? "border-emerald-600 ring-2 ring-emerald-600/20 bg-white shadow-2xs"
@@ -1643,7 +1274,6 @@ function RolesContent() {
             </div>
           </div>
 
-          {/* Categorized Permissions Matrix */}
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2.5">
               <div>
@@ -1658,10 +1288,11 @@ function RolesContent() {
               <div className="flex items-center gap-2.5 text-xs">
                 <button
                   type="button"
-                  onClick={() => {
-                    const allKeys = availablePermissions.flatMap((c) => c.permissions.map((p) => p.key));
-                    setEditRolePermissions(allKeys);
-                  }}
+                  onClick={() =>
+                    setRolePermissions(
+                      availablePermissions.flatMap((c) => c.permissions.map((p) => p.key))
+                    )
+                  }
                   className="text-emerald-700 hover:underline font-bold cursor-pointer"
                 >
                   Pilih Semua
@@ -1669,7 +1300,7 @@ function RolesContent() {
                 <span className="text-slate-300">•</span>
                 <button
                   type="button"
-                  onClick={() => setEditRolePermissions([])}
+                  onClick={() => setRolePermissions([])}
                   className="text-slate-500 hover:underline font-semibold cursor-pointer"
                 >
                   Kosongkan
@@ -1677,33 +1308,33 @@ function RolesContent() {
               </div>
             </div>
 
-            {/* Quick Search Permissions */}
             <div className="relative mb-3">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 placeholder="Cari izin modul (contoh: payroll, cuti, shift)..."
-                value={editPermSearchQuery}
-                onChange={(e) => setEditPermSearchQuery(e.target.value)}
+                value={permSearchQuery}
+                onChange={(e) => setPermSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600"
               />
             </div>
 
-            {/* Scrollable Categories List */}
             <div className="max-h-72 overflow-y-auto pr-1.5 space-y-3.5 divide-y divide-slate-100 border border-slate-200/90 rounded-2xl p-3.5 bg-slate-50/50">
               {availablePermissions.map((cat) => {
+                const q = permSearchQuery.toLowerCase();
                 const catFilteredPerms = cat.permissions.filter(
                   (p) =>
-                    !editPermSearchQuery ||
-                    p.label.toLowerCase().includes(editPermSearchQuery.toLowerCase()) ||
-                    p.key.toLowerCase().includes(editPermSearchQuery.toLowerCase()) ||
-                    p.description.toLowerCase().includes(editPermSearchQuery.toLowerCase())
+                    !q ||
+                    p.label.toLowerCase().includes(q) ||
+                    p.key.toLowerCase().includes(q) ||
+                    p.description.toLowerCase().includes(q)
                 );
 
                 if (catFilteredPerms.length === 0) return null;
 
-                const catKeys = cat.permissions.map((p) => p.key);
-                const allCatSelected = catKeys.every((k) => editRolePermissions.includes(k));
+                const allCatSelected = cat.permissions.every((p) =>
+                  rolePermissions.includes(p.key)
+                );
 
                 return (
                   <div key={cat.category} className="pt-3 first:pt-0">
@@ -1714,13 +1345,7 @@ function RolesContent() {
                       </span>
                       <button
                         type="button"
-                        onClick={() =>
-                          toggleCategoryPermissions(
-                            editRolePermissions,
-                            setEditRolePermissions,
-                            cat.permissions
-                          )
-                        }
+                        onClick={() => toggleCategoryPermissions(cat.permissions)}
                         className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer"
                       >
                         {allCatSelected ? "Batal Kategori" : "Pilih Kategori"}
@@ -1729,7 +1354,7 @@ function RolesContent() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {catFilteredPerms.map((perm) => {
-                        const isChecked = editRolePermissions.includes(perm.key);
+                        const isChecked = rolePermissions.includes(perm.key);
                         return (
                           <label
                             key={perm.key}
@@ -1742,9 +1367,7 @@ function RolesContent() {
                             <input
                               type="checkbox"
                               checked={isChecked}
-                              onChange={() =>
-                                togglePermission(editRolePermissions, setEditRolePermissions, perm.key)
-                              }
+                              onChange={() => togglePermission(perm.key)}
                               className="mt-0.5 text-emerald-600 accent-emerald-600 rounded focus:ring-emerald-500 w-4 h-4"
                             />
                             <div className="min-w-0 flex-1">
@@ -1767,9 +1390,6 @@ function RolesContent() {
         </form>
       </Modal>
 
-      {/* ======================================================== */}
-      {/* MODAL: UBAH ROLE PENUGASAN PENGGUNA (UI/UX PRO MAX)      */}
-      {/* ======================================================== */}
       <Modal
         isOpen={isUserRoleModalOpen}
         onClose={() => setIsUserRoleModalOpen(false)}
@@ -1884,158 +1504,73 @@ function RolesContent() {
         </form>
       </Modal>
 
-      {/* ======================================================== */}
-      {/* MODAL: HAPUS ROLE KUSTOM                                 */}
-      {/* ======================================================== */}
-      <Modal
+      <ConfirmModal
         isOpen={!!deletingRole}
         onClose={() => setDeletingRole(null)}
+        onConfirm={() => deletingRole && deleteRoleMutation.mutate(deletingRole.key)}
         title="Konfirmasi Hapus Role Kustom"
-        maxWidth="md"
-        footer={
-          <div className="flex items-center justify-end gap-2 w-full">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setDeletingRole(null)}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              isLoading={deleteRoleMutation.isPending}
-              disabled={!!(deletingRole && (deletingRole.user_count || 0) > 0)}
-              onClick={() => deletingRole && deleteRoleMutation.mutate(deletingRole.key)}
-            >
-              Hapus Role
-            </Button>
-          </div>
-        }
+        confirmLabel="Hapus Role"
+        confirmDisabled={!!(deletingRole && (deletingRole.user_count || 0) > 0)}
+        isLoading={deleteRoleMutation.isPending}
       >
-        <div className="flex items-start gap-3 py-2">
-          <div className="p-2.5 rounded-xl flex-shrink-0 bg-rose-50 text-rose-600">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-sm text-slate-700">
-              Apakah Anda yakin ingin menghapus role kustom{" "}
-              <strong className="text-slate-900">{deletingRole?.label}</strong>?
+        <div className="space-y-1.5">
+          <p className="text-sm text-slate-700">
+            Apakah Anda yakin ingin menghapus role kustom{" "}
+            <strong className="text-slate-900">{deletingRole?.label}</strong>?
+          </p>
+          {deletingRole && (deletingRole.user_count || 0) > 0 ? (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+              Role ini saat ini masih digunakan oleh <strong>{deletingRole.user_count} akun</strong>.
+              Pindahkan pengguna ke role lain terlebih dahulu sebelum menghapus role ini.
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500">
+              Tindakan ini permanen dan akan menghapus konfigurasi hak akses role tersebut dari sistem organisasi Anda.
             </p>
-            {deletingRole && (deletingRole.user_count || 0) > 0 ? (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-                Role ini saat ini masih digunakan oleh <strong>{deletingRole.user_count} akun</strong>.
-                Pindahkan pengguna ke role lain terlebih dahulu sebelum menghapus role ini.
-              </div>
-            ) : (
-              <p className="text-xs text-slate-500">
-                Tindakan ini permanen dan akan menghapus konfigurasi hak akses role tersebut dari sistem organisasi Anda.
-              </p>
-            )}
-          </div>
+          )}
         </div>
-      </Modal>
+      </ConfirmModal>
 
-      {/* ======================================================== */}
-      {/* MODAL: RESET ROLES KE DEFAULT STANDAR                   */}
-      {/* ======================================================== */}
-      <Modal
+      <ConfirmModal
         isOpen={isResetConfirmOpen}
         onClose={() => setIsResetConfirmOpen(false)}
+        onConfirm={() => resetRolesMutation.mutate()}
         title="Reset Konfigurasi Role ke Standar"
-        maxWidth="md"
-        footer={
-          <div className="flex items-center justify-end gap-2 w-full">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsResetConfirmOpen(false)}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              isLoading={resetRolesMutation.isPending}
-              onClick={() => resetRolesMutation.mutate()}
-            >
-              Reset ke Standar
-            </Button>
-          </div>
-        }
+        confirmLabel="Reset ke Standar"
+        isLoading={resetRolesMutation.isPending}
+        icon={<RotateCcw className="w-5 h-5" aria-hidden="true" />}
+        iconTone="amber"
       >
-        <div className="flex items-start gap-3 py-2">
-          <div className="p-2.5 rounded-xl flex-shrink-0 bg-amber-50 text-amber-600">
-            <RotateCcw className="w-5 h-5" />
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-sm text-slate-700">
-              Apakah Anda yakin ingin mereset seluruh konfigurasi role kembali ke standar sistem?
-            </p>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Seluruh modifikasi izin permission dan role kustom akan dikembalikan ke konfigurasi bawaan (Super Admin, HR, Manager, Karyawan).
-            </p>
-          </div>
+        <div className="space-y-1.5">
+          <p className="text-sm text-slate-700">
+            Apakah Anda yakin ingin mereset seluruh konfigurasi role kembali ke standar sistem?
+          </p>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Seluruh modifikasi izin permission dan role kustom akan dikembalikan ke konfigurasi bawaan (Super Admin, HR, Manager, Karyawan).
+          </p>
         </div>
-      </Modal>
+      </ConfirmModal>
 
-      {/* ======================================================== */}
-      {/* MODAL: KONFIRMASI STATUS AKUN (AKTIF / NONAKTIF)        */}
-      {/* ======================================================== */}
-      <Modal
+      <ConfirmModal
         isOpen={!!togglingUser}
         onClose={() => setTogglingUser(null)}
+        onConfirm={() => togglingUser && toggleStatusMutation.mutate(togglingUser.id_users)}
         title={togglingUser?.is_active ? "Konfirmasi Nonaktifkan Akun" : "Konfirmasi Aktifkan Akun"}
-        maxWidth="md"
-        footer={
-          <div className="flex items-center justify-end gap-2 w-full">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setTogglingUser(null)}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant={togglingUser?.is_active ? "danger" : "primary"}
-              size="sm"
-              isLoading={toggleStatusMutation.isPending}
-              onClick={() => togglingUser && toggleStatusMutation.mutate(togglingUser.id_users)}
-            >
-              {togglingUser?.is_active ? "Nonaktifkan Akun" : "Aktifkan Akun"}
-            </Button>
-          </div>
-        }
+        confirmLabel={togglingUser?.is_active ? "Nonaktifkan Akun" : "Aktifkan Akun"}
+        confirmVariant={togglingUser?.is_active ? "danger" : "primary"}
+        isLoading={toggleStatusMutation.isPending}
+        iconTone={togglingUser?.is_active ? "rose" : "emerald"}
       >
-        <div className="flex items-start gap-3 py-2">
-          <div
-            className={`p-2.5 rounded-xl flex-shrink-0 ${
-              togglingUser?.is_active
-                ? "bg-rose-50 text-rose-600"
-                : "bg-emerald-50 text-emerald-600"
-            }`}
-          >
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-sm text-slate-700">
-              Apakah Anda yakin ingin {togglingUser?.is_active ? "menonaktifkan" : "mengaktifkan"}{" "}
-              akun <strong className="text-slate-900">{togglingUser?.name}</strong>?
-            </p>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              {togglingUser?.is_active
-                ? "Pengguna tidak akan dapat login ke aplikasi seluler maupun dashboard web."
-                : "Pengguna akan dapat kembali login dan menggunakan hak akses sesuai role-nya."}
-            </p>
-          </div>
-        </div>
-      </Modal>
+        <p className="text-sm text-slate-700">
+          Apakah Anda yakin ingin {togglingUser?.is_active ? "menonaktifkan" : "mengaktifkan"}{" "}
+          akun <strong className="text-slate-900">{togglingUser?.name}</strong>?
+        </p>
+        <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+          {togglingUser?.is_active
+            ? "Pengguna tidak akan dapat login ke aplikasi seluler maupun dashboard web."
+            : "Pengguna akan dapat kembali login dan menggunakan hak akses sesuai role-nya."}
+        </p>
+      </ConfirmModal>
     </div>
   );
 }

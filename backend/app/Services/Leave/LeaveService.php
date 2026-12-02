@@ -2,7 +2,7 @@
 
 namespace App\Services\Leave;
 
-use App\Exceptions\LeaveException;
+use App\Exceptions\DomainException;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\User;
@@ -14,10 +14,9 @@ use Illuminate\Support\Facades\Storage;
 class LeaveService
 {
     public function __construct(
-        protected ?NotificationService $notificationService = null
-    ) {
-        $this->notificationService = $notificationService ?? app(NotificationService::class);
-    }
+        protected NotificationService $notificationService
+    ) {}
+
     public static function getStandardTypes(int $annualQuota = 12): array
     {
         return [
@@ -50,64 +49,48 @@ class LeaveService
         $end = Carbon::parse($endDate)->startOfDay();
 
         if ($end->lt($start)) {
-            throw new LeaveException('Tanggal selesai cuti tidak boleh mendahului tanggal mulai cuti.', 422);
+            throw new DomainException('Tanggal selesai cuti tidak boleh mendahului tanggal mulai cuti.', 422);
         }
 
         return (int) $start->diffInDays($end) + 1;
     }
 
-    public function getUsedDays(int $employeeId, string|int $leaveType, int $year): int
+    public function sumDaysByStatus(int $employeeId, string|int $leaveType, int $year, string $status): int
     {
-        $typeName = $this->resolveTypeName($leaveType);
-
         return (int) LeaveRequest::where('id_employees', $employeeId)
-            ->where('leave_type', $typeName)
-            ->where('status', 'approved')
-            ->whereYear('start_date', $year)
-            ->sum('total_days');
-    }
-
-    public function getPendingDays(int $employeeId, string|int $leaveType, int $year): int
-    {
-        $typeName = $this->resolveTypeName($leaveType);
-
-        return (int) LeaveRequest::where('id_employees', $employeeId)
-            ->where('leave_type', $typeName)
-            ->where('status', 'pending')
+            ->where('leave_type', $this->resolveTypeName($leaveType))
+            ->where('status', $status)
             ->whereYear('start_date', $year)
             ->sum('total_days');
     }
 
     public function checkQuotaBalance(Employee $employee, string $leaveTypeName, int $quotaDays, int $requestedDays, int $year): void
     {
-        $usedDays = $this->getUsedDays($employee->id_employees, $leaveTypeName, $year);
-        $pendingDays = $this->getPendingDays($employee->id_employees, $leaveTypeName, $year);
+        $usedDays = $this->sumDaysByStatus($employee->id_employees, $leaveTypeName, $year, 'approved');
+        $pendingDays = $this->sumDaysByStatus($employee->id_employees, $leaveTypeName, $year, 'pending');
 
         $remainingQuota = $quotaDays - ($usedDays + $pendingDays);
 
         if ($requestedDays > $remainingQuota) {
-            throw new LeaveException(
+            throw new DomainException(
                 "Sisa kuota cuti tidak mencukupi. Kuota tersedia: {$remainingQuota} hari, diajukan: {$requestedDays} hari.",
                 422
             );
         }
     }
 
-    public function checkOverlap(int $employeeId, string $startDate, string $endDate, ?int $excludeRequestId = null): void
+    public function checkOverlap(int $employeeId, string $startDate, string $endDate): void
     {
-        $query = LeaveRequest::where('id_employees', $employeeId)
+        $exists = LeaveRequest::where('id_employees', $employeeId)
             ->whereIn('status', ['pending', 'approved'])
             ->where(function ($q) use ($startDate, $endDate) {
                 $q->where('start_date', '<=', $endDate)
-                  ->where('end_date', '>=', $startDate);
-            });
+                    ->where('end_date', '>=', $startDate);
+            })
+            ->exists();
 
-        if ($excludeRequestId) {
-            $query->where('id_leave_requests', '!=', $excludeRequestId);
-        }
-
-        if ($query->exists()) {
-            throw new LeaveException('Tanggal pengajuan cuti bertabrakan dengan pengajuan cuti lain yang sudah ada (berstatus pending atau disetujui).', 422);
+        if ($exists) {
+            throw new DomainException('Tanggal pengajuan cuti bertabrakan dengan pengajuan cuti lain yang sudah ada (berstatus pending atau disetujui).', 422);
         }
     }
 
@@ -117,8 +100,8 @@ class LeaveService
         $standardTypes = self::getStandardTypes($employee->annual_leave_quota ?? 12);
 
         return array_map(function (array $type) use ($employee, $year) {
-            $usedDays = $this->getUsedDays($employee->id_employees, $type['name'], $year);
-            $pendingDays = $this->getPendingDays($employee->id_employees, $type['name'], $year);
+            $usedDays = $this->sumDaysByStatus($employee->id_employees, $type['name'], $year, 'approved');
+            $pendingDays = $this->sumDaysByStatus($employee->id_employees, $type['name'], $year, 'pending');
 
             return [
                 'id_leave_types' => $type['id_leave_types'],
@@ -145,17 +128,13 @@ class LeaveService
         $totalDays = $this->calculateTotalDays($startDate, $endDate);
         $year = (int) Carbon::parse($startDate)->year;
 
-        // Quota check
         $standardTypes = self::getStandardTypes($employee->annual_leave_quota ?? 12);
         $matchedType = collect($standardTypes)->firstWhere('name', $leaveTypeName)
             ?? ['quota_days' => ($employee->annual_leave_quota ?? 12), 'is_paid' => true];
 
         $this->checkQuotaBalance($employee, $leaveTypeName, $matchedType['quota_days'], $totalDays, $year);
-
-        // Check overlapping dates
         $this->checkOverlap($employee->id_employees, $startDate, $endDate);
 
-        // Store attachment if provided
         $attachmentUrl = null;
         if ($attachment) {
             $attachmentPath = $attachment->store("{$employee->id_companies}/leaves", 'public');
@@ -190,7 +169,7 @@ class LeaveService
                 $employee->id_users
             );
         } catch (\Throwable) {
-            // Log/abaikan kegagalan notifikasi agar transaksi cuti tidak terputus
+            // Abaikan kegagalan notifikasi agar transaksi cuti tidak terputus
         }
 
         return $leaveRequest;
@@ -199,11 +178,11 @@ class LeaveService
     public function processApproval(LeaveRequest $leaveRequest, User $actor, string $action, ?string $notes = null): LeaveRequest
     {
         if ($leaveRequest->id_companies !== $actor->id_companies) {
-            throw new LeaveException('Pengajuan cuti tidak ditemukan.', 404);
+            throw new DomainException('Pengajuan cuti tidak ditemukan.', 404);
         }
 
         if ($leaveRequest->status !== 'pending') {
-            throw new LeaveException('Pengajuan cuti ini sudah diproses sebelumnya.', 422);
+            throw new DomainException('Pengajuan cuti ini sudah diproses sebelumnya.', 422);
         }
 
         $isApprove = in_array(strtolower($action), ['approved', 'approve'], true);

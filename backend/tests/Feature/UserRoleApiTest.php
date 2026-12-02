@@ -20,37 +20,10 @@ class UserRoleApiTest extends TestCase
     {
         parent::setUp();
 
-        $this->company = Company::create([
-            'name' => 'PT Sumber Makmur',
-            'email' => 'info@makmur.com',
-        ]);
-
-        $this->owner = User::create([
-            'id_companies' => $this->company->id_companies,
-            'name' => 'Owner Bos',
-            'email' => 'owner@makmur.com',
-            'password' => bcrypt('password123'),
-            'role' => 'owner',
-            'is_active' => true,
-        ]);
-
-        $this->hr = User::create([
-            'id_companies' => $this->company->id_companies,
-            'name' => 'HR Staff',
-            'email' => 'hr@makmur.com',
-            'password' => bcrypt('password123'),
-            'role' => 'hr',
-            'is_active' => true,
-        ]);
-
-        $this->employee = User::create([
-            'id_companies' => $this->company->id_companies,
-            'name' => 'Budi Staf',
-            'email' => 'budi@makmur.com',
-            'password' => bcrypt('password123'),
-            'role' => 'employee',
-            'is_active' => true,
-        ]);
+        $this->company = $this->createTenant(['name' => 'PT Sumber Makmur']);
+        $this->owner = $this->createUser($this->company, 'owner');
+        $this->hr = $this->createUser($this->company, 'hr');
+        $this->employee = $this->createUser($this->company, 'employee');
     }
 
     public function test_owner_can_list_users(): void

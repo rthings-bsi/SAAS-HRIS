@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_error_state.dart';
 import '../../attendance/presentation/history_screen.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../payroll/presentation/payroll_screen.dart';
@@ -381,106 +383,30 @@ class _NotificationSheetState extends ConsumerState<NotificationSheet> {
 
                       if (state.errorMessage != null &&
                           state.notifications.isEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.all(28),
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  LucideIcons.circleAlert,
-                                  size: 40,
-                                  color: Color(0xFFB91C1C),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  state.errorMessage!,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0xFF475569),
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.actionAccent,
-                                    foregroundColor: Colors.white,
-                                    minimumSize: const Size(
-                                      0,
-                                      AppDimensions.minTouchTarget,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
-                                  icon: const Icon(LucideIcons.refreshCw, size: 16),
-                                  label: const Text('Coba Lagi'),
-                                  onPressed: () {
-                                    ref
-                                        .read(notificationListProvider.notifier)
-                                        .fetchNotifications();
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
+                        return AppErrorState(
+                          message: state.errorMessage,
+                          retryText: 'Coba Lagi',
+                          onRetry: () {
+                            ref
+                                .read(notificationListProvider.notifier)
+                                .fetchNotifications();
+                          },
                         );
                       }
 
                       if (displayed.isEmpty) {
                         final isUnreadFilter =
                             _activeFilter == _NotificationFilter.unread;
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 44,
-                            horizontal: 24,
-                          ),
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 52,
-                                  height: 52,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Icon(
-                                    isUnreadFilter
-                                        ? LucideIcons.checkCheck
-                                        : LucideIcons.bellOff,
-                                    size: 26,
-                                    color: const Color(0xFF475569),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  isUnreadFilter
-                                      ? 'Tidak Ada Notifikasi Baru'
-                                      : 'Belum Ada Notifikasi',
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.inkPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  isUnreadFilter
-                                      ? 'Seluruh pemberitahuan operasional telah Anda baca.'
-                                      : 'Pemberitahuan terkait status cuti, lembur, dan slip gaji akan ditampilkan di sini.',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF475569),
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        return AppEmptyState(
+                          icon: isUnreadFilter
+                              ? LucideIcons.checkCheck
+                              : LucideIcons.bellOff,
+                          title: isUnreadFilter
+                              ? 'Tidak Ada Notifikasi Baru'
+                              : 'Belum Ada Notifikasi',
+                          description: isUnreadFilter
+                              ? 'Seluruh pemberitahuan operasional telah Anda baca.'
+                              : 'Pemberitahuan terkait status cuti, lembur, dan slip gaji akan ditampilkan di sini.',
                         );
                       }
 

@@ -10,16 +10,18 @@ import {
   ExternalLink,
   Navigation,
   AlertCircle,
-  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { MobileFab } from "@/components/ui/MobileFab";
 import { TableSkeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { apiClient, ApiError } from "@/lib/axios";
+import { unwrapList } from "@/lib/utils";
 import type { ApiResponse, Branch } from "@/types";
 
 export default function BranchesPage() {
@@ -65,10 +67,7 @@ function BranchesContent() {
     queryKey: ["branches"],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<Branch[]>>("/branches");
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<Branch>(response.data.data) : [];
     },
   });
 
@@ -640,70 +639,28 @@ function BranchesContent() {
         </form>
       </Modal>
 
-      {/* Confirmation Modal for Delete */}
-      <Modal
+      <ConfirmModal
         isOpen={!!deletingBranch}
         onClose={() => {
           setDeletingBranch(null);
           setDeleteError(null);
         }}
+        onConfirm={confirmDelete}
         title="Konfirmasi Hapus Kantor Cabang"
-        maxWidth="md"
-        footer={
-          <div className="flex items-center justify-end gap-2 w-full">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setDeletingBranch(null);
-                setDeleteError(null);
-              }}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              isLoading={deleteMutation.isPending}
-              onClick={confirmDelete}
-            >
-              Hapus Cabang
-            </Button>
-          </div>
-        }
+        confirmLabel="Hapus Cabang"
+        isLoading={deleteMutation.isPending}
+        error={deleteError}
       >
-        {deleteError && (
-          <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-            {deleteError}
-          </div>
-        )}
-        <div className="flex items-start gap-3 py-2">
-          <div className="p-2 rounded-xl bg-rose-50 text-rose-600 flex-shrink-0">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-sm text-slate-700">
-              Apakah Anda yakin ingin menghapus kantor cabang{" "}
-              <strong className="text-slate-900">{deletingBranch?.name}</strong>?
-            </p>
-            <p className="text-xs text-slate-500 mt-1">
-              Tindakan ini tidak dapat dibatalkan. Karyawan yang terhubung dengan cabang ini perlu dipindahkan terlebih dahulu.
-            </p>
-          </div>
-        </div>
-      </Modal>
+        <p className="text-sm text-slate-700">
+          Apakah Anda yakin ingin menghapus kantor cabang{" "}
+          <strong className="text-slate-900">{deletingBranch?.name}</strong>?
+        </p>
+        <p className="text-xs text-slate-500 mt-1">
+          Tindakan ini tidak dapat dibatalkan. Karyawan yang terhubung dengan cabang ini perlu dipindahkan terlebih dahulu.
+        </p>
+      </ConfirmModal>
 
-      {/* Floating Action Button (FAB) + Mobile */}
-      <button
-        type="button"
-        onClick={handleOpenCreateModal}
-        aria-label="Tambah Cabang Baru"
-        className="sm:hidden fixed bottom-20 right-4 z-40 w-14 h-14 rounded-full bg-[#16A34A] hover:bg-[#15803D] active:scale-90 text-white shadow-[0_8px_24px_rgba(22,163,74,0.35)] flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"
-      >
-        <Plus className="w-7 h-7 stroke-[2.5]" aria-hidden="true" />
-      </button>
+      <MobileFab onClick={handleOpenCreateModal} ariaLabel="Tambah Cabang Baru" />
     </div>
   );
 }

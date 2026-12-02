@@ -9,7 +9,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mobile_app/core/constants/api_endpoints.dart';
 import 'package:mobile_app/core/constants/app_colors.dart';
 import 'package:mobile_app/core/constants/app_dimensions.dart';
-import 'package:mobile_app/core/constants/app_phosphor_icons.dart';
 import 'package:mobile_app/core/network/api_client.dart';
 import 'package:mobile_app/core/network/api_exception.dart';
 import 'package:mobile_app/core/widgets/app_button.dart';
@@ -409,7 +408,7 @@ void main() {
 
       expect(find.byType(AppEmptyState), findsOneWidget);
       expect(find.text('Belum Ada Slip Gaji'), findsOneWidget);
-      expect(find.byIcon(PhosphorIconsRegular.receipt), findsOneWidget);
+      expect(find.byIcon(LucideIcons.receiptText), findsOneWidget);
     });
 
     testWidgets('State 3: Error state renders AppErrorState with retry button', (tester) async {

@@ -4,11 +4,10 @@ import { AlertCircle, RotateCcw } from "lucide-react";
 import { Button } from "./Button";
 import { cn } from "@/lib/utils";
 
-export interface ErrorStateProps {
+interface ErrorStateProps {
   title?: string;
   message?: string;
   onRetry?: () => void;
-  retryLabel?: string;
   className?: string;
 }
 
@@ -16,7 +15,6 @@ export function ErrorState({
   title = "Terjadi Kesalahan Memuat Data",
   message = "Gagal memuat informasi dari server. Periksa koneksi internet Anda dan coba kembali.",
   onRetry,
-  retryLabel = "Coba Lagi",
   className,
 }: ErrorStateProps) {
   return (
@@ -46,7 +44,7 @@ export function ErrorState({
           onClick={onRetry}
           leftIcon={<RotateCcw className="w-4 h-4 text-slate-600" />}
         >
-          {retryLabel}
+          Coba Lagi
         </Button>
       )}
     </div>

@@ -2,7 +2,7 @@
 
 namespace App\Services\Payroll;
 
-use App\Exceptions\PayrollException;
+use App\Exceptions\DomainException;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
@@ -14,14 +14,11 @@ use Illuminate\Support\Collection;
 
 class PayrollCalculationService
 {
-    /**
-     * Hitung gaji seluruh karyawan aktif dalam satu periode penggajian.
-     */
     public function calculate(object $period): Collection
     {
         $status = $period->status ?? 'draft';
         if ($status === 'finalized') {
-            throw new PayrollException('Periode penggajian telah dikunci (final) dan tidak dapat dihitung ulang.', 422);
+            throw new DomainException('Periode penggajian telah dikunci (final) dan tidak dapat dihitung ulang.', 422);
         }
 
         $startDate = Carbon::parse($period->start_date)->startOfDay();
@@ -37,7 +34,7 @@ class PayrollCalculationService
         $employees = Employee::where('id_companies', $companyId)->get();
 
         if ($employees->isEmpty()) {
-            throw new PayrollException('Tidak ada data karyawan pada perusahaan ini untuk diproses.', 422);
+            throw new DomainException('Tidak ada data karyawan pada perusahaan ini untuk diproses.', 422);
         }
 
         $slips = collect();

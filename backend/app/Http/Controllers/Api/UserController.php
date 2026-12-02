@@ -7,7 +7,6 @@ use App\Models\Company;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -18,19 +17,44 @@ class UserController extends Controller
         return $currentUser?->company ?? Company::first();
     }
 
-    public function index(Request $request): JsonResponse
+    protected function requireCompany(?User $currentUser): Company|JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
+        return $this->getCompany($currentUser)
+            ?? $this->errorResponse('Data perusahaan belum terdaftar di sistem.', null, 404);
+    }
 
-        if (! in_array($currentUser?->role, ['owner', 'hr', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Hanya Owner atau HR yang dapat mengelola hak akses role pengguna.', null, 403);
+    protected function resolveCompanyId(?User $currentUser): int
+    {
+        return $currentUser?->id_companies ?? $this->getCompany($currentUser)?->id_companies ?? 1;
+    }
+
+    protected function findTargetUserForModification(
+        User $currentUser,
+        string|int $idUsers,
+        string $selfErrorMessage
+    ): User|JsonResponse {
+        $targetUser = User::where('id_companies', $this->resolveCompanyId($currentUser))
+            ->where('id_users', $idUsers)
+            ->first();
+
+        if (! $targetUser) {
+            return $this->errorResponse('Pengguna tidak ditemukan dalam perusahaan Anda.', null, 404);
         }
 
-        $company = $this->getCompany($currentUser);
-        $companyId = $currentUser?->id_companies ?? $company?->id_companies ?? 1;
+        if ($targetUser->id_users === $currentUser->id_users) {
+            return $this->errorResponse($selfErrorMessage, null, 422);
+        }
 
-        $query = User::where('id_companies', $companyId)
+        return $targetUser;
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        if ($deny = $this->authorizeRoles(self::ADMIN_ROLES, 'Akses ditolak. Hanya Owner atau HR yang dapat mengelola hak akses role pengguna.')) {
+            return $deny;
+        }
+
+        $query = User::where('id_companies', $this->resolveCompanyId($this->currentUser()))
             ->with(['employee'])
             ->orderBy('id_users', 'asc');
 
@@ -38,28 +62,22 @@ class UserController extends Controller
             $query->where('role', $request->input('role'));
         }
 
-        $users = $query->get();
-
-        return $this->successResponse($users, 'Daftar pengguna dan hak akses role berhasil diambil.');
+        return $this->successResponse($query->get(), 'Daftar pengguna dan hak akses role berhasil diambil.');
     }
 
     public function getRoles(): JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
-
-        if (! in_array($currentUser?->role, ['owner', 'hr', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Hanya Owner atau HR yang dapat mengelola hak akses role pengguna.', null, 403);
+        if ($deny = $this->authorizeRoles(self::ADMIN_ROLES, 'Akses ditolak. Hanya Owner atau HR yang dapat mengelola hak akses role pengguna.')) {
+            return $deny;
         }
 
-        $company = $this->getCompany($currentUser);
-        if (! $company) {
-            return $this->errorResponse('Data perusahaan belum terdaftar di sistem.', null, 404);
+        $company = $this->requireCompany($this->currentUser());
+        if ($company instanceof JsonResponse) {
+            return $company;
         }
 
         $roles = $company->getRoleConfigurations();
 
-        // Calculate active user count per role
         $counts = User::where('id_companies', $company->id_companies)
             ->selectRaw('role, count(*) as count')
             ->groupBy('role')
@@ -73,26 +91,21 @@ class UserController extends Controller
             }
         }
 
-        $availablePermissions = Company::getAvailablePermissions();
-
         return $this->successResponse([
             'roles' => $roles,
-            'available_permissions' => $availablePermissions,
+            'available_permissions' => Company::getAvailablePermissions(),
         ], 'Konfigurasi role dan daftar hak akses berhasil dimuat.');
     }
 
     public function storeRole(Request $request): JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
-
-        if (! in_array($currentUser?->role, ['owner', 'hr', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki wewenang untuk menambah role baru.', null, 403);
+        if ($deny = $this->authorizeRoles(self::ADMIN_ROLES, 'Akses ditolak. Anda tidak memiliki wewenang untuk menambah role baru.')) {
+            return $deny;
         }
 
-        $company = $this->getCompany($currentUser);
-        if (! $company) {
-            return $this->errorResponse('Data perusahaan belum terdaftar di sistem.', null, 404);
+        $company = $this->requireCompany($this->currentUser());
+        if ($company instanceof JsonResponse) {
+            return $company;
         }
 
         $validated = $request->validate([
@@ -108,7 +121,7 @@ class UserController extends Controller
             'key.regex' => 'Kode unik role hanya boleh terdiri dari huruf, angka, tanda strip atau garis bawah.',
         ]);
 
-        $key = !empty($validated['key'])
+        $key = ! empty($validated['key'])
             ? strtolower(trim($validated['key']))
             : Str::slug($validated['name'], '_');
 
@@ -138,16 +151,13 @@ class UserController extends Controller
 
     public function updateRoleConfig(Request $request, string $key): JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
-
-        if (! in_array($currentUser?->role, ['owner', 'hr', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki wewenang untuk mengonfigurasi role.', null, 403);
+        if ($deny = $this->authorizeRoles(self::ADMIN_ROLES, 'Akses ditolak. Anda tidak memiliki wewenang untuk mengonfigurasi role.')) {
+            return $deny;
         }
 
-        $company = $this->getCompany($currentUser);
-        if (! $company) {
-            return $this->errorResponse('Data perusahaan belum terdaftar di sistem.', null, 404);
+        $company = $this->requireCompany($this->currentUser());
+        if ($company instanceof JsonResponse) {
+            return $company;
         }
 
         $validated = $request->validate([
@@ -175,7 +185,7 @@ class UserController extends Controller
         }
 
         $target = $roles[$foundIndex];
-        $isSystem = $target['is_system'] ?? in_array($key, ['owner', 'hr', 'manager', 'employee', 'superadmin']);
+        $isSystem = $target['is_system'] ?? in_array($key, ['owner', 'hr', 'manager', 'employee', 'superadmin'], true);
 
         $roles[$foundIndex] = [
             'key' => $key,
@@ -193,23 +203,19 @@ class UserController extends Controller
 
     public function destroyRole(string $key): JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
-
-        if (! in_array($currentUser?->role, ['owner', 'hr', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki wewenang menghapus role.', null, 403);
+        if ($deny = $this->authorizeRoles(self::ADMIN_ROLES, 'Akses ditolak. Anda tidak memiliki wewenang menghapus role.')) {
+            return $deny;
         }
 
-        if (in_array($key, ['owner', 'hr', 'manager', 'employee', 'superadmin'])) {
+        if (in_array($key, ['owner', 'hr', 'manager', 'employee', 'superadmin'], true)) {
             return $this->errorResponse('Role bawaan sistem tidak dapat dihapus demi keamanan operasional aplikasi.', null, 422);
         }
 
-        $company = $this->getCompany($currentUser);
-        if (! $company) {
-            return $this->errorResponse('Data perusahaan belum terdaftar di sistem.', null, 404);
+        $company = $this->requireCompany($this->currentUser());
+        if ($company instanceof JsonResponse) {
+            return $company;
         }
 
-        // Check if any users currently have this role
         $assignedCount = User::where('id_companies', $company->id_companies)
             ->where('role', $key)
             ->count();
@@ -218,9 +224,7 @@ class UserController extends Controller
             return $this->errorResponse("Role '{$key}' masih digunakan oleh {$assignedCount} akun pengguna. Pindahkan pengguna ke role lain sebelum menghapus role ini.", null, 422);
         }
 
-        $roles = $company->getRoleConfigurations();
-        $filtered = array_values(array_filter($roles, fn($r) => $r['key'] !== $key));
-
+        $filtered = array_values(array_filter($company->getRoleConfigurations(), fn ($r) => $r['key'] !== $key));
         $company->update(['role_configurations' => $filtered]);
 
         return $this->successResponse(null, "Role kustom '{$key}' berhasil dihapus.");
@@ -228,16 +232,13 @@ class UserController extends Controller
 
     public function resetRoles(): JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
-
-        if (! in_array($currentUser?->role, ['superadmin', 'owner'])) {
-            return $this->errorResponse('Hanya Super Admin yang dapat mereset konfigurasi role ke bawaan standar sistem.', null, 403);
+        if ($deny = $this->authorizeRoles(['superadmin', 'owner'], 'Hanya Super Admin yang dapat mereset konfigurasi role ke bawaan standar sistem.')) {
+            return $deny;
         }
 
-        $company = $this->getCompany($currentUser);
-        if (! $company) {
-            return $this->errorResponse('Data perusahaan belum terdaftar di sistem.', null, 404);
+        $company = $this->requireCompany($this->currentUser());
+        if ($company instanceof JsonResponse) {
+            return $company;
         }
 
         $company->update(['role_configurations' => null]);
@@ -247,29 +248,21 @@ class UserController extends Controller
 
     public function updateRole(Request $request, string|int $id_users): JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
+        if ($deny = $this->authorizeRoles(self::ADMIN_ROLES, 'Akses ditolak. Anda tidak memiliki wewenang untuk mengubah role.')) {
+            return $deny;
+        }
 
-        if (! in_array($currentUser?->role, ['owner', 'hr', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki wewenang untuk mengubah role.', null, 403);
+        $currentUser = $this->currentUser();
+        $targetUser = $this->findTargetUserForModification(
+            $currentUser,
+            $id_users,
+            'Anda tidak dapat mengubah role akun Anda sendiri demi keamanan akses.'
+        );
+        if ($targetUser instanceof JsonResponse) {
+            return $targetUser;
         }
 
         $company = $this->getCompany($currentUser);
-        $companyId = $currentUser?->id_companies ?? $company?->id_companies ?? 1;
-
-        $targetUser = User::where('id_companies', $companyId)
-            ->where('id_users', $id_users)
-            ->first();
-
-        if (! $targetUser) {
-            return $this->errorResponse('Pengguna tidak ditemukan dalam perusahaan Anda.', null, 404);
-        }
-
-        // Prevent admin from locking themselves out
-        if ($targetUser->id_users === $currentUser->id_users) {
-            return $this->errorResponse('Anda tidak dapat mengubah role akun Anda sendiri demi keamanan akses.', null, 422);
-        }
-
         $allowedRoles = $company ? $company->getRoleKeys() : ['superadmin', 'owner', 'hr', 'manager', 'employee'];
 
         $validated = $request->validate([
@@ -279,15 +272,11 @@ class UserController extends Controller
             'role.in' => 'Role yang dipilih tidak valid untuk organisasi ini.',
         ]);
 
-        // Only existing superadmin or owner can grant superadmin or owner role
-        if (in_array($validated['role'], ['superadmin', 'owner']) && ! in_array($currentUser->role, ['superadmin', 'owner'])) {
+        if (in_array($validated['role'], ['superadmin', 'owner'], true) && ! in_array($currentUser->role, ['superadmin', 'owner'], true)) {
             return $this->errorResponse('Hanya Super Admin yang dapat mengangkat atau memindahtangankan role Super Admin.', null, 403);
         }
 
-        $targetUser->update([
-            'role' => $validated['role'],
-        ]);
-
+        $targetUser->update(['role' => $validated['role']]);
         $targetUser->load(['employee']);
 
         return $this->successResponse($targetUser, "Role pengguna {$targetUser->name} berhasil diperbarui menjadi {$validated['role']}.");
@@ -295,32 +284,20 @@ class UserController extends Controller
 
     public function toggleStatus(string|int $id_users): JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
-
-        if (! in_array($currentUser?->role, ['owner', 'hr', 'superadmin'])) {
-            return $this->errorResponse('Akses ditolak. Anda tidak memiliki wewenang mengelola status pengguna.', null, 403);
+        if ($deny = $this->authorizeRoles(self::ADMIN_ROLES, 'Akses ditolak. Anda tidak memiliki wewenang mengelola status pengguna.')) {
+            return $deny;
         }
 
-        $company = $this->getCompany($currentUser);
-        $companyId = $currentUser?->id_companies ?? $company?->id_companies ?? 1;
-
-        $targetUser = User::where('id_companies', $companyId)
-            ->where('id_users', $id_users)
-            ->first();
-
-        if (! $targetUser) {
-            return $this->errorResponse('Pengguna tidak ditemukan dalam perusahaan Anda.', null, 404);
+        $targetUser = $this->findTargetUserForModification(
+            $this->currentUser(),
+            $id_users,
+            'Anda tidak dapat menonaktifkan akun Anda sendiri.'
+        );
+        if ($targetUser instanceof JsonResponse) {
+            return $targetUser;
         }
 
-        if ($targetUser->id_users === $currentUser->id_users) {
-            return $this->errorResponse('Anda tidak dapat menonaktifkan akun Anda sendiri.', null, 422);
-        }
-
-        $targetUser->update([
-            'is_active' => ! $targetUser->is_active,
-        ]);
-
+        $targetUser->update(['is_active' => ! $targetUser->is_active]);
         $statusText = $targetUser->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
         return $this->successResponse($targetUser, "Status akun pengguna {$targetUser->name} berhasil {$statusText}.");

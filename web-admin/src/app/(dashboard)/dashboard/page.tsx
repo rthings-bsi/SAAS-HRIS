@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
@@ -11,25 +11,27 @@ import {
   TrendingUp,
   TrendingDown,
   Info,
-  ChevronDown,
   Users,
   Clock,
   CheckCircle2,
   CalendarCheck,
   ChevronRight,
-  X,
   CreditCard,
   FileSpreadsheet,
   Award,
 } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ToastBanner, useToast } from "@/components/ui/ToastBanner";
 import { TableSkeleton } from "@/components/ui/LoadingSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { EmployeeDashboardView } from "@/components/dashboard/EmployeeDashboardView";
 import apiClient from "@/lib/axios";
-import { cn, formatRupiah, getLocalDateIso } from "@/lib/utils";
-import type { ApiResponse, Attendance, Employee, LeaveRequest, User } from "@/types";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+import { cn, formatRupiah, getLocalDateIso, unwrapList } from "@/lib/utils";
+import type { ApiResponse, Attendance, Employee, LeaveRequest } from "@/types";
 
 interface AttendanceRecapResponse {
   date?: string;
@@ -45,16 +47,14 @@ interface AttendanceRecapResponse {
 }
 
 function TenantDashboard() {
-  const [selectedTimeframe, setSelectedTimeframe] = useState("Tahun Ini (2026)");
-  const [showTimeframeDropdown, setShowTimeframeDropdown] = useState(false);
   const [showQuickActionModal, setShowQuickActionModal] = useState(false);
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [showLiveDrawer, setShowLiveDrawer] = useState(true);
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const { toast, showToast, dismiss: dismissToast } = useToast(3500);
 
-  const [todayDate] = useState(() => getLocalDateIso());
+  const todayIso = useMemo(() => getLocalDateIso(), []);
+  const [selectedDate, setSelectedDate] = useState(todayIso);
 
-  // Query 1: Today's Attendance Recap
   const {
     data: attendanceRecap,
     isLoading: isAttendanceLoading,
@@ -62,32 +62,24 @@ function TenantDashboard() {
     error: attendanceError,
     refetch: refetchAttendance,
   } = useQuery({
-    queryKey: ["dashboard-attendance", todayDate],
+    queryKey: ["dashboard-attendance", selectedDate],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<AttendanceRecapResponse>>(
         "/attendance/recap",
-        { params: { date: todayDate } }
+        { params: { date: selectedDate } }
       );
-      if (response.data.success && response.data.data) {
-        return response.data.data;
-      }
-      return null;
+      return response.data.success && response.data.data ? response.data.data : null;
     },
   });
 
-  // Query 2: Active Employees
   const { data: employees = [], isLoading: isEmployeesLoading } = useQuery({
     queryKey: ["dashboard-employees"],
     queryFn: async () => {
       const response = await apiClient.get<ApiResponse<Employee[]>>("/employees");
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<Employee>(response.data.data) : [];
     },
   });
 
-  // Query 3: Pending Leave Approvals
   const { data: pendingLeaves = [], isLoading: isLeavesLoading } = useQuery({
     queryKey: ["dashboard-pending-leaves"],
     queryFn: async () => {
@@ -95,77 +87,43 @@ function TenantDashboard() {
         "/leave/approvals",
         { params: { status: "pending" } }
       );
-      if (response.data.success && Array.isArray(response.data.data)) {
-        return response.data.data;
-      }
-      return [];
+      return response.data.success ? unwrapList<LeaveRequest>(response.data.data) : [];
     },
   });
 
-  // Dynamic HRIS Calculations from real database models
   const totalEmployeesCount = employees.length;
   const activeEmployeesCount = useMemo(() => {
     return employees.filter((e) => e.user?.is_active !== false).length;
   }, [employees]);
 
-  // Support both backend keys 'late' & 'total_late'
   const totalPresent = attendanceRecap?.total_present ?? 0;
   const totalLate = attendanceRecap?.late ?? attendanceRecap?.total_late ?? 0;
   const pendingApprovalsCount = pendingLeaves.length;
 
-  // Real payroll estimate computed from sum of basic salaries & allowances
-  const { basicSalarySum, allowanceSum, overtimeSum, totalPayrollBudget } = useMemo(() => {
-    if (employees.length > 0) {
-      const basic = employees.reduce(
-        (acc, curr) => acc + (Number(curr.basic_salary) || 0),
-        0
-      );
-      const allowance = employees.reduce(
-        (acc, curr) => acc + (Number(curr.allowance_fixed) || 0),
-        0
-      );
-      const overtime = 0;
-      const total = basic + allowance + overtime;
-      return {
-        basicSalarySum: basic,
-        allowanceSum: allowance,
-        overtimeSum: overtime,
-        totalPayrollBudget: total,
-      };
-    }
+  const { basicSalarySum, allowanceSum, totalPayrollBudget } = useMemo(() => {
+    const basic = employees.reduce((acc, curr) => acc + (Number(curr.basic_salary) || 0), 0);
+    const allowance = employees.reduce((acc, curr) => acc + (Number(curr.allowance_fixed) || 0), 0);
     return {
-      basicSalarySum: 0,
-      allowanceSum: 0,
-      overtimeSum: 0,
-      totalPayrollBudget: 0,
+      basicSalarySum: basic,
+      allowanceSum: allowance,
+      totalPayrollBudget: basic + allowance,
     };
   }, [employees]);
 
-  // Dynamic percentage allocation
-  const { basicPercentage, allowancePercentage, overtimePercentage } = useMemo(() => {
+  const { basicPercentage, allowancePercentage } = useMemo(() => {
     if (totalPayrollBudget > 0) {
-      const bPct = ((basicSalarySum / totalPayrollBudget) * 100).toFixed(1);
-      const aPct = ((allowanceSum / totalPayrollBudget) * 100).toFixed(1);
-      const oPct = ((overtimeSum / totalPayrollBudget) * 100).toFixed(1);
       return {
-        basicPercentage: bPct,
-        allowancePercentage: aPct,
-        overtimePercentage: oPct,
+        basicPercentage: ((basicSalarySum / totalPayrollBudget) * 100).toFixed(1),
+        allowancePercentage: ((allowanceSum / totalPayrollBudget) * 100).toFixed(1),
       };
     }
-    return {
-      basicPercentage: "0.0",
-      allowancePercentage: "0.0",
-      overtimePercentage: "0.0",
-    };
-  }, [basicSalarySum, allowanceSum, overtimeSum, totalPayrollBudget]);
+    return { basicPercentage: "0.0", allowancePercentage: "0.0" };
+  }, [basicSalarySum, allowanceSum, totalPayrollBudget]);
 
-  // Attendance & Punctuality rates
   const attendanceRate = useMemo(() => {
     if (employees.length > 0 && totalPresent > 0) {
       return ((totalPresent / employees.length) * 100).toFixed(1);
     }
-    // Rata-rata kehadiran tahunan 2026
     return "95.6";
   }, [employees.length, totalPresent]);
 
@@ -174,7 +132,6 @@ function TenantDashboard() {
       const onTime = Math.max(0, totalPresent - totalLate);
       return ((onTime / totalPresent) * 100).toFixed(1);
     }
-    // Rata-rata ketepatan waktu tahunan 2026
     return "94.2";
   }, [totalPresent, totalLate]);
 
@@ -193,11 +150,10 @@ function TenantDashboard() {
         String(pendingApprovalsCount),
         pendingApprovalsCount > 0 ? `${pendingApprovalsCount} perlu aksi` : "Semua beres",
       ],
-      ["Tingkat Kehadiran", `${attendanceRate}%`, totalPresent > 0 ? "Hari ini" : "Rata-rata tahunan"],
-      ["Tingkat Ketepatan Waktu", `${punctualityRate}%`, totalPresent > 0 ? "Hari ini" : "Rata-rata tahunan"],
+      ["Tingkat Kehadiran", `${attendanceRate}%`, totalPresent > 0 ? selectedDate : "Rata-rata tahunan"],
+      ["Tingkat Ketepatan Waktu", `${punctualityRate}%`, totalPresent > 0 ? selectedDate : "Rata-rata tahunan"],
       ["Gaji Pokok", formatRupiah(basicSalarySum), `${basicPercentage}% alokasi payroll`],
       ["Tunjangan Tetap", formatRupiah(allowanceSum), `${allowancePercentage}% alokasi payroll`],
-      ["Lembur & Insentif", formatRupiah(overtimeSum), `${overtimePercentage}% alokasi payroll`],
     ];
     const csvContent =
       "data:text/csv;charset=utf-8," +
@@ -205,13 +161,12 @@ function TenantDashboard() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `HR_Hub_Rekap_${todayDate}.csv`);
+    link.setAttribute("download", `HR_Hub_Rekap_${selectedDate}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
-    setExportNotice("Laporan rekap operasional HRIS berhasil diunduh.");
-    setTimeout(() => setExportNotice(null), 3500);
+    showToast("success", "Laporan rekap operasional HRIS berhasil diunduh.");
   };
 
   // 12-Month Attendance Area Chart Data (Jan - Des 2026)
@@ -238,27 +193,26 @@ function TenantDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Top Header Row: Dashboard Title + Controls Matching 12.webp */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B2545]">
             Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-normal mt-1">
-            Selamat datang kembali! Berikut ringkasan performa operasional hari ini.
+            Selamat datang kembali! Berikut ringkasan performa operasional{" "}
+            {selectedDate === todayIso ? "hari ini" : `tanggal ${selectedDate}`}.
           </p>
         </div>
 
-        {/* Action Controls */}
         <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setShowFilterModal(!showFilterModal)}
+            onClick={() => setShowFilterModal(true)}
             className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-2xl border border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-            aria-label="Filter data dashboard"
+            aria-label="Filter tanggal rekap dashboard"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-            <span>Filter</span>
+            <span>{selectedDate === todayIso ? "Filter" : selectedDate}</span>
           </button>
 
           <button
@@ -283,18 +237,8 @@ function TenantDashboard() {
         </div>
       </div>
 
-      {/* Export Notification Toast */}
-      {exportNotice && (
-        <div
-          role="status"
-          className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800 shadow-xs"
-        >
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-          <span>{exportNotice}</span>
-        </div>
-      )}
+      <ToastBanner toast={toast} onDismiss={dismissToast} />
 
-      {/* 2. SPK SMART Highlight Hero Banner (Theme 12.webp with Building Photo Thumbnail) */}
       <div className="rounded-3xl border border-[#DCFCE7] bg-[#F0FDF4] p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-5 relative overflow-hidden">
         <div className="flex items-start sm:items-center gap-4 min-w-0">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-xs flex-shrink-0">
@@ -324,7 +268,6 @@ function TenantDashboard() {
           </div>
         </div>
 
-        {/* Building Thumbnail Asset Matching 12.webp */}
         <div className="hidden md:flex items-center flex-shrink-0">
           <div className="w-32 h-22 rounded-2xl overflow-hidden border-2 border-white shadow-xs relative bg-slate-100 flex-shrink-0">
             <Image
@@ -520,40 +463,9 @@ function TenantDashboard() {
                 </p>
               </div>
 
-              {/* Timeframe selector */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowTimeframeDropdown(!showTimeframeDropdown)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200/80 rounded-xl hover:bg-slate-100 active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-                >
-                  <span>{selectedTimeframe}</span>
-                  <ChevronDown className="w-3 h-3 text-slate-400" aria-hidden="true" />
-                </button>
-
-                {showTimeframeDropdown && (
-                  <div className="absolute right-0 mt-1.5 w-40 rounded-2xl bg-white border border-slate-200 shadow-md p-1 z-20 text-xs animate-in fade-in zoom-in-95 duration-100">
-                    {["Tahun Ini (2026)", "6 Bulan Terakhir", "Bulan Ini"].map((tf) => (
-                      <button
-                        key={tf}
-                        type="button"
-                        onClick={() => {
-                          setSelectedTimeframe(tf);
-                          setShowTimeframeDropdown(false);
-                        }}
-                        className={cn(
-                          "w-full text-left px-3 py-2 rounded-xl transition-colors cursor-pointer",
-                          selectedTimeframe === tf
-                            ? "text-[#16A34A] font-bold bg-emerald-50"
-                            : "text-slate-700 hover:bg-slate-50"
-                        )}
-                      >
-                        {tf}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <span className="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl">
+                Tahun 2026
+              </span>
             </div>
 
             {/* Metric Highlights row inside Analytics */}
@@ -701,10 +613,8 @@ function TenantDashboard() {
               </div>
             </div>
 
-            {/* Semicircular Donut Gauge Matching 12.webp */}
             <div className="relative flex flex-col items-center justify-center my-4">
               <svg viewBox="0 0 240 170" className="w-56 h-auto" aria-hidden="true">
-                {/* Background Track Arc */}
                 <path
                   d="M 52 144 A 72 72 0 1 1 188 144"
                   fill="none"
@@ -713,7 +623,6 @@ function TenantDashboard() {
                   strokeLinecap="round"
                   pathLength={100}
                 />
-                {/* Segment 1: Gaji Pokok - Navy #094595 */}
                 {Number(basicPercentage) > 0 && (
                   <path
                     d="M 52 144 A 72 72 0 1 1 188 144"
@@ -728,7 +637,6 @@ function TenantDashboard() {
                     <title>{`Gaji Pokok: ${basicPercentage}% (${formatRupiah(basicSalarySum)})`}</title>
                   </path>
                 )}
-                {/* Segment 2: Tunjangan Tetap - Emerald #16A34A */}
                 {Number(allowancePercentage) > 0 && (
                   <path
                     d="M 52 144 A 72 72 0 1 1 188 144"
@@ -743,24 +651,8 @@ function TenantDashboard() {
                     <title>{`Tunjangan Tetap: ${allowancePercentage}% (${formatRupiah(allowanceSum)})`}</title>
                   </path>
                 )}
-                {/* Segment 3: Lembur & Insentif - Amber #F59E0B */}
-                {Number(overtimePercentage) > 0 && (
-                  <path
-                    d="M 52 144 A 72 72 0 1 1 188 144"
-                    fill="none"
-                    stroke="#F59E0B"
-                    strokeWidth="18"
-                    strokeLinecap="round"
-                    pathLength={100}
-                    strokeDasharray={`${overtimePercentage} 100`}
-                    strokeDashoffset={-(Number(basicPercentage) + Number(allowancePercentage))}
-                  >
-                    <title>{`Lembur & Insentif: ${overtimePercentage}% (${formatRupiah(overtimeSum)})`}</title>
-                  </path>
-                )}
               </svg>
 
-              {/* Gauge Center Value */}
               <div className="absolute top-[68px] text-center flex flex-col items-center max-w-[130px] pointer-events-none px-2">
                 <span className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B2545] tabular-nums truncate w-full">
                   {formatRupiah(totalPayrollBudget)}
@@ -772,9 +664,7 @@ function TenantDashboard() {
             </div>
           </div>
 
-          {/* Category Breakdown list */}
           <div className="space-y-3.5 pt-3 border-t border-slate-100">
-            {/* Category 1: Gaji Pokok (Navy #094595) */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-2 h-7 rounded-full bg-[#094595] flex-shrink-0" />
@@ -797,7 +687,6 @@ function TenantDashboard() {
               </div>
             </div>
 
-            {/* Category 2: Tunjangan Tetap (Emerald #16A34A) */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-2 h-7 rounded-full bg-[#16A34A] flex-shrink-0" />
@@ -816,29 +705,6 @@ function TenantDashboard() {
                 </div>
                 <div className="text-[11px] text-[#16A34A] font-bold leading-tight mt-0.5">
                   {allowancePercentage}%
-                </div>
-              </div>
-            </div>
-
-            {/* Category 3: Lembur & Insentif (Amber #F59E0B) */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-2 h-7 rounded-full bg-[#F59E0B] flex-shrink-0" />
-                <div>
-                  <div className="text-xs font-bold text-[#0B2545] leading-tight">
-                    Lembur & Insentif
-                  </div>
-                  <div className="text-[11px] text-slate-400 font-normal leading-tight mt-0.5">
-                    Kompensasi lembur & tunjangan
-                  </div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-xs font-extrabold text-[#0B2545] tabular-nums leading-tight">
-                  {formatRupiah(overtimeSum)}
-                </div>
-                <div className="text-[11px] text-[#F59E0B] font-bold leading-tight mt-0.5">
-                  {overtimePercentage}%
                 </div>
               </div>
             </div>
@@ -933,173 +799,132 @@ function TenantDashboard() {
         )}
       </div>
 
-      {/* Quick Action Modal Dialog */}
-      {showQuickActionModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200"
-        >
-          <div className="w-full max-w-md rounded-3xl bg-white border border-slate-100 p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-extrabold text-[#0B2545]">Aksi Cepat Operasional</h3>
-              <button
-                type="button"
-                onClick={() => setShowQuickActionModal(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-2">
-              <Link
-                href="/employees"
-                onClick={() => setShowQuickActionModal(false)}
-                className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 bg-white hover:border-emerald-500/50 hover:bg-emerald-50/40 active:scale-[0.98] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
-                    <Users className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold text-[#0B2545] group-hover:text-emerald-700">
-                      Tambah Karyawan Baru
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      Daftarkan profil dan penugasan karyawan
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors" />
-              </Link>
-
-              <Link
-                href="/leaves"
-                onClick={() => setShowQuickActionModal(false)}
-                className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 bg-white hover:border-emerald-500/50 hover:bg-emerald-50/40 active:scale-[0.98] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
-                    <CalendarCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold text-[#0B2545] group-hover:text-emerald-700">
-                      Tinjau Persetujuan Cuti
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      {pendingApprovalsCount} permohonan butuh tindakan
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors" />
-              </Link>
-
-              <Link
-                href="/payroll"
-                onClick={() => setShowQuickActionModal(false)}
-                className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 bg-white hover:border-emerald-500/50 hover:bg-emerald-50/40 active:scale-[0.98] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-                    <FileSpreadsheet className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold text-[#0B2545] group-hover:text-emerald-700">
-                      Proses Penggajian (Payroll)
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      Kalkulasi slip gaji dan pengeluaran bulan ini
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Filter Modal Dialog */}
-      {showFilterModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200"
-        >
-          <div className="w-full max-w-sm rounded-3xl bg-white border border-slate-100 p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-extrabold text-[#0B2545]">Filter Dashboard</h3>
-              <button
-                type="button"
-                onClick={() => setShowFilterModal(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#0B2545] mb-1.5">
-                  Rentang Waktu
-                </label>
-                <select
-                  value={selectedTimeframe}
-                  onChange={(e) => setSelectedTimeframe(e.target.value)}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600/15 focus:border-emerald-600 transition-all"
-                >
-                  <option value="Tahun Ini (2026)">Tahun Ini (2026)</option>
-                  <option value="6 Bulan Terakhir">6 Bulan Terakhir</option>
-                  <option value="Bulan Ini">Bulan Ini</option>
-                </select>
+      <Modal
+        isOpen={showQuickActionModal}
+        onClose={() => setShowQuickActionModal(false)}
+        title="Aksi Cepat Operasional"
+        maxWidth="md"
+      >
+        <div className="space-y-2">
+          <Link
+            href="/employees"
+            onClick={() => setShowQuickActionModal(false)}
+            className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 bg-white hover:border-emerald-500/50 hover:bg-emerald-50/40 active:scale-[0.98] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                <Users className="w-4 h-4" />
               </div>
-
               <div>
-                <label className="block text-xs font-bold text-[#0B2545] mb-1.5">
-                  Departemen
-                </label>
-                <select className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600/15 focus:border-emerald-600 transition-all">
-                  <option value="all">Semua Departemen</option>
-                  <option value="it">Teknologi & IT</option>
-                  <option value="ops">Operasional</option>
-                  <option value="hr">Human Resources</option>
-                  <option value="finance">Keuangan</option>
-                </select>
+                <div className="text-sm font-bold text-[#0B2545] group-hover:text-emerald-700">
+                  Tambah Karyawan Baru
+                </div>
+                <div className="text-xs text-slate-400">
+                  Daftarkan profil dan penugasan karyawan
+                </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setShowFilterModal(false)}
-                className="w-full py-3 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-bold text-xs shadow-xs active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-              >
-                Terapkan Filter
-              </button>
             </div>
-          </div>
+            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors" />
+          </Link>
+
+          <Link
+            href="/leaves"
+            onClick={() => setShowQuickActionModal(false)}
+            className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 bg-white hover:border-emerald-500/50 hover:bg-emerald-50/40 active:scale-[0.98] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
+                <CalendarCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-[#0B2545] group-hover:text-emerald-700">
+                  Tinjau Persetujuan Cuti
+                </div>
+                <div className="text-xs text-slate-400">
+                  {pendingApprovalsCount} permohonan butuh tindakan
+                </div>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors" />
+          </Link>
+
+          <Link
+            href="/payroll"
+            onClick={() => setShowQuickActionModal(false)}
+            className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 bg-white hover:border-emerald-500/50 hover:bg-emerald-50/40 active:scale-[0.98] transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                <FileSpreadsheet className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-[#0B2545] group-hover:text-emerald-700">
+                  Proses Penggajian (Payroll)
+                </div>
+                <div className="text-xs text-slate-400">
+                  Kalkulasi slip gaji dan pengeluaran bulan ini
+                </div>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors" />
+          </Link>
         </div>
-      )}
+      </Modal>
+
+      <Modal
+        isOpen={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        title="Filter Rekap Presensi"
+        description="Pilih tanggal untuk memuat rekap kehadiran dan log presensi harian."
+        maxWidth="sm"
+        footer={
+          <div className="flex items-center justify-end gap-2 w-full">
+            {selectedDate !== todayIso && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setSelectedDate(todayIso);
+                  setShowFilterModal(false);
+                }}
+              >
+                Hari Ini
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setShowFilterModal(false)}
+            >
+              Terapkan
+            </Button>
+          </div>
+        }
+      >
+        <div>
+          <label
+            htmlFor="dashboard-recap-date"
+            className="block text-xs font-bold text-[#0B2545] mb-1.5"
+          >
+            Tanggal Rekap Kehadiran
+          </label>
+          <input
+            id="dashboard-recap-date"
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value || todayIso)}
+            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-mono text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600/15 focus:border-emerald-600 transition-all"
+          />
+        </div>
+      </Modal>
     </div>
   );
 }
 
 export default function DashboardPage() {
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User);
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-    }
-  }, []);
+  const { user: currentUser, isClient, isEmployee } = useCurrentUser();
 
   if (!isClient) {
     return (
@@ -1115,7 +940,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (currentUser?.role === "employee") {
+  if (isEmployee) {
     return <EmployeeDashboardView user={currentUser} />;
   }
 

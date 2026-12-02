@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Services\Notification\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,17 +14,9 @@ class NotificationController extends Controller
         protected NotificationService $notificationService
     ) {}
 
-    /**
-     * Tampilkan daftar notifikasi milik pengguna yang sedang login.
-     */
     public function index(Request $request): JsonResponse
     {
-        /** @var User|null $currentUser */
         $currentUser = Auth::user();
-
-        if (! $currentUser) {
-            return $this->errorResponse('Akses tidak diizinkan. Silakan login kembali.', null, 401);
-        }
 
         $unreadOnly = $request->boolean('unread_only', false);
         $perPage = min(max((int) $request->input('per_page', 20), 1), 100);
@@ -61,36 +52,18 @@ class NotificationController extends Controller
         ], 'Daftar notifikasi berhasil diambil.');
     }
 
-    /**
-     * Ambil jumlah notifikasi yang belum dibaca untuk badge navbar.
-     */
     public function unreadCount(): JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
-
-        if (! $currentUser) {
-            return $this->errorResponse('Akses tidak diizinkan.', null, 401);
-        }
-
-        $count = $this->notificationService->getUnreadCount($currentUser);
+        $count = $this->notificationService->getUnreadCount(Auth::user());
 
         return $this->successResponse([
             'unread_count' => $count,
         ], 'Jumlah notifikasi belum dibaca berhasil diambil.');
     }
 
-    /**
-     * Tandai satu notifikasi sebagai telah dibaca.
-     */
     public function markAsRead(string|int $id): JsonResponse
     {
-        /** @var User|null $currentUser */
         $currentUser = Auth::user();
-
-        if (! $currentUser) {
-            return $this->errorResponse('Akses tidak diizinkan.', null, 401);
-        }
 
         $notification = $this->notificationService->markAsRead((int) $id, $currentUser);
 
@@ -108,19 +81,9 @@ class NotificationController extends Controller
         ], 'Notifikasi telah ditandai sebagai dibaca.');
     }
 
-    /**
-     * Tandai seluruh notifikasi milik pengguna sebagai telah dibaca.
-     */
     public function markAllAsRead(): JsonResponse
     {
-        /** @var User|null $currentUser */
-        $currentUser = Auth::user();
-
-        if (! $currentUser) {
-            return $this->errorResponse('Akses tidak diizinkan.', null, 401);
-        }
-
-        $updatedCount = $this->notificationService->markAllAsRead($currentUser);
+        $updatedCount = $this->notificationService->markAllAsRead(Auth::user());
 
         return $this->successResponse([
             'marked_count' => $updatedCount,
@@ -128,17 +91,9 @@ class NotificationController extends Controller
         ], 'Seluruh notifikasi telah berhasil ditandai sebagai dibaca.');
     }
 
-    /**
-     * Hapus satu notifikasi.
-     */
     public function destroy(string|int $id): JsonResponse
     {
-        /** @var User|null $currentUser */
         $currentUser = Auth::user();
-
-        if (! $currentUser) {
-            return $this->errorResponse('Akses tidak diizinkan.', null, 401);
-        }
 
         $deleted = $this->notificationService->deleteNotification((int) $id, $currentUser);
 

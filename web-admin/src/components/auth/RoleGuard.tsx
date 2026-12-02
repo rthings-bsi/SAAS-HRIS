@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useRouter } from "next/navigation";
 import { ShieldAlert, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import type { User, UserRole } from "@/types";
+import { useCurrentUser } from "@/lib/useCurrentUser";
 
-export type SystemRole = "superadmin" | "super_admin" | "owner" | "hr" | "manager" | "employee";
+type SystemRole = "superadmin" | "super_admin" | "owner" | "hr" | "manager" | "employee";
 
 interface RoleGuardProps {
   allowedRoles: SystemRole[];
@@ -22,22 +22,7 @@ export function RoleGuard({
   fallbackMessage = "Halaman ini memerlukan wewenang khusus dan tidak dapat diakses oleh peran akun Anda.",
 }: RoleGuardProps) {
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isReady, setIsReady] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("hris_user");
-      if (stored) {
-        try {
-          setCurrentUser(JSON.parse(stored) as User);
-        } catch {
-          setCurrentUser(null);
-        }
-      }
-      setIsReady(true);
-    }
-  }, []);
+  const { user: currentUser, isClient: isReady } = useCurrentUser();
 
   if (!isReady) {
     return (

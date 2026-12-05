@@ -159,7 +159,7 @@ class _PayrollHistoryScreenState extends ConsumerState<PayrollHistoryScreen> {
                         : 'Rp ••••••••',
                     style: AppTextStyle.currency(
                       fontSize: 26,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
                   ),

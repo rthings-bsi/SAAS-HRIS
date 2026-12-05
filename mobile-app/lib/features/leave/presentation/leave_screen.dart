@@ -195,12 +195,6 @@ class LeaveScreen extends ConsumerWidget {
         ? 'Karyawan'
         : (auth.userName.trim().isNotEmpty ? auth.userName.trim() : 'Karyawan');
 
-    final headerSubtitle = auth.user != null
-        ? (auth.userName.trim().isNotEmpty
-            ? '${auth.userName.trim()} · ${auth.roleLabel}'
-            : auth.roleLabel)
-        : null;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: SoftBentoTokens.canvas,
@@ -222,7 +216,21 @@ class LeaveScreen extends ConsumerWidget {
             children: [
               SoftBentoHeader(
                 title: 'Pengajuan Cuti',
-                subtitle: headerSubtitle,
+                trailing: showModeSwitcher
+                    ? SoftBentoHeaderModeTogglePill(
+                        key: Key(
+                          isApprovalView
+                              ? 'leave_tab_personal'
+                              : 'leave_tab_approvals',
+                        ),
+                        isApprovalSelected: isApprovalView,
+                        pendingBadgeCount: pendingApprovalsCount,
+                        onToggle: () {
+                          ref.read(leaveViewTabProvider.notifier).state =
+                              isApprovalView ? 'my-requests' : 'approvals';
+                        },
+                      )
+                    : null,
               ),
               Expanded(
                 child: ResponsivePageBody(
@@ -240,17 +248,6 @@ class LeaveScreen extends ConsumerWidget {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 108),
                       children: [
-                        if (showModeSwitcher) ...[
-                          SoftBentoModeSwitcher(
-                            isApprovalSelected: activeTab == 'approvals',
-                            pendingBadgeCount: pendingApprovalsCount,
-                            onSelectApproval: (approval) {
-                              ref.read(leaveViewTabProvider.notifier).state =
-                                  approval ? 'approvals' : 'my-requests';
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                        ],
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -507,10 +504,10 @@ class _LeaveListCardState extends State<_LeaveListCard> {
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            requestInitialsOf(displayName),
+                            extractInitials(displayName),
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: avatarColors.fg,
                             ),
                           ),

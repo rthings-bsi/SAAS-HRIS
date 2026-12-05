@@ -191,7 +191,7 @@ class AttendanceService
         $query = Attendance::where('id_employees', $employee->id_employees);
 
         if (! empty($filters['month'])) {
-            $query->where('date', 'like', $filters['month'] . '%');
+            $this->applyMonthFilter($query, (string) $filters['month'], $filters['year'] ?? null);
         } elseif (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
             $query->whereBetween('date', [$filters['start_date'], $filters['end_date']]);
         } elseif (! empty($filters['start_date'])) {
@@ -205,6 +205,20 @@ class AttendanceService
             ->paginate($perPage);
     }
 
+    private function applyMonthFilter($query, string $month, mixed $year = null): void
+    {
+        if (preg_match('/^(\d{4})-(\d{1,2})$/', $month, $matches)) {
+            $prefix = sprintf('%04d-%02d', (int) $matches[1], (int) $matches[2]);
+        } elseif (is_numeric($month)) {
+            $resolvedYear = is_numeric($year) ? (int) $year : (int) now()->year;
+            $prefix = sprintf('%04d-%02d', $resolvedYear, (int) $month);
+        } else {
+            $prefix = $month;
+        }
+
+        $query->where('date', 'like', "{$prefix}%");
+    }
+
     public function getRecapData(int $companyId, ?string $date = null, ?string $month = null): array
     {
         $query = Attendance::where('id_companies', $companyId);
@@ -214,7 +228,7 @@ class AttendanceService
             $query->whereDate('date', $date);
         } elseif ($month) {
             $period = $month;
-            $query->where('date', 'like', "{$month}%");
+            $this->applyMonthFilter($query, $month);
         } else {
             $period = Carbon::today()->toDateString();
             $query->whereDate('date', $period);

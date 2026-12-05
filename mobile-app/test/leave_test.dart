@@ -775,8 +775,9 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('Persetujuan Staf'), findsOneWidget);
+      // Default is Persetujuan Staf -> single header toggle shows Pengajuan Saya
       expect(find.text('Pengajuan Saya'), findsOneWidget);
+      expect(find.text('Persetujuan Staf'), findsNothing);
       expect(find.text('Daftar Permohonan Staf'), findsOneWidget);
       expect(find.text('Budi Santoso'), findsOneWidget);
       expect(find.text('LVR-202611-000055'), findsOneWidget);

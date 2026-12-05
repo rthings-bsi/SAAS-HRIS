@@ -15,60 +15,30 @@ class IosGlassIconPalette {
 
 IosGlassIconPalette iosGlassPaletteForMenu(String menuId) {
   switch (menuId) {
-    case 'leave':
-      return const IosGlassIconPalette(
-        bottomColor: Color(0xFFECFDF5),
-        shadowColor: Color(0xFF10B981),
-        cutoutColor: Color(0xFF059669),
-      );
-    case 'payroll':
-      return const IosGlassIconPalette(
-        bottomColor: Color(0xFFF0FDFA),
-        shadowColor: Color(0xFF14B8A6),
-        cutoutColor: Color(0xFF0D9488),
-      );
     case 'attendance_camera':
-      return const IosGlassIconPalette(
-        bottomColor: Color(0xFFF0F9FF),
-        shadowColor: Color(0xFF0EA5E9),
-        cutoutColor: Color(0xFF0284C7),
-      );
-    case 'on_duty':
-      return const IosGlassIconPalette(
-        bottomColor: Color(0xFFFFF7ED),
-        shadowColor: Color(0xFFF97316),
-        cutoutColor: Color(0xFFEA580C),
-      );
-    case 'profile':
-      return const IosGlassIconPalette(
-        bottomColor: Color(0xFFEEF2FF),
-        shadowColor: Color(0xFF6366F1),
-        cutoutColor: Color(0xFF4338CA),
-      );
-    case 'attendance_history':
-      return const IosGlassIconPalette(
-        bottomColor: Color(0xFFF5F3FF),
-        shadowColor: Color(0xFF8B5CF6),
-        cutoutColor: Color(0xFF6D28D9),
-      );
+    case 'overtime':
     case 'shift_schedule':
       return const IosGlassIconPalette(
-        bottomColor: Color(0xFFECFEFF),
-        shadowColor: Color(0xFF06B6D4),
-        cutoutColor: Color(0xFF0891B2),
+        bottomColor: Color(0xFFF4F6FA),
+        shadowColor: Color(0xFF0066FF),
+        cutoutColor: Color(0xFF0066FF),
       );
-    case 'company_policy':
+    case 'leave':
+    case 'payroll':
+    case 'attendance_history':
       return const IosGlassIconPalette(
-        bottomColor: Color(0xFFF1F5F9),
-        shadowColor: Color(0xFF64748B),
-        cutoutColor: Color(0xFF1E293B),
+        bottomColor: Color(0xFFF4F6FA),
+        shadowColor: Color(0xFF4DA3FF),
+        cutoutColor: Color(0xFF0A1F4D),
       );
-    case 'overtime':
+    case 'on_duty':
+    case 'profile':
+    case 'company_policy':
     default:
       return const IosGlassIconPalette(
-        bottomColor: Color(0xFFEFF6FF),
-        shadowColor: Color(0xFF3B82F6),
-        cutoutColor: Color(0xFF1D4ED8),
+        bottomColor: Color(0xFFF4F6FA),
+        shadowColor: Color(0xFF4DA3FF),
+        cutoutColor: Color(0xFF0A1F4D),
       );
   }
 }
@@ -120,59 +90,38 @@ class IosGlassMenuIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: ShapeDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white,
-            palette.bottomColor,
-          ],
-        ),
+        color: Colors.white,
         shape: ContinuousRectangleBorder(
           borderRadius: BorderRadius.circular(size * 0.56),
-          side: BorderSide(
-            color: palette.shadowColor.withValues(alpha: 0.26),
-            width: 1.2,
+          side: const BorderSide(
+            color: Color(0x140A1F4D),
+            width: 1.0,
           ),
         ),
         shadows: showShadow
-            ? [
+            ? const [
                 BoxShadow(
-                  color: palette.shadowColor.withValues(alpha: 0.14),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-                const BoxShadow(
-                  color: Color(0x080F172A),
-                  blurRadius: 2,
-                  offset: Offset(0, 1),
+                  color: Color(0x0A0A1F4D),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
                 ),
               ]
             : null,
       ),
       alignment: Alignment.center,
-      child: Stack(
+      child: Container(
+        width: haloSize,
+        height: haloSize,
+        decoration: BoxDecoration(
+          color: palette.shadowColor.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
+        ),
         alignment: Alignment.center,
-        children: [
-          Container(
-            width: haloSize,
-            height: haloSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  palette.shadowColor.withValues(alpha: 0.16),
-                  palette.shadowColor.withValues(alpha: 0.03),
-                ],
-              ),
-            ),
-          ),
-          Icon(
-            shadcnIconForMenu(menuId),
-            size: iconSize,
-            color: palette.cutoutColor,
-          ),
-        ],
+        child: Icon(
+          shadcnIconForMenu(menuId),
+          size: iconSize,
+          color: palette.cutoutColor,
+        ),
       ),
     );
   }

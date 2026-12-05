@@ -29,9 +29,9 @@ class HistoryScreen extends ConsumerWidget {
     final historyAsync = ref.watch(attendanceHistoryProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFEEF1F6),
+      backgroundColor: const Color(0xFFF4F6FA),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFEEF1F6),
+        backgroundColor: const Color(0xFFF4F6FA),
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'Riwayat Kehadiran',
@@ -113,12 +113,12 @@ class HistoryScreen extends ConsumerWidget {
                             color: AppColors.surfaceCard,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: const Color(0x0E0F172A),
+                              color: const Color(0x120A1F4D),
                               width: 1.0,
                             ),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x0A0F172A),
+                                color: Color(0x0A0A1F4D),
                                 blurRadius: 6,
                                 offset: Offset(0, 2),
                               ),
@@ -131,13 +131,13 @@ class HistoryScreen extends ConsumerWidget {
                                 width: 40,
                                 height: 40,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: const Color(0xFFEDF4FF),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: const Icon(
                                   LucideIcons.calendar,
                                   size: 18,
-                                  color: Color(0xFF003893),
+                                  color: Color(0xFF0066FF),
                                 ),
                               ),
                               const SizedBox(width: AppDimensions.space12),

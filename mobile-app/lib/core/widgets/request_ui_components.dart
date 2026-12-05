@@ -41,17 +41,6 @@ bool isImageAttachmentUrl(String url) {
       clean.endsWith('.webp');
 }
 
-String requestInitialsOf(String name) {
-  final parts = name
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((part) => part.isNotEmpty)
-      .take(2)
-      .toList();
-  if (parts.isEmpty) return 'KR';
-  return parts.map((p) => p[0].toUpperCase()).join();
-}
-
 PreferredSizeWidget buildBrandAppBar({
   required String title,
   bool showPipe = false,
@@ -154,101 +143,15 @@ PreferredSizeWidget buildBackTitleAppBar(
   );
 }
 
-class ModeTabButton extends StatelessWidget {
-  final String label;
-  final int? badgeCount;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const ModeTabButton({
-    super.key,
-    required this.label,
-    this.badgeCount,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 200);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-      child: AnimatedContainer(
-        duration: duration,
-        curve: Curves.easeOutCubic,
-        constraints: const BoxConstraints(
-          minHeight: AppDimensions.minTouchTarget,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: isSelected
-                  ? AppColors.primaryContainer
-                  : Colors.transparent,
-              width: 2.0,
-            ),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(
-              child: AnimatedDefaultTextStyle(
-                duration: duration,
-                curve: Curves.easeOutCubic,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? AppColors.primaryContainer
-                      : const Color(0xFF475569),
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-            if (badgeCount != null) ...[
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(
-                  color: AppColors.warningBg,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$badgeCount',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFB45309),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class SoftBentoTokens {
   SoftBentoTokens._();
 
-  static const Color canvas = Color(0xFFEEF1F6);
-  static const Color track = Color(0xFFE6EBF2);
-  static const Color softWell = Color(0xFFF6F8FB);
-  static const Color subtleBorder = Color(0x0E0F172A);
-  static const Color crispShadow = Color(0x0A0F172A);
-  static const Color pillShadow = Color(0x140F172A);
+  static const Color canvas = Color(0xFFF4F6FA);
+  static const Color track = Color(0xFFE3E9F3);
+  static const Color softWell = Color(0xFFF4F6FA);
+  static const Color subtleBorder = Color(0x120A1F4D);
+  static const Color crispShadow = Color(0x0A0A1F4D);
+  static const Color pillShadow = Color(0x140A1F4D);
 
   static BoxDecoration cardDecoration({
     Color color = Colors.white,
@@ -328,11 +231,11 @@ class SoftBentoHeader extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
+                    style: TextStyle(
+                      fontSize: trailing != null ? 18 : 20,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.inkPrimary,
-                      letterSpacing: -0.4,
+                      letterSpacing: trailing != null ? -0.35 : -0.4,
                       height: 1.15,
                     ),
                   ),
@@ -342,7 +245,10 @@ class SoftBentoHeader extends StatelessWidget {
           ),
           if (trailing != null) ...[
             const SizedBox(width: 8),
-            trailing!,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 168),
+              child: trailing!,
+            ),
           ],
         ],
       ),
@@ -350,158 +256,145 @@ class SoftBentoHeader extends StatelessWidget {
   }
 }
 
-class SoftBentoModeSwitcher extends StatelessWidget {
+class SoftBentoHeaderModeTogglePill extends StatefulWidget {
   final bool isApprovalSelected;
   final String approvalLabel;
   final String personalLabel;
   final int pendingBadgeCount;
-  final ValueChanged<bool> onSelectApproval;
+  final VoidCallback onToggle;
 
-  const SoftBentoModeSwitcher({
+  const SoftBentoHeaderModeTogglePill({
     super.key,
     required this.isApprovalSelected,
     this.approvalLabel = 'Persetujuan Staf',
     this.personalLabel = 'Pengajuan Saya',
     this.pendingBadgeCount = 0,
-    required this.onSelectApproval,
+    required this.onToggle,
   });
+
+  @override
+  State<SoftBentoHeaderModeTogglePill> createState() =>
+      _SoftBentoHeaderModeTogglePillState();
+}
+
+class _SoftBentoHeaderModeTogglePillState
+    extends State<SoftBentoHeaderModeTogglePill> {
+  bool _isPressed = false;
+
+  void _setPressed(bool value) {
+    if (_isPressed == value) return;
+    setState(() => _isPressed = value);
+  }
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
+    final dur =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 140);
+    final showApprovalTarget = !widget.isApprovalSelected;
+    final label =
+        showApprovalTarget ? widget.approvalLabel : widget.personalLabel;
+    final icon = showApprovalTarget
+        ? Icons.groups_rounded
+        : Icons.person_outline_rounded;
 
-    return Container(
-      height: 46,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: SoftBentoTokens.track,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final pillWidth = constraints.maxWidth / 2;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: duration,
+    return Tooltip(
+      message: showApprovalTarget
+          ? 'Lihat ${widget.approvalLabel}'
+          : 'Lihat ${widget.personalLabel}',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onToggle();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppDimensions.minTouchTarget,
+          ),
+          child: Center(
+            child: AnimatedScale(
+              scale: _isPressed && !reduceMotion ? 0.95 : 1.0,
+              duration: dur,
+              curve: Curves.easeOutCubic,
+              child: AnimatedContainer(
+                duration: dur,
                 curve: Curves.easeOutCubic,
-                left: isApprovalSelected ? 0 : pillWidth,
-                top: 0,
-                bottom: 0,
-                width: pillWidth,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(11),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: SoftBentoTokens.pillShadow,
-                        blurRadius: 6,
-                        offset: Offset(0, 2),
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color:
+                      showApprovalTarget ? const Color(0xFF0066FF) : Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: showApprovalTarget
+                        ? const Color(0xFF0066FF)
+                        : const Color(0x140A1F4D),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0D0A1F4D),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 16,
+                      color: showApprovalTarget
+                          ? Colors.white
+                          : const Color(0xFF0066FF),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: showApprovalTarget
+                              ? Colors.white
+                              : AppColors.inkPrimary,
+                        ),
+                      ),
+                    ),
+                    if (showApprovalTarget && widget.pendingBadgeCount > 0) ...[
+                      const SizedBox(width: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5.5,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x33FFFFFF),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          widget.pendingBadgeCount > 99
+                              ? '99+'
+                              : '${widget.pendingBadgeCount}',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
                       ),
                     ],
-                  ),
+                  ],
                 ),
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: _SoftBentoSegmentItem(
-                      label: approvalLabel,
-                      badgeCount: pendingBadgeCount > 0 ? pendingBadgeCount : null,
-                      isSelected: isApprovalSelected,
-                      duration: duration,
-                      onTap: () => onSelectApproval(true),
-                    ),
-                  ),
-                  Expanded(
-                    child: _SoftBentoSegmentItem(
-                      label: personalLabel,
-                      isSelected: !isApprovalSelected,
-                      duration: duration,
-                      onTap: () => onSelectApproval(false),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _SoftBentoSegmentItem extends StatelessWidget {
-  final String label;
-  final int? badgeCount;
-  final bool isSelected;
-  final Duration duration;
-  final VoidCallback onTap;
-
-  const _SoftBentoSegmentItem({
-    required this.label,
-    this.badgeCount,
-    required this.isSelected,
-    required this.duration,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: AnimatedDefaultTextStyle(
-                  duration: duration,
-                  curve: Curves.easeOutCubic,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected
-                        ? AppColors.primaryContainer
-                        : const Color(0xFF475569),
-                  ),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-              if (badgeCount != null) ...[
-                const SizedBox(width: 5),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFFFEF3C7)
-                        : Colors.white.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '$badgeCount',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF92400E),
-                    ),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -875,7 +768,7 @@ class _RequestFilterDialogState extends State<_RequestFilterDialog> {
                   ),
                   decoration: BoxDecoration(
                     color: _selectedDate != null
-                        ? const Color(0xFFEFF6FF)
+                        ? const Color(0xFFEDF4FF)
                         : SoftBentoTokens.softWell,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(

@@ -4,16 +4,13 @@ import 'package:flutter/widgets.dart';
 
 import '../network/api_exception.dart';
 
-List<dynamic> extractDataList(dynamic response, {String? extraKey}) {
+List<dynamic> extractDataList(dynamic response) {
   if (response is List) return response;
   if (response is Map) {
     final dataField = response['data'];
     if (dataField is List) return dataField;
     if (dataField is Map && dataField['data'] is List) {
       return dataField['data'] as List<dynamic>;
-    }
-    if (extraKey != null && response[extraKey] is List) {
-      return response[extraKey] as List<dynamic>;
     }
   }
   return const [];

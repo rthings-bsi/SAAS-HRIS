@@ -15,6 +15,8 @@ Route::prefix('auth')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
+        Route::post('/profile-photo', [AuthController::class, 'updateProfilePhoto']);
+        Route::delete('/profile-photo', [AuthController::class, 'deleteProfilePhoto']);
     });
 });
 

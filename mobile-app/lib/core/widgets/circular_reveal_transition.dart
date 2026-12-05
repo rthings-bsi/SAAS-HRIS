@@ -118,7 +118,7 @@ PageRoute<void> buildCircularRevealRoute({
                 if (tintOpacity > 0.001)
                   IgnorePointer(
                     child: ColoredBox(
-                      color: const Color(0xFF003893).withValues(
+                      color: const Color(0xFF0066FF).withValues(
                         alpha: tintOpacity,
                       ),
                     ),

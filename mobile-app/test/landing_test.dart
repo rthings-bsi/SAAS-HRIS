@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/core/constants/app_dimensions.dart';
@@ -58,12 +59,13 @@ void main() {
   });
 
   testWidgets(
-      'MobileLandingScreen renders SPINDO HRIS sections and interactive controls across breakpoints',
+      'MobileLandingScreen renders minimalist Apple Welcome layout and interactive controls across breakpoints',
       (WidgetTester tester) async {
     Future<void> pumpLanding(
       Size size, {
       double textScale = 1.0,
       bool disableAnimations = false,
+      bool settle = true,
     }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;
@@ -83,7 +85,9 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      if (settle) {
+        await tester.pumpAndSettle();
+      }
     }
 
     addTearDown(() {
@@ -91,11 +95,15 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    // Narrow 300px at 1.3x textScale must reflow cleanly with >= 48px primary CTA
+    // Narrow 300px at 1.3x textScale must reflow cleanly with >= 48px touch targets
     await pumpLanding(const Size(300, 720), textScale: 1.3);
     expect(tester.takeException(), isNull);
     expect(
       tester.getSize(find.byKey(const Key('landing_login_cta'))).height,
+      greaterThanOrEqualTo(AppDimensions.minTouchTarget),
+    );
+    expect(
+      tester.getSize(find.byKey(const Key('landing_help_btn'))).height,
       greaterThanOrEqualTo(AppDimensions.minTouchTarget),
     );
 
@@ -103,61 +111,87 @@ void main() {
     await pumpLanding(const Size(640, 900));
     expect(tester.takeException(), isNull);
 
-    // Standard 375px phone: verify Bento HRIS sections & interactive controls
-    await pumpLanding(const Size(375, 844));
+    // Mid-entrance animation check: staggered opacity appears smoothly then settles
+    await pumpLanding(const Size(375, 844), settle: false);
+    await tester.pump(const Duration(milliseconds: 140));
+    expect(find.byType(Opacity), findsWidgets);
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    // Hero & 4 Bento feature cards + bottom banner
+    // Standard 375px phone with reduced motion settles immediately
+    await pumpLanding(const Size(375, 844), disableAnimations: true);
+    expect(tester.takeException(), isNull);
+
+    // Verify clean Apple Welcome elements & absence of removed Bento/building/banner elements
     expect(find.text('Masuk Sekarang'), findsOneWidget);
-    expect(find.text('Absensi &\nPresensi'), findsOneWidget);
-    expect(find.text('Pengajuan\n& Approval'), findsOneWidget);
+    expect(find.text('Absensi & Presensi'), findsOneWidget);
+    expect(find.text('Pengajuan & Approval'), findsOneWidget);
     expect(find.text('Data Karyawan'), findsOneWidget);
-    expect(find.text('Laporan &\nAnalitik'), findsOneWidget);
-    expect(find.text('HR Digital untuk\nProduktivitas Lebih Baik'), findsOneWidget);
-    expect(find.text('Learn More'), findsOneWidget);
+    expect(find.text('Laporan & Analitik'), findsOneWidget);
+    expect(find.text('Butuh bantuan akses akun?'), findsOneWidget);
 
-    // Extra sections, removed header/hero pills & quick-tour overlay, and company-specific SPINDO branding should not be present
-    expect(find.byKey(const Key('landing_top_login_btn')), findsNothing);
-    expect(find.byKey(const Key('landing_status_pill_btn')), findsNothing);
-    expect(find.text('Platform SDM Terintegrasi'), findsNothing);
-    expect(find.text('Together for a Better Tomorrow'), findsNothing);
-    expect(find.text('Check-In Geofence Akurat'), findsNothing);
+    expect(find.byType(Image), findsNothing);
+    expect(find.byKey(const Key('landing_hero_building_card')), findsNothing);
+    expect(find.byKey(const Key('landing_phone_interactive')), findsNothing);
+    expect(find.byKey(const Key('landing_learn_more_btn')), findsNothing);
     expect(find.textContaining('SPINDO'), findsNothing);
-    expect(find.textContaining('Steel Pipe'), findsNothing);
-    expect(find.text('Tentang HRIS SPINDO'), findsNothing);
-    expect(find.text('Mengapa Memilih SPINDO HRIS?'), findsNothing);
+    expect(find.text('Learn More'), findsNothing);
 
-    // Tapping Hero building card should not open removed quick-tour overlay
-    await tester.tap(find.byKey(const Key('landing_hero_building_card')));
-    await tester.pumpAndSettle();
-    expect(find.text('Check-In Geofence Akurat'), findsNothing);
+    // Verify feature row touch targets >= 48px and test all 4 interactive preview sheets
+    for (int i = 0; i < 4; i++) {
+      expect(
+        tester.getSize(find.byKey(Key('landing_feature_$i'))).height,
+        greaterThanOrEqualTo(AppDimensions.minTouchTarget),
+      );
+    }
 
-    // Tap Bento feature card -> interactive sandbox sheet
-    await tester.ensureVisible(find.byKey(const Key('landing_bento_feature_0')));
-    await tester.tap(find.byKey(const Key('landing_bento_feature_0')));
+    // Feature 0: Absensi & Presensi simulation
+    await tester.ensureVisible(find.byKey(const Key('landing_feature_0')));
+    await tester.tap(find.byKey(const Key('landing_feature_0')));
     await tester.pumpAndSettle();
     expect(find.text('Simulasi Presensi GPS'), findsOneWidget);
     await tester.tap(find.text('Clock In'));
     await tester.pumpAndSettle();
-    expect(find.text('Clock In 08:01 · Radius 14m'), findsOneWidget);
+    expect(find.text('Simulasi Clock In Tercatat'), findsOneWidget);
     await tester.tap(find.text('Tutup'));
     await tester.pumpAndSettle();
 
-    // Tap tilted phone illustration -> cycles productivity highlight chip
-    await tester.ensureVisible(find.byKey(const Key('landing_phone_interactive')));
-    await tester.tap(find.byKey(const Key('landing_phone_interactive')));
+    // Feature 1: Pengajuan & Approval simulation
+    await tester.ensureVisible(find.byKey(const Key('landing_feature_1')));
+    await tester.tap(find.byKey(const Key('landing_feature_1')));
     await tester.pumpAndSettle();
-    expect(find.text('Presensi GPS Anti-Mock'), findsOneWidget);
-
-    // Tap 'Learn More' -> opens 'Informasi Akses Akun' sheet
-    await tester.ensureVisible(find.byKey(const Key('landing_learn_more_btn')));
-    await tester.tap(find.byKey(const Key('landing_learn_more_btn')));
+    expect(find.text('Simulasi Pengajuan Cuti'), findsOneWidget);
+    await tester.tap(find.text('Setujui'));
     await tester.pumpAndSettle();
-    expect(find.text('Informasi Akses Akun'), findsOneWidget);
-    await tester.tap(find.text('Mengerti'));
+    expect(find.text('Status: Disetujui oleh Atasan'), findsOneWidget);
+    await tester.tap(find.text('Tutup'));
     await tester.pumpAndSettle();
 
-    // Open Helpdesk bottom sheet via footer button and close
+    // Feature 2: Data Karyawan segment switcher
+    await tester.ensureVisible(find.byKey(const Key('landing_feature_2')));
+    await tester.tap(find.byKey(const Key('landing_feature_2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jadwal Shift'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Menampilkan jam masuk, jam pulang, dan toleransi terlambat.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+
+    // Feature 3: Laporan & Analitik toggle
+    await tester.ensureVisible(find.byKey(const Key('landing_feature_3')));
+    await tester.tap(find.byKey(const Key('landing_feature_3')));
+    await tester.pumpAndSettle();
+    expect(find.text('Mingguan'), findsOneWidget);
+    await tester.tap(find.text('Mingguan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bulanan'), findsOneWidget);
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+
+    // Helpdesk bottom sheet opens and closes cleanly
     await tester.ensureVisible(find.byKey(const Key('landing_help_btn')));
     await tester.tap(find.byKey(const Key('landing_help_btn')));
     await tester.pumpAndSettle();
@@ -165,6 +199,9 @@ void main() {
     await tester.tap(find.text('Mengerti'));
     await tester.pumpAndSettle();
 
+    // Keyboard focus traversal check
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 

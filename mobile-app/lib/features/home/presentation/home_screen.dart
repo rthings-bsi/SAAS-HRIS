@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -160,8 +162,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     const navItems = [
       _BottomNavItem(
         tabIndex: HomeTabIndex.home,
-        icon: LucideIcons.layoutGrid,
-        activeIcon: LucideIcons.layoutGrid,
+        icon: Icons.home_outlined,
+        activeIcon: Icons.home_rounded,
         label: 'Beranda',
       ),
       _BottomNavItem(
@@ -172,8 +174,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       _BottomNavItem(
         tabIndex: HomeTabIndex.attendance,
-        icon: LucideIcons.fingerprint,
-        activeIcon: LucideIcons.fingerprint,
+        icon: LucideIcons.scanFace,
+        activeIcon: LucideIcons.scanFace,
         label: 'Absensi',
         isCenterHill: true,
       ),
@@ -185,8 +187,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       _BottomNavItem(
         tabIndex: HomeTabIndex.profile,
-        icon: LucideIcons.circleUser,
-        activeIcon: LucideIcons.circleUser,
+        icon: LucideIcons.user,
+        activeIcon: LucideIcons.user,
         label: 'Profil',
       ),
     ];
@@ -196,7 +198,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFEEF1F6),
+      backgroundColor: const Color(0xFFF4F6FA),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -392,7 +394,7 @@ class _AnimatedTabBodyState extends State<_AnimatedTabBody>
   }
 }
 
-class _SmoothBottomNavBar extends StatefulWidget {
+class _SmoothBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final List<_BottomNavItem> items;
   final ValueChanged<int> onTap;
@@ -403,122 +405,61 @@ class _SmoothBottomNavBar extends StatefulWidget {
     required this.onTap,
   });
 
-  @override
-  State<_SmoothBottomNavBar> createState() => _SmoothBottomNavBarState();
-}
-
-class _SmoothBottomNavBarState extends State<_SmoothBottomNavBar> {
-  static const double _domeRise = 22.0;
-  int _lastSideSlot = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _syncLastSideSlot();
-  }
-
-  @override
-  void didUpdateWidget(covariant _SmoothBottomNavBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.currentIndex != widget.currentIndex) {
-      _syncLastSideSlot();
-    }
-  }
-
-  void _syncLastSideSlot() {
-    final slot = widget.items.indexWhere(
-      (item) => !item.isCenterHill && item.tabIndex == widget.currentIndex,
-    );
-    if (slot >= 0) {
-      _lastSideSlot = slot;
-    }
-  }
+  static const double _capsuleTopOffset = 14.0;
+  static const double _capsuleHeight = 68.0;
+  static const double _cradleDip = 10.0;
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final activeSideSlot = widget.items.indexWhere(
-      (item) => !item.isCenterHill && item.tabIndex == widget.currentIndex,
-    );
-    final showSidePill = activeSideSlot >= 0;
-    final pillSlot = showSidePill ? activeSideSlot : _lastSideSlot;
-    final pillDuration =
-        reduceMotion ? Duration.zero : const Duration(milliseconds: 210);
+    final outerBottom = math.max(bottomInset, 10.0);
 
     return ColoredBox(
-      color: const Color(0xFFEEF1F6),
-      child: CustomPaint(
-        painter: const _HillNavDockPainter(domeRise: _domeRise),
-        child: Padding(
-          padding: EdgeInsets.only(bottom: bottomInset),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            heightFactor: 1.0,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final slotWidth =
-                        constraints.maxWidth / widget.items.length;
-                    final pillWidth =
-                        (slotWidth - 6).clamp(40.0, constraints.maxWidth);
-
-                    return Stack(
-                      children: [
-                        AnimatedPositioned(
-                          duration: pillDuration,
-                          curve: Curves.easeOutCubic,
-                          left: pillSlot * slotWidth + 3,
-                          top: _domeRise + 6,
-                          bottom: 8,
-                          width: pillWidth,
-                          child: IgnorePointer(
-                            child: AnimatedOpacity(
-                              duration: reduceMotion
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 160),
-                              curve: Curves.easeOutCubic,
-                              opacity: showSidePill ? 1.0 : 0.0,
-                              child: AnimatedScale(
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 180),
-                                curve: Curves.easeOutCubic,
-                                scale: showSidePill ? 1.0 : 0.90,
-                                child: const DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: Color(0xFFEEF2FF),
-                                    borderRadius: BorderRadius.all(
-                                      Radius.circular(16),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+      color: const Color(0xFFF4F6FA),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 4, 14, outerBottom),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1.0,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SizedBox(
+              height: _capsuleTopOffset + _capsuleHeight,
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: _capsuleTopOffset,
+                    bottom: 0,
+                    child: const RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _FloatingCapsuleCradlePainter(
+                          cradleDip: _cradleDip,
                         ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: List.generate(widget.items.length, (slot) {
-                            final item = widget.items[slot];
-                            return Expanded(
-                              child: _SmoothNavTabButton(
-                                item: item,
-                                isActive: widget.currentIndex == item.tabIndex,
-                                domeRise: _domeRise,
-                                reduceMotion: reduceMotion,
-                                onTap: () => widget.onTap(item.tabIndex),
-                              ),
-                            );
-                          }),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List.generate(items.length, (slot) {
+                      final item = items[slot];
+                      return Expanded(
+                        child: _SmoothNavTabButton(
+                          item: item,
+                          isActive: currentIndex == item.tabIndex,
+                          capsuleTopOffset: _capsuleTopOffset,
+                          capsuleHeight: _capsuleHeight,
+                          reduceMotion: reduceMotion,
+                          onTap: () => onTap(item.tabIndex),
                         ),
-                      ],
-                    );
-                  },
-                ),
+                      );
+                    }),
+                  ),
+                ],
               ),
             ),
           ),
@@ -528,84 +469,79 @@ class _SmoothBottomNavBarState extends State<_SmoothBottomNavBar> {
   }
 }
 
-class _HillNavDockPainter extends CustomPainter {
-  final double domeRise;
+class _FloatingCapsuleCradlePainter extends CustomPainter {
+  final double cradleDip;
 
-  const _HillNavDockPainter({required this.domeRise});
+  const _FloatingCapsuleCradlePainter({required this.cradleDip});
 
-  Path _buildTopEdgePath(Size size) {
+  Path _buildCapsulePath(Size size) {
     final w = size.width;
-    final baseTop = domeRise;
-    final centerX = w / 2;
+    final h = size.height;
+    final r = math.min(h / 2, 34.0);
+    final cx = w / 2;
 
     return Path()
-      ..moveTo(0, baseTop)
-      ..lineTo(centerX - 54, baseTop)
-      ..cubicTo(
-        centerX - 35,
-        baseTop,
-        centerX - 28,
-        0,
-        centerX,
-        0,
+      ..moveTo(r, 0)
+      ..lineTo(cx - 48, 0)
+      ..cubicTo(cx - 32, 0, cx - 26, cradleDip, cx, cradleDip)
+      ..cubicTo(cx + 26, cradleDip, cx + 32, 0, cx + 48, 0)
+      ..lineTo(w - r, 0)
+      ..arcToPoint(
+        Offset(w - r, h),
+        radius: Radius.circular(r),
+        clockwise: true,
       )
-      ..cubicTo(
-        centerX + 28,
-        0,
-        centerX + 35,
-        baseTop,
-        centerX + 54,
-        baseTop,
+      ..lineTo(r, h)
+      ..arcToPoint(
+        Offset(r, 0),
+        radius: Radius.circular(r),
+        clockwise: true,
       )
-      ..lineTo(w, baseTop);
-  }
-
-  Path _buildDockPath(Size size) {
-    return _buildTopEdgePath(size)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
       ..close();
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final dockPath = _buildDockPath(size);
+    final capsulePath = _buildCapsulePath(size);
+
     canvas.drawShadow(
-      dockPath.shift(const Offset(0, -2)),
-      const Color(0x100F172A),
-      12.0,
+      capsulePath.shift(const Offset(0, 4)),
+      const Color(0x160A1F4D),
+      14.0,
       false,
     );
 
     final fillPaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.fill;
-    canvas.drawPath(dockPath, fillPaint);
+    canvas.drawPath(capsulePath, fillPaint);
 
-    final topEdgePaint = Paint()
-      ..color = const Color(0x0D0F172A)
+    final hairlinePaint = Paint()
+      ..color = const Color(0x0E0A1F4D)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
-    canvas.drawPath(_buildTopEdgePath(size), topEdgePaint);
+    canvas.drawPath(capsulePath, hairlinePaint);
   }
 
   @override
-  bool shouldRepaint(covariant _HillNavDockPainter oldDelegate) {
-    return oldDelegate.domeRise != domeRise;
+  bool shouldRepaint(covariant _FloatingCapsuleCradlePainter oldDelegate) {
+    return oldDelegate.cradleDip != cradleDip;
   }
 }
 
 class _SmoothNavTabButton extends StatefulWidget {
   final _BottomNavItem item;
   final bool isActive;
-  final double domeRise;
+  final double capsuleTopOffset;
+  final double capsuleHeight;
   final bool reduceMotion;
   final VoidCallback onTap;
 
   const _SmoothNavTabButton({
     required this.item,
     required this.isActive,
-    required this.domeRise,
+    required this.capsuleTopOffset,
+    required this.capsuleHeight,
     required this.reduceMotion,
     required this.onTap,
   });
@@ -633,19 +569,19 @@ class _SmoothNavTabButtonState extends State<_SmoothNavTabButton> {
   Widget build(BuildContext context) {
     final pressDuration = widget.reduceMotion
         ? Duration.zero
-        : const Duration(milliseconds: 110);
+        : const Duration(milliseconds: 120);
     final switchDuration = widget.reduceMotion
         ? Duration.zero
-        : const Duration(milliseconds: 190);
+        : const Duration(milliseconds: 200);
 
-    final isCenter = widget.item.isCenterHill;
-    const brandBlue = Color(0xFF1D44B8);
-    const activeDeepBlue = Color(0xFF003893);
+    const brandBlue = Color(0xFF0066FF);
+    const secondaryGlow = Color(0xFF4DA3FF);
+    const activeDeepDark = Color(0xFF0A1F4D);
 
-    if (isCenter) {
+    if (widget.item.isCenterHill) {
       final centerScale = widget.reduceMotion
           ? 1.0
-          : (_isPressed ? 0.91 : (widget.isActive ? 1.05 : 1.0));
+          : (_isPressed ? 0.92 : (widget.isActive ? 1.04 : 1.0));
 
       return Semantics(
         button: true,
@@ -658,15 +594,16 @@ class _SmoothNavTabButtonState extends State<_SmoothNavTabButton> {
             onTapDown: (_) => _setPressed(true),
             onTapUp: (_) => _setPressed(false),
             onTapCancel: () => _setPressed(false),
-            borderRadius: BorderRadius.circular(28),
-            splashColor: brandBlue.withValues(alpha: 0.10),
-            highlightColor: brandBlue.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(32),
+            splashColor: secondaryGlow.withValues(alpha: 0.16),
+            highlightColor: secondaryGlow.withValues(alpha: 0.08),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
+                minWidth: AppDimensions.minTouchTarget,
                 minHeight: AppDimensions.minTouchTarget,
               ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(2, 6, 2, 10),
+                padding: const EdgeInsets.only(bottom: 7),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -675,45 +612,58 @@ class _SmoothNavTabButtonState extends State<_SmoothNavTabButton> {
                       scale: centerScale,
                       duration: pressDuration,
                       curve: Curves.easeOutCubic,
-                      child: AnimatedContainer(
-                        duration: switchDuration,
-                        curve: Curves.easeOutCubic,
-                        width: 50,
-                        height: 50,
+                      child: Container(
+                        width: 60,
+                        height: 60,
+                        padding: const EdgeInsets.all(4.5),
                         decoration: BoxDecoration(
-                          color: widget.isActive ? activeDeepBlue : brandBlue,
                           shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: widget.isActive
-                                  ? const Color(0x47003893)
-                                  : const Color(0x301D44B8),
-                              blurRadius: widget.isActive ? 14 : 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                          color: widget.isActive
+                              ? const Color(0x474DA3FF)
+                              : const Color(0x334DA3FF),
                         ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          widget.isActive
-                              ? widget.item.activeIcon
-                              : widget.item.icon,
-                          size: 24,
-                          color: Colors.white,
+                        child: AnimatedContainer(
+                          duration: switchDuration,
+                          curve: Curves.easeOutCubic,
+                          decoration: BoxDecoration(
+                            color: widget.isActive ? activeDeepDark : brandBlue,
+                            shape: BoxShape.circle,
+                            border: widget.isActive
+                                ? Border.all(color: secondaryGlow, width: 1.5)
+                                : null,
+                            boxShadow: [
+                              BoxShadow(
+                                color: widget.isActive
+                                    ? const Color(0x330A1F4D)
+                                    : const Color(0x360066FF),
+                                blurRadius: widget.isActive ? 12 : 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            widget.isActive
+                                ? widget.item.activeIcon
+                                : widget.item.icon,
+                            size: 24,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 2),
                     AnimatedDefaultTextStyle(
                       duration: switchDuration,
                       curve: Curves.easeOutCubic,
                       style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.2,
+                        fontSize: 10,
+                        height: 1.1,
                         fontWeight:
                             widget.isActive ? FontWeight.w700 : FontWeight.w600,
-                        color:
-                            widget.isActive ? activeDeepBlue : AppColors.textBody,
+                        color: widget.isActive
+                            ? activeDeepDark
+                            : AppColors.textMuted,
                         letterSpacing: -0.1,
                       ),
                       child: Text(
@@ -736,77 +686,95 @@ class _SmoothNavTabButtonState extends State<_SmoothNavTabButton> {
       selected: widget.isActive,
       label: widget.item.label,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(3, widget.domeRise + 6, 3, 8),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: _handleTap,
-            onTapDown: (_) => _setPressed(true),
-            onTapUp: (_) => _setPressed(false),
-            onTapCancel: () => _setPressed(false),
-            borderRadius: BorderRadius.circular(16),
-            splashColor: brandBlue.withValues(alpha: 0.08),
-            highlightColor: brandBlue.withValues(alpha: 0.04),
-            child: AnimatedScale(
-              scale: _isPressed && !widget.reduceMotion ? 0.92 : 1.0,
-              duration: pressDuration,
-              curve: Curves.easeOutCubic,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppDimensions.minTouchTarget,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 6,
+        padding: EdgeInsets.only(top: widget.capsuleTopOffset),
+        child: SizedBox(
+          height: widget.capsuleHeight,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _handleTap,
+              onTapDown: (_) => _setPressed(true),
+              onTapUp: (_) => _setPressed(false),
+              onTapCancel: () => _setPressed(false),
+              borderRadius: BorderRadius.circular(20),
+              splashColor: secondaryGlow.withValues(alpha: 0.14),
+              highlightColor: secondaryGlow.withValues(alpha: 0.06),
+              child: AnimatedScale(
+                scale: _isPressed && !widget.reduceMotion ? 0.94 : 1.0,
+                duration: pressDuration,
+                curve: Curves.easeOutCubic,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: AppDimensions.minTouchTarget,
+                    minHeight: AppDimensions.minTouchTarget,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedScale(
-                        scale: widget.isActive && !widget.reduceMotion
-                            ? 1.08
-                            : 1.0,
-                        duration: switchDuration,
-                        curve: Curves.easeOutCubic,
-                        child: AnimatedSwitcher(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedScale(
+                          scale: widget.isActive && !widget.reduceMotion
+                              ? 1.06
+                              : 1.0,
                           duration: switchDuration,
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          child: Icon(
-                            widget.isActive
-                                ? widget.item.activeIcon
-                                : widget.item.icon,
-                            key: ValueKey<bool>(widget.isActive),
-                            size: 20,
-                            color: widget.isActive
-                                ? activeDeepBlue
-                                : const Color(0xFF475569),
+                          curve: Curves.easeOutCubic,
+                          child: AnimatedSwitcher(
+                            duration: switchDuration,
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            child: Icon(
+                              widget.isActive
+                                  ? widget.item.activeIcon
+                                  : widget.item.icon,
+                              key: ValueKey<bool>(widget.isActive),
+                              size: 21,
+                              color: widget.isActive
+                                  ? brandBlue
+                                  : AppColors.textMuted,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      AnimatedDefaultTextStyle(
-                        duration: switchDuration,
-                        curve: Curves.easeOutCubic,
-                        style: TextStyle(
-                          fontSize: 11,
-                          height: 1.2,
-                          fontWeight:
-                              widget.isActive ? FontWeight.w700 : FontWeight.w500,
-                          color: widget.isActive
-                              ? activeDeepBlue
-                              : const Color(0xFF475569),
-                          letterSpacing: -0.1,
+                        const SizedBox(height: 3),
+                        AnimatedDefaultTextStyle(
+                          duration: switchDuration,
+                          curve: Curves.easeOutCubic,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.15,
+                            fontWeight: widget.isActive
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: widget.isActive
+                                ? brandBlue
+                                : AppColors.textMuted,
+                            letterSpacing: -0.1,
+                          ),
+                          child: Text(
+                            widget.item.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        child: Text(
-                          widget.item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: 4),
+                        AnimatedContainer(
+                          duration: switchDuration,
+                          curve: Curves.easeOutCubic,
+                          width: widget.isActive ? 22 : 0,
+                          height: 2.5,
+                          decoration: BoxDecoration(
+                            color: widget.isActive
+                                ? brandBlue
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

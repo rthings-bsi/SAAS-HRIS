@@ -66,8 +66,8 @@ void main() {
     expect(cutiX, greaterThan(absensiX));
     expect(profilX, greaterThan(cutiX));
 
-    final berandaY = tester.getCenter(find.byIcon(LucideIcons.layoutGrid)).dy;
-    final absensiY = tester.getCenter(find.byIcon(LucideIcons.fingerprint)).dy;
+    final berandaY = tester.getCenter(find.byIcon(Icons.home_rounded)).dy;
+    final absensiY = tester.getCenter(find.byIcon(LucideIcons.scanFace)).dy;
     expect(absensiY, lessThan(berandaY));
   });
 
@@ -498,7 +498,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AdminDashboardView), findsOneWidget);
-    expect(find.text('Super Admin'), findsOneWidget);
+    expect(find.text('Super Admin'), findsNothing);
+    expect(find.text('Hi, Selamat Datang 👋'), findsOneWidget);
     expect(find.text('Total Karyawan'), findsOneWidget);
     expect(find.text('Hadir Hari Ini'), findsOneWidget);
     expect(find.text('Persetujuan Cuti'), findsOneWidget);
@@ -698,24 +699,26 @@ void main() {
     await tester.tap(find.text('Absensi'));
     await tester.pumpAndSettle();
 
-    // Default sub-tab: Absensi Saya with Clock In / Clock Out UI
-    expect(find.byKey(const Key('attendance_tab_personal')), findsOneWidget);
+    // Default sub-tab: Absensi Saya with single header toggle showing Rekap Staf
     expect(find.byKey(const Key('attendance_tab_recap')), findsOneWidget);
-    expect(find.text('Absensi Saya'), findsOneWidget);
     expect(find.text('Rekap Staf'), findsOneWidget);
+    expect(find.byKey(const Key('attendance_tab_personal')), findsNothing);
     expect(find.text('Clock In Sekarang'), findsOneWidget);
 
-    // Switch to Rekap Staf sub-tab
+    // Switch to Rekap Staf sub-tab -> single toggle now shows Absensi Saya
     await tester.tap(find.byKey(const Key('attendance_tab_recap')));
     await tester.pumpAndSettle();
     expect(find.byType(AdminAttendanceRecapBody), findsOneWidget);
     expect(find.text('1/6'), findsOneWidget);
     expect(find.text('Budi Pratama'), findsOneWidget);
+    expect(find.byKey(const Key('attendance_tab_personal')), findsOneWidget);
+    expect(find.text('Absensi Saya'), findsOneWidget);
 
     // Switch back to Absensi Saya
     await tester.tap(find.byKey(const Key('attendance_tab_personal')));
     await tester.pumpAndSettle();
     expect(find.text('Clock In Sekarang'), findsOneWidget);
+    expect(find.byKey(const Key('attendance_tab_recap')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

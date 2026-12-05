@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AuthApiTest extends TestCase
@@ -216,5 +218,74 @@ class AuthApiTest extends TestCase
                 'data' => null,
                 'errors' => null,
             ]);
+    }
+
+    public function test_user_can_upload_replace_and_delete_profile_photo(): void
+    {
+        Storage::fake('public');
+
+        $company = $this->createTenant(['name' => 'PT Maju Terus']);
+        $user = $this->createUser($company, 'employee', ['email' => 'avatar@majuterus.com']);
+        $token = $user->createToken('access_token')->plainTextToken;
+
+        // Upload first avatar
+        $firstResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->post('/api/v1/auth/profile-photo', [
+                'photo' => UploadedFile::fake()->image('avatar1.jpg', 300, 300),
+            ], ['Accept' => 'application/json']);
+
+        $firstResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Foto profil berhasil diperbarui.',
+            ]);
+
+        $firstPath = $user->fresh()->profile_photo_path;
+        $this->assertNotNull($firstPath);
+        $this->assertTrue(Storage::disk('public')->exists($firstPath));
+        $this->assertSame('/storage/' . $firstPath, $firstResponse->json('data.profile_photo_url'));
+
+        // Replace avatar -> old file deleted cleanly
+        $secondResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->post('/api/v1/auth/profile-photo', [
+                'photo' => UploadedFile::fake()->image('avatar2.png', 300, 300),
+            ], ['Accept' => 'application/json']);
+
+        $secondResponse->assertStatus(200);
+        $secondPath = $user->fresh()->profile_photo_path;
+        $this->assertNotSame($firstPath, $secondPath);
+        $this->assertFalse(Storage::disk('public')->exists($firstPath));
+        $this->assertTrue(Storage::disk('public')->exists($secondPath));
+
+        // Delete avatar
+        $deleteResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->deleteJson('/api/v1/auth/profile-photo');
+
+        $deleteResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'Foto profil berhasil dihapus.',
+            ]);
+
+        $this->assertNull($user->fresh()->profile_photo_path);
+        $this->assertNull($deleteResponse->json('data.profile_photo_url'));
+        $this->assertFalse(Storage::disk('public')->exists($secondPath));
+    }
+
+    public function test_upload_profile_photo_validates_image_file(): void
+    {
+        Storage::fake('public');
+
+        $company = $this->createTenant(['name' => 'PT Maju Terus']);
+        $user = $this->createUser($company, 'employee');
+        $token = $user->createToken('access_token')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->post('/api/v1/auth/profile-photo', [
+                'photo' => UploadedFile::fake()->create('document.pdf', 100, 'application/pdf'),
+            ], ['Accept' => 'application/json']);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['photo']);
     }
 }

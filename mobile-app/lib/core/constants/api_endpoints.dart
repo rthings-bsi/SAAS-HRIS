@@ -41,6 +41,23 @@ class ApiEndpoints {
   static const String login = '/auth/login';
   static const String logout = '/auth/logout';
   static const String me = '/auth/me';
+  static const String profilePhoto = '/auth/profile-photo';
+
+  static String? resolveMediaUrl(String? rawUrl) {
+    final trimmed = rawUrl?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final apiUri = Uri.tryParse(baseUrl);
+    if (apiUri != null && apiUri.hasScheme && apiUri.host.isNotEmpty) {
+      final origin =
+          '${apiUri.scheme}://${apiUri.host}${apiUri.hasPort ? ':${apiUri.port}' : ''}';
+      final normalizedPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+      return '$origin$normalizedPath';
+    }
+    return trimmed;
+  }
 
   // Attendance
   static const String attendanceToday = '/attendance/today';

@@ -104,13 +104,18 @@ class AttendanceRepository {
     int? month,
     int? year,
   }) async {
-    final queryParams = <String, dynamic>{};
-    if (month != null) queryParams['month'] = month;
-    if (year != null) queryParams['year'] = year;
+    final queryParams = <String, dynamic>{'per_page': 50};
+    if (month != null) {
+      final resolvedYear = year ?? DateTime.now().year;
+      queryParams['month'] =
+          '${resolvedYear.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}';
+    } else if (year != null) {
+      queryParams['month'] = year.toString().padLeft(4, '0');
+    }
 
     final response = await _client.get(
       ApiEndpoints.attendanceHistory,
-      queryParameters: queryParams.isNotEmpty ? queryParams : null,
+      queryParameters: queryParams,
     );
     return _extractHistoryList(response);
   }

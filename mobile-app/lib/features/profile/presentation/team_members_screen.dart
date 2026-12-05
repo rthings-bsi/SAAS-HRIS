@@ -119,7 +119,7 @@ class TeamMembersScreen extends StatelessWidget {
                     fit: BoxFit.cover,
                     alignment: member.imageAlignment,
                     errorBuilder: (context, error, stackTrace) => Container(
-                      color: const Color(0xFFEFF6FF),
+                      color: const Color(0xFFEDF4FF),
                       alignment: Alignment.center,
                       child: const Icon(
                         LucideIcons.user,
@@ -139,7 +139,7 @@ class TeamMembersScreen extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: const Color(0xFFEDF4FF),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
@@ -174,7 +174,7 @@ class TeamMembersScreen extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12.5,
-                            color: Color(0xFF475569),
+                            color: Color(0xFF33476B),
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -238,7 +238,7 @@ class TeamMembersScreen extends StatelessWidget {
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
+                          color: const Color(0xFFEDF4FF),
                           borderRadius: BorderRadius.circular(13),
                         ),
                         alignment: Alignment.center,
@@ -270,7 +270,7 @@ class TeamMembersScreen extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF475569),
+                                color: Color(0xFF33476B),
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),
@@ -459,7 +459,7 @@ class _GridTeamMemberCard extends StatelessWidget {
                           alignment: member.imageAlignment,
                           errorBuilder: (context, error, stackTrace) =>
                               Container(
-                            color: const Color(0xFFEFF6FF),
+                            color: const Color(0xFFEDF4FF),
                             alignment: Alignment.center,
                             child: const Icon(
                               LucideIcons.user,
@@ -494,7 +494,7 @@ class _GridTeamMemberCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
-                              color: Color(0xFF475569),
+                              color: Color(0xFF33476B),
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
@@ -560,7 +560,7 @@ class _WideTeamMemberCard extends StatelessWidget {
                             alignment: member.imageAlignment,
                             errorBuilder: (context, error, stackTrace) =>
                                 Container(
-                              color: const Color(0xFFEFF6FF),
+                              color: const Color(0xFFEDF4FF),
                               alignment: Alignment.center,
                               child: const Icon(
                                 LucideIcons.user,
@@ -598,7 +598,7 @@ class _WideTeamMemberCard extends StatelessWidget {
                                       vertical: 2.5,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFDBEAFE),
+                                      color: const Color(0xFFE5F0FF),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: const Text(
@@ -606,7 +606,7 @@ class _WideTeamMemberCard extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.primary,
+                                        color: AppColors.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -621,7 +621,7 @@ class _WideTeamMemberCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: Color(0xFF475569),
+                                color: Color(0xFF33476B),
                                 fontFeatures: [FontFeature.tabularFigures()],
                               ),
                             ),

@@ -21,12 +21,31 @@ class User extends Authenticatable
         'password',
         'role',
         'is_active',
+        'profile_photo_path',
+    ];
+
+    protected $appends = [
+        'profile_photo_url',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
     ];
+
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        if (empty($this->profile_photo_path)) {
+            return null;
+        }
+
+        if (str_starts_with($this->profile_photo_path, 'http://') ||
+            str_starts_with($this->profile_photo_path, 'https://')) {
+            return $this->profile_photo_path;
+        }
+
+        return '/storage/' . ltrim($this->profile_photo_path, '/');
+    }
 
     protected function casts(): array
     {

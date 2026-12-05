@@ -459,7 +459,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                       else if (_isCameraInitializing)
                         Container(
                           decoration: const BoxDecoration(
-                            color: Color(0xFF0F172A),
+                            color: Color(0xFF0A1F4D),
                           ),
                           child: const Center(
                             child: CircularProgressIndicator(
@@ -471,7 +471,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                       else
                         Container(
                           decoration: const BoxDecoration(
-                            color: Color(0xFF0F172A),
+                            color: Color(0xFF0A1F4D),
                           ),
                           child: const Center(
                             child: Icon(
@@ -720,7 +720,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                   const Icon(
                     Icons.schedule_rounded,
                     size: 20,
-                    color: AppColors.secondary,
+                    color: AppColors.primary,
                   ),
                   const SizedBox(width: 8),
                   Text(

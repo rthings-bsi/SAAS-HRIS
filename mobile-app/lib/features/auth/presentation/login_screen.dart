@@ -164,7 +164,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                            color: Color(0xFF0A1F4D),
                           ),
                         ),
                         Text(
@@ -202,7 +202,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _showInfoSheet(
       icon: Icons.support_agent_rounded,
       iconColor: AppColors.primary,
-      iconBgColor: const Color(0xFFEEF2FF),
+      iconBgColor: const Color(0xFFEDF4FF),
       title: 'Bantuan Akun & Kata Sandi',
       subtitle: 'Helpdesk Internal HR Hub',
       buttonText: 'Tutup',
@@ -243,7 +243,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF0F172A),
+                        color: Color(0xFF0A1F4D),
                       ),
                     ),
                   ),
@@ -260,7 +260,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF0F172A),
+                        color: Color(0xFF0A1F4D),
                       ),
                     ),
                   ),
@@ -284,8 +284,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: [
         _buildPrivacyPoint(
           icon: Icons.lock_rounded,
-          iconColor: const Color(0xFF1D4ED8),
-          bgColor: const Color(0xFFEFF6FF),
+          iconColor: AppColors.primary,
+          bgColor: const Color(0xFFEDF4FF),
           title: 'Keamanan Data Enterprise',
           desc: 'Data presensi dienkripsi dengan standar TLS 256-bit dan terisolasi per tenant perusahaan.',
         ),
@@ -336,7 +336,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: Color(0xFF0A1F4D),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -364,7 +364,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFCFE),
+      backgroundColor: const Color(0xFFF4F6FA),
       body: Stack(
         children: [
           const CorporateCornerBackdrop(),
@@ -393,9 +393,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Color(0xFFFAFCFE),
-                            Color(0xD9FAFCFE),
-                            Color(0x00FAFCFE),
+                            Color(0xFFF4F6FA),
+                            Color(0xD9F4F6FA),
+                            Color(0x00F4F6FA),
                           ],
                           stops: [0.0, 0.28, 0.62],
                         ),
@@ -429,12 +429,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             width: 58,
                             height: 58,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF003893),
+                              color: const Color(0xFF0066FF),
                               borderRadius: BorderRadius.circular(18),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Color(0x22003893),
-                                  blurRadius: 12,
+                                  color: Color(0x220A1F4D),
+                                  blurRadius: 10,
                                   offset: Offset(0, 4),
                                 ),
                               ],
@@ -479,8 +479,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 text: 'Selamat ',
                                 style: TextStyle(
                                   fontSize: 25,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0A1F4D),
                                   letterSpacing: -0.5,
                                 ),
                               ),
@@ -488,8 +488,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 text: 'Datang',
                                 style: TextStyle(
                                   fontSize: 25,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0040C1),
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0066FF),
                                   letterSpacing: -0.5,
                                 ),
                               ),
@@ -522,7 +522,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           boxShadow: const [
                             BoxShadow(
-                              color: Color(0x0C0F172A),
+                              color: Color(0x0C0A1F4D),
                               blurRadius: 24,
                               offset: Offset(0, 8),
                             ),
@@ -592,7 +592,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0F172A),
+                                  color: Color(0xFF0A1F4D),
                                 ),
                                 decoration: InputDecoration(
                                   hintText: 'Email Kerja',
@@ -609,8 +609,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     Icons.mail_outline_rounded,
                                     size: 20,
                                     color: emailFocused
-                                        ? const Color(0xFF0040C1)
-                                        : const Color(0xFF64748B),
+                                        ? AppColors.primary
+                                        : AppColors.textMuted,
                                   ),
                                   suffixIcon: _hasEmailText
                                       ? IconButton(
@@ -644,7 +644,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(14),
                                     borderSide: const BorderSide(
-                                      color: Color(0xFF0040C1),
+                                      color: Color(0xFF0066FF),
                                       width: 1.6,
                                     ),
                                   ),
@@ -672,7 +672,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 style: const TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0F172A),
+                                  color: Color(0xFF0A1F4D),
                                 ),
                                 decoration: InputDecoration(
                                   hintText: 'Kata Sandi',
@@ -689,8 +689,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     Icons.lock_outline_rounded,
                                     size: 20,
                                     color: passwordFocused
-                                        ? const Color(0xFF0040C1)
-                                        : const Color(0xFF64748B),
+                                        ? AppColors.primary
+                                        : AppColors.textMuted,
                                   ),
                                   suffixIcon: IconButton(
                                     icon: Icon(
@@ -730,7 +730,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(14),
                                     borderSide: const BorderSide(
-                                      color: Color(0xFF0040C1),
+                                      color: Color(0xFF0066FF),
                                       width: 1.6,
                                     ),
                                   ),
@@ -761,7 +761,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF0040C1),
+                                      color: Color(0xFF0066FF),
                                     ),
                                   ),
                                 ),
@@ -787,13 +787,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       width: targetWidth,
                                       height: AppDimensions.minTouchTarget,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF003893),
+                                        color: const Color(0xFF0066FF),
                                         borderRadius: BorderRadius.circular(
                                           isMorphed ? 24 : 14,
                                         ),
                                         boxShadow: const [
                                           BoxShadow(
-                                            color: Color(0x1F0F172A),
+                                            color: Color(0x1E0A1F4D),
                                             blurRadius: 8,
                                             offset: Offset(0, 3),
                                           ),
@@ -1020,7 +1020,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x0A0F172A),
+                                color: Color(0x0A0A1F4D),
                                 blurRadius: 4,
                                 offset: Offset(0, 1),
                               ),
@@ -1029,7 +1029,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           child: const Icon(
                             Icons.arrow_back_rounded,
                             size: 18,
-                            color: Color(0xFF0F172A),
+                            color: Color(0xFF0A1F4D),
                           ),
                         ),
                       ),

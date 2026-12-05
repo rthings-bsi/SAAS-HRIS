@@ -7,8 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/utils/app_utils.dart';
 import '../../../core/widgets/bento_motion.dart';
-import '../../../core/widgets/hr_hub_logo.dart';
+import '../../../core/widgets/dashboard_welcome_header.dart';
 import '../../../core/widgets/ios_glass_menu_icon.dart';
 import '../../attendance/data/attendance_models.dart';
 import '../../attendance/presentation/attendance_screen.dart';
@@ -44,7 +45,7 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Pengajuan\nLembur',
     title: 'Pengajuan Lembur',
     subtitle: 'Ajukan dan pantau jam lembur kerja',
-    iconColor: Color(0xFF1D4ED8),
+    iconColor: Color(0xFF0066FF),
   ),
   FavoriteMenuDefinition(
     id: 'leave',
@@ -100,7 +101,7 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     gridLabel: 'Pedoman &\nRegulasi',
     title: 'Pedoman & Regulasi',
     subtitle: 'Tata tertib kerja dan prosedur K3',
-    iconColor: Color(0xFF1E293B),
+    iconColor: Color(0xFF0A1F4D),
   ),
 ];
 
@@ -151,16 +152,6 @@ final favoriteMenuIdsProvider =
   return FavoriteMenuNotifier();
 });
 
-String getInitials(String name) {
-  final parts = name.trim().split(RegExp(r'\s+'));
-  if (parts.isEmpty || parts[0].isEmpty) return 'HR';
-  if (parts.length == 1) {
-    final first = parts[0];
-    return first.substring(0, first.length >= 2 ? 2 : 1).toUpperCase();
-  }
-  return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-}
-
 class HomeDashboardView extends ConsumerWidget {
   final void Function(int index) onNavigateToTab;
 
@@ -204,7 +195,7 @@ class HomeDashboardView extends ConsumerWidget {
       userRole = auth.roleLabel;
     }
 
-    final initials = getInitials(userName);
+    final initials = extractInitials(userName, fallback: 'HR');
 
     final todayAttendanceAsync = ref.watch(todayAttendanceProvider);
     final todayData = todayAttendanceAsync.valueOrNull;
@@ -274,16 +265,16 @@ class HomeDashboardView extends ConsumerWidget {
           DateFormat('E, dd MMM yyyy', 'en_US').format(DateTime.now());
     }
 
-    const canvasBg = Color(0xFFEEF1F6);
-    const brandNavy = Color(0xFF003893);
-    const wellBg = Color(0xFFF6F8FB);
+    const canvasBg = Color(0xFFF4F6FA);
+    const brandNavy = Color(0xFF0066FF);
+    const wellBg = Color(0xFFF4F6FA);
     const tabularNums = [FontFeature.tabularFigures()];
 
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: canvasBg,
+        statusBarColor: Colors.white,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),
@@ -315,327 +306,145 @@ class HomeDashboardView extends ConsumerWidget {
                 BentoStaggeredEntrance(
                   delayMs: 0,
                   reduceMotion: reduceMotion,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDimensions.space16,
-                      12,
-                      AppDimensions.space16,
-                      12,
-                    ),
-                    child: Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          const HrHubLogo(size: 38, isSquircleCard: true),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  companyName,
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: Color(0xFF475569),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  userName,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF0F172A),
-                                    letterSpacing: -0.3,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Semantics(
-                            button: true,
-                            label: 'Cari layanan HR',
-                            child: Tooltip(
-                              message: 'Cari Layanan HR',
-                              child: SizedBox(
-                                width: AppDimensions.minTouchTarget,
-                                height: AppDimensions.minTouchTarget,
-                                child: Center(
-                                  child: Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: const Color(0x0E0F172A),
-                                      ),
-                                      boxShadow: const [
-                                        BoxShadow(
-                                          color: Color(0x0A0F172A),
-                                          blurRadius: 6,
-                                          offset: Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: BentoTactileScale(
-                                      reduceMotion: reduceMotion,
-                                      scaleOnPress: 0.93,
-                                      child: Material(
-                                        color: Colors.transparent,
-                                        borderRadius: BorderRadius.circular(14),
-                                        child: InkWell(
-                                          key: const Key('home_quick_search_btn'),
-                                          onTap: () {
-                                            HapticFeedback.selectionClick();
-                                            _showSearchDialog(
-                                              context,
-                                              shiftName: shiftName,
-                                              shiftHours: shiftHours,
-                                            );
-                                          },
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          child: const Icon(
-                                            LucideIcons.search,
-                                            color: Color(0xFF0F172A),
-                                            size: 18,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                      DashboardWelcomeHeader(
+                        userName: userName,
+                        companyName: companyName,
+                        avatarUrl: auth.profilePhotoUrl,
+                        unreadCount: unreadNotificationCount,
+                        reduceMotion: reduceMotion,
+                        bellButtonKey:
+                            const Key('home_notification_bell_btn'),
+                        onAvatarTap: () {
+                          HapticFeedback.selectionClick();
+                          onNavigateToTab(HomeTabIndex.profile);
+                        },
+                        onBellTap: () async {
+                          HapticFeedback.selectionClick();
+                          await NotificationSheet.show(
+                            context,
+                            onNavigateToTab: onNavigateToTab,
+                          );
+                          ref.invalidate(unreadNotificationCountProvider);
+                        },
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppDimensions.space16,
+                          4,
+                          AppDimensions.space16,
+                          12,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE5F0FF),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                initials,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0A1F4D),
                                 ),
                               ),
                             ),
-                          ),
-                          BentoTactileScale(
-                            reduceMotion: reduceMotion,
-                            scaleOnPress: 0.93,
-                            child: SizedBox(
-                              width: AppDimensions.minTouchTarget,
-                              height: AppDimensions.minTouchTarget,
-                              child: Center(
-                                child: IconButton(
-                                  key: const Key('home_notification_bell_btn'),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                    minWidth: AppDimensions.minTouchTarget,
-                                    minHeight: AppDimensions.minTouchTarget,
-                                  ),
-                                  icon: Semantics(
-                                    label: unreadNotificationCount > 0
-                                        ? 'Notifikasi, $unreadNotificationCount belum dibaca'
-                                        : 'Notifikasi',
-                                    child: Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: const Color(0x0E0F172A),
-                                        ),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Color(0x0A0F172A),
-                                            blurRadius: 6,
-                                            offset: Offset(0, 2),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                userRole,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF33476B),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            BentoTactileScale(
+                              reduceMotion: reduceMotion,
+                              scaleOnPress: 0.94,
+                              child: Semantics(
+                                button: true,
+                                label: 'Lihat detail presensi hari ini',
+                                child: Material(
+                                  color: isCompleted
+                                      ? const Color(0xFFE5F0FF)
+                                      : (hasClockedIn
+                                          ? const Color(0xFFDCFCE7)
+                                          : const Color(0xFFFEF3C7)),
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(999),
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      _showAttendanceDetailSheet(
+                                        context,
+                                        shiftName,
+                                        shiftHours,
+                                        clockInTime,
+                                        clockOutTime,
+                                        todayData,
+                                      );
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(
+                                              color: isCompleted
+                                                  ? brandNavy
+                                                  : (hasClockedIn
+                                                      ? const Color(0xFF16A34A)
+                                                      : const Color(0xFFD97706)),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            isCompleted
+                                                ? 'Selesai'
+                                                : (hasClockedIn
+                                                    ? 'Aktif Kerja'
+                                                    : 'Belum Hadir'),
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: isCompleted
+                                                  ? const Color(0xFF0A1F4D)
+                                                  : (hasClockedIn
+                                                      ? const Color(0xFF166534)
+                                                      : const Color(0xFF92400E)),
+                                            ),
                                           ),
                                         ],
                                       ),
-                                      child: Center(
-                                        child: Stack(
-                                          clipBehavior: Clip.none,
-                                          children: [
-                                            const Icon(
-                                              LucideIcons.bell,
-                                              color: Color(0xFF0F172A),
-                                              size: 18,
-                                            ),
-                                            if (unreadNotificationCount > 0)
-                                              Positioned(
-                                                top: -6,
-                                                right: -8,
-                                                child: Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 4,
-                                                    vertical: 1.5,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color:
-                                                        const Color(0xFFDC2626),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                      999,
-                                                    ),
-                                                    border: Border.all(
-                                                      color: Colors.white,
-                                                      width: 1.5,
-                                                    ),
-                                                  ),
-                                                  constraints:
-                                                      const BoxConstraints(
-                                                    minWidth: 16,
-                                                    minHeight: 16,
-                                                  ),
-                                                  alignment: Alignment.center,
-                                                  child: Text(
-                                                    unreadNotificationCount > 99
-                                                        ? '99+'
-                                                        : '$unreadNotificationCount',
-                                                    style: const TextStyle(
-                                                      fontSize: 9.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: Colors.white,
-                                                      fontFeatures: tabularNums,
-                                                      height: 1.0,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  tooltip: unreadNotificationCount > 0
-                                      ? 'Notifikasi ($unreadNotificationCount belum dibaca)'
-                                      : 'Notifikasi',
-                                  onPressed: () async {
-                                    HapticFeedback.selectionClick();
-                                    await NotificationSheet.show(
-                                      context,
-                                      onNavigateToTab: onNavigateToTab,
-                                    );
-                                    ref.invalidate(
-                                      unreadNotificationCountProvider,
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Container(
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFDBEAFE),
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              initials,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                color: brandNavy,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              userRole,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF475569),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          BentoTactileScale(
-                            reduceMotion: reduceMotion,
-                            scaleOnPress: 0.94,
-                            child: Semantics(
-                              button: true,
-                              label: 'Lihat detail presensi hari ini',
-                              child: Material(
-                                color: isCompleted
-                                    ? const Color(0xFFDBEAFE)
-                                    : (hasClockedIn
-                                        ? const Color(0xFFDCFCE7)
-                                        : const Color(0xFFFEF3C7)),
-                                borderRadius: BorderRadius.circular(999),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(999),
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    _showAttendanceDetailSheet(
-                                      context,
-                                      shiftName,
-                                      shiftHours,
-                                      clockInTime,
-                                      clockOutTime,
-                                      todayData,
-                                    );
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 6,
-                                          height: 6,
-                                          decoration: BoxDecoration(
-                                            color: isCompleted
-                                                ? brandNavy
-                                                : (hasClockedIn
-                                                    ? const Color(0xFF16A34A)
-                                                    : const Color(0xFFD97706)),
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          isCompleted
-                                              ? 'Selesai'
-                                              : (hasClockedIn
-                                                  ? 'Aktif Kerja'
-                                                  : 'Belum Hadir'),
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: isCompleted
-                                                ? brandNavy
-                                                : (hasClockedIn
-                                                    ? const Color(0xFF166534)
-                                                    : const Color(0xFF92400E)),
-                                          ),
-                                        ),
-                                      ],
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
                 ),
 
                 BentoStaggeredEntrance(
@@ -652,12 +461,12 @@ class HomeDashboardView extends ConsumerWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: const Color(0x0E0F172A),
+                      color: const Color(0x120A1F4D),
                       width: 1.0,
                     ),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x0A0F172A),
+                        color: Color(0x0A0A1F4D),
                         blurRadius: 6,
                         offset: Offset(0, 2),
                       ),
@@ -700,7 +509,7 @@ class HomeDashboardView extends ConsumerWidget {
                                   shiftHours,
                                 ),
                                 hoverColor: const Color(0xFFF8FAFC),
-                                splashColor: const Color(0x14003893),
+                                splashColor: const Color(0x140066FF),
                                 child: ConstrainedBox(
                                   constraints: const BoxConstraints(
                                     minHeight: AppDimensions.minTouchTarget,
@@ -716,7 +525,7 @@ class HomeDashboardView extends ConsumerWidget {
                                           width: 38,
                                           height: 38,
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFEFF6FF),
+                                            color: const Color(0xFFEDF4FF),
                                             borderRadius:
                                                 BorderRadius.circular(12),
                                           ),
@@ -738,7 +547,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                 style: const TextStyle(
                                                   fontSize: 13.5,
                                                   fontWeight: FontWeight.w600,
-                                                  color: Color(0xFF0F172A),
+                                                  color: Color(0xFF0A1F4D),
                                                   fontFeatures: tabularNums,
                                                 ),
                                               ),
@@ -748,7 +557,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                 style: const TextStyle(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w500,
-                                                  color: Color(0xFF475569),
+                                                  color: Color(0xFF33476B),
                                                   fontFeatures: tabularNums,
                                                 ),
                                                 maxLines: 2,
@@ -761,7 +570,7 @@ class HomeDashboardView extends ConsumerWidget {
                                         const Icon(
                                           LucideIcons.chevronRight,
                                           size: 18,
-                                          color: Color(0xFF64748B),
+                                          color: Color(0xFF526585),
                                         ),
                                       ],
                                     ),
@@ -772,7 +581,7 @@ class HomeDashboardView extends ConsumerWidget {
                             const Divider(
                               height: 1,
                               thickness: 1,
-                              color: Color(0xFFF2F4F7),
+                              color: Color(0xFFF4F6FA),
                             ),
 
                             // Zone 2: Soft Bento Attendance Wells & Primary CTA
@@ -803,9 +612,9 @@ class HomeDashboardView extends ConsumerWidget {
                                           child: InkWell(
                                             borderRadius:
                                                 BorderRadius.circular(14),
-                                            splashColor: const Color(0x12003893),
+                                            splashColor: const Color(0x120066FF),
                                             highlightColor:
-                                                const Color(0x08003893),
+                                                const Color(0x080066FF),
                                             onTap: () {
                                               HapticFeedback.selectionClick();
                                               _showAttendanceDetailSheet(
@@ -864,7 +673,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                                   FontWeight
                                                                       .w600,
                                                               color: Color(
-                                                                0xFF475569,
+                                                                0xFF33476B,
                                                               ),
                                                             ),
                                                           ),
@@ -894,7 +703,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                                         FontWeight
                                                                             .w700,
                                                                     color: Color(
-                                                                      0xFF0F172A,
+                                                                      0xFF0A1F4D,
                                                                     ),
                                                                     fontFeatures:
                                                                         tabularNums,
@@ -914,7 +723,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                                       FontWeight
                                                                           .w600,
                                                                   color: Color(
-                                                                    0xFF475569,
+                                                                    0xFF33476B,
                                                                   ),
                                                                 ),
                                                               ),
@@ -951,7 +760,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                                           0xFF166534,
                                                                         ))
                                                                   : const Color(
-                                                                      0xFF475569,
+                                                                      0xFF33476B,
                                                                     ),
                                                             ),
                                                           ),
@@ -981,9 +790,9 @@ class HomeDashboardView extends ConsumerWidget {
                                           child: InkWell(
                                             borderRadius:
                                                 BorderRadius.circular(14),
-                                            splashColor: const Color(0x12003893),
+                                            splashColor: const Color(0x120066FF),
                                             highlightColor:
-                                                const Color(0x08003893),
+                                                const Color(0x080066FF),
                                             onTap: () {
                                               HapticFeedback.selectionClick();
                                               _showAttendanceDetailSheet(
@@ -1012,7 +821,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                       height: 32,
                                                       decoration: BoxDecoration(
                                                         color: const Color(
-                                                          0xFFDBEAFE,
+                                                          0xFFE5F0FF,
                                                         ),
                                                         borderRadius:
                                                             BorderRadius
@@ -1041,7 +850,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                                   FontWeight
                                                                       .w600,
                                                               color: Color(
-                                                                0xFF475569,
+                                                                0xFF33476B,
                                                               ),
                                                             ),
                                                           ),
@@ -1071,7 +880,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                                         FontWeight
                                                                             .w700,
                                                                     color: Color(
-                                                                      0xFF0F172A,
+                                                                      0xFF0A1F4D,
                                                                     ),
                                                                     fontFeatures:
                                                                         tabularNums,
@@ -1091,7 +900,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                                       FontWeight
                                                                           .w600,
                                                                   color: Color(
-                                                                    0xFF475569,
+                                                                    0xFF33476B,
                                                                   ),
                                                                 ),
                                                               ),
@@ -1122,7 +931,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                                   : (hasClockedIn
                                                                       ? brandNavy
                                                                       : const Color(
-                                                                          0xFF475569,
+                                                                          0xFF33476B,
                                                                         )),
                                                             ),
                                                           ),
@@ -1336,7 +1145,7 @@ class HomeDashboardView extends ConsumerWidget {
                             const Divider(
                               height: 1,
                               thickness: 1,
-                              color: Color(0xFFF2F4F7),
+                              color: Color(0xFFF4F6FA),
                             ),
 
                             // Zone 3: Footer Quick Utility Actions
@@ -1406,7 +1215,7 @@ class HomeDashboardView extends ConsumerWidget {
                                   Container(
                                     height: 18,
                                     width: 1,
-                                    color: const Color(0xFFE7ECF3),
+                                    color: const Color(0xFFE2E8F2),
                                   ),
                                   const SizedBox(width: 4),
                                   Expanded(
@@ -1442,7 +1251,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                 Icon(
                                                   LucideIcons.clock,
                                                   size: 15,
-                                                  color: Color(0xFF475569),
+                                                  color: Color(0xFF33476B),
                                                 ),
                                                 SizedBox(width: 6),
                                                 Flexible(
@@ -1455,7 +1264,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                       fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.w600,
-                                                      color: Color(0xFF475569),
+                                                      color: Color(0xFF33476B),
                                                     ),
                                                   ),
                                                 ),
@@ -1510,6 +1319,31 @@ class HomeDashboardView extends ConsumerWidget {
                             BentoTactileScale(
                               reduceMotion: reduceMotion,
                               scaleOnPress: 0.93,
+                              child: IconButton(
+                                key: const Key('home_quick_search_btn'),
+                                tooltip: 'Cari Layanan HR',
+                                constraints: const BoxConstraints(
+                                  minWidth: AppDimensions.minTouchTarget,
+                                  minHeight: AppDimensions.minTouchTarget,
+                                ),
+                                onPressed: () {
+                                  HapticFeedback.selectionClick();
+                                  _showSearchDialog(
+                                    context,
+                                    shiftName: shiftName,
+                                    shiftHours: shiftHours,
+                                  );
+                                },
+                                icon: const Icon(
+                                  LucideIcons.search,
+                                  size: 18,
+                                  color: Color(0xFF0A1F4D),
+                                ),
+                              ),
+                            ),
+                            BentoTactileScale(
+                              reduceMotion: reduceMotion,
+                              scaleOnPress: 0.93,
                               child: InkWell(
                                 key: const Key('favorite_menu_edit_btn'),
                                 onTap: () {
@@ -1537,11 +1371,11 @@ class HomeDashboardView extends ConsumerWidget {
                                         color: Colors.white,
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                          color: const Color(0x0A0F172A),
+                                          color: const Color(0x0A0A1F4D),
                                         ),
                                         boxShadow: const [
                                           BoxShadow(
-                                            color: Color(0x0B0F172A),
+                                            color: Color(0x0A0A1F4D),
                                             blurRadius: 8,
                                             offset: Offset(0, 2),
                                           ),
@@ -1561,7 +1395,7 @@ class HomeDashboardView extends ConsumerWidget {
                                             style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFF0F172A),
+                                              color: Color(0xFF0A1F4D),
                                             ),
                                           ),
                                         ],
@@ -1760,12 +1594,12 @@ class HomeDashboardView extends ConsumerWidget {
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: const Color(0x0E0F172A),
+                                color: const Color(0x120A1F4D),
                                 width: 1.0,
                               ),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Color(0x0A0F172A),
+                                  color: Color(0x0A0A1F4D),
                                   blurRadius: 6,
                                   offset: Offset(0, 2),
                                 ),
@@ -1800,7 +1634,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                 style: const TextStyle(
                                                   fontSize: 13.5,
                                                   fontWeight: FontWeight.w700,
-                                                  color: Color(0xFF0F172A),
+                                                  color: Color(0xFF0A1F4D),
                                                 ),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
@@ -1811,7 +1645,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                 style: TextStyle(
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.w500,
-                                                  color: Color(0xFF475569),
+                                                  color: Color(0xFF33476B),
                                                 ),
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
@@ -1824,7 +1658,7 @@ class HomeDashboardView extends ConsumerWidget {
                                           width: 52,
                                           height: 52,
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFEFF6FF),
+                                            color: const Color(0xFFEDF4FF),
                                             borderRadius:
                                                 BorderRadius.circular(14),
                                           ),
@@ -1914,12 +1748,12 @@ class HomeDashboardView extends ConsumerWidget {
             const SizedBox(height: 6),
             Text(
               'Jam Operasional: $shiftHours',
-              style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+              style: const TextStyle(color: Color(0xFF526585), fontSize: 13),
             ),
             const SizedBox(height: 6),
             const Text(
               'Toleransi Keterlambatan: 15 Menit',
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+              style: TextStyle(color: Color(0xFF526585), fontSize: 13),
             ),
             const SizedBox(height: 12),
             const Text(
@@ -2028,7 +1862,7 @@ class HomeDashboardView extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+          Text(label, style: const TextStyle(fontSize: 13, color: Color(0xFF526585))),
           Text(
             value,
             style: const TextStyle(
@@ -2333,7 +2167,7 @@ class _IosFavoriteMenuTileState extends State<_IosFavoriteMenuTile> {
                       fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
                       color: isActive
                           ? widget.accentColor
-                          : const Color(0xFF1E293B),
+                          : const Color(0xFF0A1F4D),
                       height: 1.24,
                       letterSpacing: -0.15,
                     ),
@@ -2466,7 +2300,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                           'Pilih dan urutkan pintasan layanan di beranda Anda',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF526585),
                           ),
                         ),
                       ],
@@ -2483,7 +2317,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                       ),
                     ),
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF2563EB),
+                      foregroundColor: const Color(0xFF0066FF),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 6,
@@ -2541,7 +2375,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                     return Container(
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? const Color(0xFFEFF6FF)
+                            ? const Color(0xFFEDF4FF)
                             : const Color(0xFFF6F8FA),
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -2569,7 +2403,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0F172A),
+                                        color: Color(0xFF0A1F4D),
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -2577,7 +2411,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                                       menu.subtitle,
                                       style: const TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFF64748B),
+                                        color: Color(0xFF526585),
                                       ),
                                     ),
                                   ],
@@ -2591,7 +2425,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                                     LucideIcons.chevronUp,
                                     size: 18,
                                     color: selectedIndex > 0
-                                        ? const Color(0xFF334155)
+                                        ? const Color(0xFF33476B)
                                         : const Color(0xFFCBD5E1),
                                   ),
                                   onPressed: selectedIndex > 0
@@ -2606,7 +2440,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                                     size: 18,
                                     color: selectedIndex <
                                             _selectedIds.length - 1
-                                        ? const Color(0xFF334155)
+                                        ? const Color(0xFF33476B)
                                         : const Color(0xFFCBD5E1),
                                   ),
                                   onPressed: selectedIndex <
@@ -2617,7 +2451,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                               ],
                               Checkbox(
                                 value: isSelected,
-                                activeColor: const Color(0xFF2563EB),
+                                activeColor: const Color(0xFF0066FF),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(4),
                                 ),
@@ -2648,7 +2482,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                         'Batal',
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF475569),
+                          color: Color(0xFF33476B),
                         ),
                       ),
                     ),
@@ -2659,7 +2493,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         minimumSize: const Size.fromHeight(48),
-                        backgroundColor: const Color(0xFF2563EB),
+                        backgroundColor: const Color(0xFF0066FF),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -2746,7 +2580,7 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: Color(0xFF0A1F4D),
                       ),
                     ),
                   ),
@@ -2760,7 +2594,7 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                     icon: const Icon(
                       LucideIcons.x,
                       size: 18,
-                      color: Color(0xFF475569),
+                      color: Color(0xFF33476B),
                     ),
                   ),
                 ],
@@ -2773,7 +2607,7 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                   hintText: 'Ketik layanan (cuti, lembur, slip gaji, shift)...',
                   prefixIcon: const Icon(LucideIcons.search, size: 18),
                   filled: true,
-                  fillColor: const Color(0xFFF2F4F7),
+                  fillColor: const Color(0xFFF4F6FA),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
@@ -2794,7 +2628,7 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                             'Layanan yang dicari tidak ditemukan',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF475569),
+                              color: Color(0xFF33476B),
                             ),
                           ),
                         ),
@@ -2842,7 +2676,7 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                                                 style: const TextStyle(
                                                   fontSize: 13.5,
                                                   fontWeight: FontWeight.w700,
-                                                  color: Color(0xFF0F172A),
+                                                  color: Color(0xFF0A1F4D),
                                                 ),
                                               ),
                                               const SizedBox(height: 2),
@@ -2852,7 +2686,7 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   fontSize: 11.5,
-                                                  color: Color(0xFF475569),
+                                                  color: Color(0xFF33476B),
                                                 ),
                                               ),
                                             ],
@@ -2862,7 +2696,7 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                                         const Icon(
                                           LucideIcons.chevronRight,
                                           size: 16,
-                                          color: Color(0xFF475569),
+                                          color: Color(0xFF33476B),
                                         ),
                                       ],
                                     ),

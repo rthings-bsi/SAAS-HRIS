@@ -3,37 +3,37 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/widgets/circular_reveal_transition.dart';
 import '../../../core/widgets/hr_hub_logo.dart';
 import '../../auth/presentation/login_screen.dart';
 
-const Color _kLandingBg = Color(0xFFF5F8FF);
-const Color _kLandingSurface = Color(0xFFFFFFFF);
-const Color _kLandingPrimaryBlue = Color(0xFF0754D8);
-const Color _kLandingDarkNavy = Color(0xFF09264F);
-const Color _kLandingGreenAccent = Color(0xFF19C47B);
-const Color _kLandingBorder = Color(0xFFE7EDF6);
-const Color _kLandingSecondaryText = Color(0xFF556782);
+const Color _kAppleBg = Color(0xFFFFFFFF);
+const Color _kAppleSurface = Color(0xFFF5F5F7);
+const Color _kAppleAccent = Color(0xFF0066FF);
+const Color _kAppleAccentText = Color(0xFF0055D4);
+const Color _kAppleAccentTint = Color(0xFFEEF4FF);
+const Color _kAppleInkPrimary = Color(0xFF1D1D1F);
+const Color _kAppleInkSecondary = Color(0xFF515154);
+const Color _kAppleInkTertiary = Color(0xFF636366);
+const Color _kAppleDivider = Color(0xFFE5E5EA);
+const Color _kAppleSuccess = Color(0xFF047857);
+const Color _kAppleSuccessBg = Color(0xFFECFDF5);
+const Color _kAppleWarning = Color(0xFFB45309);
 
-class _BentoFeatureItem {
+const Cubic _kAppleEase = Cubic(0.22, 1.0, 0.36, 1.0);
+
+class _WelcomeFeatureItem {
   final String title;
-  final String gridTitle;
   final String subtitle;
   final String detailDescription;
   final IconData icon;
-  final Color iconBg;
-  final Color iconColor;
 
-  const _BentoFeatureItem({
+  const _WelcomeFeatureItem({
     required this.title,
-    required this.gridTitle,
     required this.subtitle,
     required this.detailDescription,
     required this.icon,
-    required this.iconBg,
-    required this.iconColor,
   });
 }
 
@@ -44,58 +44,70 @@ class MobileLandingScreen extends StatefulWidget {
   State<MobileLandingScreen> createState() => _MobileLandingScreenState();
 }
 
-class _MobileLandingScreenState extends State<MobileLandingScreen> {
+class _MobileLandingScreenState extends State<MobileLandingScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entranceController;
   int? _selectedFeatureIndex;
-  int _phoneTipIndex = 0;
+  bool _hasStartedEntrance = false;
 
-  static const List<String> _phoneHighlights = [
-    'Presensi GPS Anti-Mock',
-    'Approval Cuti & Lembur Cepat',
-    'Laporan Tim Real-Time',
-  ];
-
-  static const List<_BentoFeatureItem> _bentoFeatures = [
-    _BentoFeatureItem(
+  static const List<_WelcomeFeatureItem> _features = [
+    _WelcomeFeatureItem(
       title: 'Absensi & Presensi',
-      gridTitle: 'Absensi &\nPresensi',
-      subtitle: 'Kelola kehadiran lebih mudah',
+      subtitle: 'Clock In dan Clock Out dengan verifikasi lokasi kantor.',
       detailDescription:
-          'Rekam Clock In dan Clock Out harian lengkap dengan verifikasi swafoto dan validasi GPS anti-mock lokasi.',
+          'Rekam kehadiran harian secara akurat dengan validasi titik geofence cabang dan verifikasi swafoto langsung dari ponsel.',
       icon: LucideIcons.calendarCheck2,
-      iconBg: Color(0xFFEEF4FF),
-      iconColor: _kLandingPrimaryBlue,
     ),
-    _BentoFeatureItem(
+    _WelcomeFeatureItem(
       title: 'Pengajuan & Approval',
-      gridTitle: 'Pengajuan\n& Approval',
-      subtitle: 'Proses pengajuan lebih cepat',
+      subtitle: 'Ajukan cuti atau lembur dan pantau status persetujuan.',
       detailDescription:
-          'Ajukan lembur, cuti, dan izin langsung dari ponsel dengan notifikasi tinjauan instan bagi atasan.',
+          'Kirim permohonan cuti, izin, atau lembur beserta lampiran bukti, lalu pantau keputusan atasan secara langsung.',
       icon: LucideIcons.fileText,
-      iconBg: Color(0xFFE9FBF3),
-      iconColor: Color(0xFF139A62),
     ),
-    _BentoFeatureItem(
+    _WelcomeFeatureItem(
       title: 'Data Karyawan',
-      gridTitle: 'Data Karyawan',
-      subtitle: 'Akses data karyawan secara terpusat',
+      subtitle: 'Lihat profil kepegawaian, jabatan, dan jadwal shift Anda.',
       detailDescription:
-          'Pantau profil kepegawaian, jadwal shift, jabatan, dan riwayat informasi kerja dalam satu tempat.',
+          'Akses informasi NIK, divisi, posisi kerja, cabang penempatan, dan jadwal shift aktif dalam satu profil terpusat.',
       icon: LucideIcons.users,
-      iconBg: Color(0xFFF3EEFF),
-      iconColor: Color(0xFF6D28D9),
     ),
-    _BentoFeatureItem(
+    _WelcomeFeatureItem(
       title: 'Laporan & Analitik',
-      gridTitle: 'Laporan &\nAnalitik',
-      subtitle: 'Pantau data dengan visualisasi modern',
+      subtitle: 'Rekap kehadiran dan ringkasan persetujuan tim yang rapi.',
       detailDescription:
-          'Ringkasan keterlambatan, rasio kehadiran harian tim, dan rekap persetujuan tampil rapi dan mudah dibaca.',
+          'Pantau riwayat kehadiran bulanan, catatan keterlambatan, serta ringkasan lembur dan cuti dengan tampilan terstruktur.',
       icon: LucideIcons.chartColumn,
-      iconBg: Color(0xFFFFF3E8),
-      iconColor: Color(0xFFEA580C),
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 920),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _entranceController.value = 1.0;
+      _hasStartedEntrance = true;
+    } else if (!_hasStartedEntrance) {
+      _hasStartedEntrance = true;
+      _entranceController.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _entranceController.dispose();
+    super.dispose();
+  }
 
   void _openLoginScreen() {
     HapticFeedback.lightImpact();
@@ -103,10 +115,10 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
     final route = PageRouteBuilder<void>(
       transitionDuration: reduceMotion
           ? Duration.zero
-          : const Duration(milliseconds: 360),
+          : const Duration(milliseconds: 420),
       reverseTransitionDuration: reduceMotion
           ? Duration.zero
-          : const Duration(milliseconds: 340),
+          : const Duration(milliseconds: 360),
       pageBuilder: (context, animation, secondaryAnimation) =>
           const LoginScreen(returnToRootOnSuccess: true),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -117,7 +129,7 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
 
         if (animation.status == AnimationStatus.reverse &&
             revealOrigin != null) {
-          final revealProgress = Curves.easeOutCubic.transform(
+          final revealProgress = _kAppleEase.transform(
             (1.0 - animation.value).clamp(0.0, 1.0),
           );
           final veilAlpha =
@@ -141,9 +153,7 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
                       progress: revealProgress,
                     ),
                     child: ColoredBox(
-                      color: const Color(0xFF003893).withValues(
-                        alpha: veilAlpha,
-                      ),
+                      color: _kAppleAccent.withValues(alpha: veilAlpha),
                     ),
                   ),
                 ),
@@ -153,21 +163,21 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
 
         final curved = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
+          curve: _kAppleEase,
           reverseCurve: Curves.easeInCubic,
         );
         final fade = Tween<double>(begin: 0.0, end: 1.0).animate(
           CurvedAnimation(
             parent: animation,
-            curve: const Interval(0.0, 0.72, curve: Curves.easeOutCubic),
+            curve: const Interval(0.0, 0.72, curve: _kAppleEase),
             reverseCurve: Curves.easeInCubic,
           ),
         );
         final slide = Tween<Offset>(
-          begin: const Offset(0.0, 0.055),
+          begin: const Offset(0.0, 0.045),
           end: Offset.zero,
         ).animate(curved);
-        final scale = Tween<double>(begin: 0.96, end: 1.0).animate(curved);
+        final scale = Tween<double>(begin: 0.965, end: 1.0).animate(curved);
 
         return FadeTransition(
           opacity: fade,
@@ -191,17 +201,18 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
     });
   }
 
-  void _showFeatureDetailSheet(int index, _BentoFeatureItem item) {
-    HapticFeedback.lightImpact();
+  void _showFeatureDetailSheet(int index, _WelcomeFeatureItem item) {
+    HapticFeedback.selectionClick();
     setState(() => _selectedFeatureIndex = index);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: _kAppleBg,
+      barrierColor: const Color(0x4D1D1D1F),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
-      builder: (ctx) => _FeatureInteractiveSheet(
+      builder: (ctx) => _FeaturePreviewSheet(
         index: index,
         item: item,
         onLoginPressed: () {
@@ -213,17 +224,18 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
   }
 
   void _showAccountHelpSheet() {
-    HapticFeedback.lightImpact();
+    HapticFeedback.selectionClick();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: _kAppleBg,
+      barrierColor: const Color(0x4D1D1D1F),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,36 +245,37 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
+                    color: const Color(0xFFD1D1D6),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               Row(
                 children: [
                   Container(
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(14),
+                      color: _kAppleAccentTint,
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
                     child: const Icon(
                       Icons.support_agent_rounded,
-                      color: Color(0xFF0044CC),
+                      color: _kAppleAccentText,
                       size: 22,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   const Expanded(
                     child: Text(
                       'Informasi Akses Akun',
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.inkPrimary,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: _kAppleInkPrimary,
+                        letterSpacing: -0.3,
                       ),
                     ),
                   ),
@@ -272,16 +285,16 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
               const Text(
                 'Akun HR Hub diterbitkan oleh administrator HR perusahaan Anda sesuai data karyawan aktif.',
                 style: TextStyle(
-                  fontSize: 13.5,
-                  color: Color(0xFF475569),
-                  height: 1.5,
+                  fontSize: 14,
+                  color: _kAppleInkSecondary,
+                  height: 1.48,
                 ),
               ),
               const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF6F8FB),
+                  color: _kAppleSurface,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -291,7 +304,10 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
                       title: 'Email Helpdesk HR',
                       value: 'support@hrhub.id',
                     ),
-                    const SizedBox(height: 12),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(height: 1, color: _kAppleDivider),
+                    ),
                     _buildHelpContactRow(
                       icon: LucideIcons.headset,
                       title: 'Layanan IT & HR',
@@ -300,24 +316,24 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               SizedBox(
-                height: AppDimensions.minTouchTarget,
+                height: 52,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0044CC),
+                    backgroundColor: _kAppleAccent,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   onPressed: () => Navigator.of(ctx).pop(),
                   child: const Text(
                     'Mengerti',
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -337,16 +353,16 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
     return Row(
       children: [
         Container(
-          width: 32,
-          height: 32,
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _kAppleBg,
             borderRadius: BorderRadius.circular(10),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, size: 16, color: const Color(0xFF0044CC)),
+          child: Icon(icon, size: 17, color: _kAppleAccentText),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,17 +370,17 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 11.5,
-                  color: Color(0xFF475569),
+                  fontSize: 12,
+                  color: _kAppleInkSecondary,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 value,
                 style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: _kAppleInkPrimary,
                 ),
               ),
             ],
@@ -377,825 +393,390 @@ class _MobileLandingScreenState extends State<MobileLandingScreen> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: _kLandingBg,
+        statusBarColor: _kAppleBg,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: _kLandingBg,
-        body: Stack(
-          children: [
-            const Positioned(
-              top: -60,
-              right: -70,
-              child: IgnorePointer(
-                child: _AmbientBlob(
-                  size: 260,
-                  colors: [Color(0x4D0754D8), Color(0x000754D8)],
-                ),
-              ),
-            ),
-            const Positioned(
-              top: 75,
-              right: -95,
-              child: IgnorePointer(
-                child: _AmbientBlob(
-                  size: 210,
-                  colors: [Color(0x4219C47B), Color(0x0019C47B)],
-                ),
-              ),
-            ),
-            SafeArea(
-              child: LayoutBuilder(
-                builder: (context, viewportConstraints) {
-                  final horizontalPad =
-                      viewportConstraints.maxWidth < 340 ? 14.0 : 20.0;
+        backgroundColor: _kAppleBg,
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, viewportConstraints) {
+              final isNarrow = viewportConstraints.maxWidth < 340;
+              final horizontalPad = isNarrow ? 20.0 : 28.0;
 
-                  return Column(
-                    children: [
-                      _buildTopBar(horizontalPad),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          physics: const ClampingScrollPhysics(),
+              return Column(
+                children: [
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, scrollConstraints) {
+                        return SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(
+                            parent: AlwaysScrollableScrollPhysics(),
+                          ),
                           child: Center(
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 600),
+                              constraints: BoxConstraints(
+                                maxWidth: 460,
+                                minHeight: scrollConstraints.maxHeight,
+                              ),
                               child: Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   horizontalPad,
-                                  8,
+                                  isNarrow ? 20 : 28,
                                   horizontalPad,
                                   20,
                                 ),
                                 child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    _BentoEntrance(
-                                      delayMs: 0,
+                                    _buildHeroHeader(
+                                      isNarrow: isNarrow,
                                       reduceMotion: reduceMotion,
-                                      child: _buildHeroSection(reduceMotion),
                                     ),
-                                    const SizedBox(height: 18),
-                                    _buildBentoGrid(reduceMotion),
-                                    const SizedBox(height: 14),
-                                    _BentoEntrance(
-                                      delayMs: 140,
+                                    SizedBox(height: isNarrow ? 24 : 32),
+                                    _buildFeatureList(
+                                      isNarrow: isNarrow,
                                       reduceMotion: reduceMotion,
-                                      child: _buildBottomProductivityBanner(
-                                        reduceMotion,
-                                      ),
                                     ),
-                                    const SizedBox(height: 16),
-                                    _buildFooter(),
                                   ],
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopBar(double horizontalPad) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(horizontalPad, 10, horizontalPad, 6),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Row(
-            children: [
-              const Hero(
-                tag: 'hr_hub_brand_logo',
-                child: HrHubLogo(size: 38, isSquircleCard: true),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'HR Hub',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.inkPrimary,
-                        letterSpacing: -0.35,
-                        height: 1.1,
-                      ),
+                        );
+                      },
                     ),
-                    Text(
-                      'WORKFORCE SUITE',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569),
-                        letterSpacing: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                  _buildBottomDock(
+                    horizontalPad: horizontalPad,
+                    reduceMotion: reduceMotion,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
     );
   }
 
-  Widget _buildHeroSection(bool reduceMotion) {
-    final textScale =
-        MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final canNotchOverlay =
-            textScale <= 1.1 && constraints.maxWidth >= 320;
-
-        final ctaButton = _BentoPressScale(
+  Widget _buildHeroHeader({
+    required bool isNarrow,
+    required bool reduceMotion,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        _AppleReveal(
+          controller: _entranceController,
+          begin: 0.0,
+          end: 0.44,
+          slideY: 14,
+          beginScale: 0.86,
           reduceMotion: reduceMotion,
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              gradient: const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [_kLandingPrimaryBlue, Color(0xFF1D6DF0)],
-              ),
+              borderRadius: BorderRadius.circular(20),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x360754D8),
-                  blurRadius: 14,
-                  offset: Offset(0, 6),
+                  color: Color(0x220066FF),
+                  blurRadius: 24,
+                  offset: Offset(0, 10),
                 ),
               ],
             ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('landing_login_cta'),
-                onTap: _openLoginScreen,
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: AppDimensions.minTouchTarget,
-                  ),
-                  padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Flexible(
-                        child: Text(
-                          'Masuk Sekarang',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          LucideIcons.arrowRight,
-                          size: 16,
-                          color: _kLandingPrimaryBlue,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            child: const Hero(
+              tag: 'hr_hub_brand_logo',
+              child: HrHubLogo(size: 64, isSquircleCard: true),
             ),
           ),
-        );
-
-        final heroPhoto = _InteractiveHeroBuildingCard(
-          withTopLeftCutout: canNotchOverlay,
+        ),
+        SizedBox(height: isNarrow ? 18 : 22),
+        _AppleReveal(
+          controller: _entranceController,
+          begin: 0.10,
+          end: 0.54,
+          slideY: 16,
           reduceMotion: reduceMotion,
-        );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: RichText(
-                text: const TextSpan(
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                    color: _kLandingDarkNavy,
-                    height: 1.14,
-                    letterSpacing: -0.8,
-                  ),
-                  children: [
-                    TextSpan(text: 'Selamat Datang\ndi '),
-                    TextSpan(
-                      text: 'HR Hub',
-                      style: TextStyle(color: _kLandingPrimaryBlue),
-                    ),
-                  ],
+          child: Semantics(
+            header: true,
+            child: RichText(
+              textAlign: TextAlign.center,
+              text: TextSpan(
+                style: TextStyle(
+                  fontSize: isNarrow ? 26 : 31,
+                  fontWeight: FontWeight.w700,
+                  color: _kAppleInkPrimary,
+                  height: 1.14,
+                  letterSpacing: -0.9,
                 ),
+                children: const [
+                  TextSpan(text: 'Selamat Datang di\n'),
+                  TextSpan(
+                    text: 'HR Hub',
+                    style: TextStyle(color: _kAppleAccent),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-            const Text(
-              'Solusi digital untuk mendukung aktivitas HR yang lebih mudah, cepat dan terintegrasi.',
+          ),
+        ),
+        const SizedBox(height: 10),
+        _AppleReveal(
+          controller: _entranceController,
+          begin: 0.18,
+          end: 0.60,
+          slideY: 12,
+          reduceMotion: reduceMotion,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: const Text(
+              'Presensi harian, pengajuan tim, dan data karyawan dalam satu aplikasi.',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13.5,
-                color: _kLandingSecondaryText,
-                height: 1.48,
+                fontSize: 15,
+                fontWeight: FontWeight.w400,
+                color: _kAppleInkSecondary,
+                height: 1.45,
+                letterSpacing: -0.15,
               ),
             ),
-            const SizedBox(height: 14),
-            if (canNotchOverlay)
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: heroPhoto,
-                  ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    child: ctaButton,
-                  ),
-                ],
-              )
-            else ...[
-              ctaButton,
-              const SizedBox(height: 14),
-              heroPhoto,
-            ],
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildBentoGrid(bool reduceMotion) {
-    final textScale =
-        MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final stackSingleCol = (constraints.maxWidth / textScale) < 280;
-        if (stackSingleCol) {
-          return Column(
-            children: [
-              for (int i = 0; i < _bentoFeatures.length; i++) ...[
-                if (i > 0) const SizedBox(height: 10),
-                _buildBentoFeatureCard(
-                  i,
-                  _bentoFeatures[i],
-                  reduceMotion,
-                  delayMs: 40 + (i * 30),
-                ),
-              ],
-            ],
-          );
-        }
-
-        return Column(
-          children: [
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _buildBentoFeatureCard(
-                      0,
-                      _bentoFeatures[0],
-                      reduceMotion,
-                      delayMs: 40,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildBentoFeatureCard(
-                      1,
-                      _bentoFeatures[1],
-                      reduceMotion,
-                      delayMs: 70,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _buildBentoFeatureCard(
-                      2,
-                      _bentoFeatures[2],
-                      reduceMotion,
-                      delayMs: 100,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildBentoFeatureCard(
-                      3,
-                      _bentoFeatures[3],
-                      reduceMotion,
-                      delayMs: 130,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildBentoFeatureCard(
-    int index,
-    _BentoFeatureItem item,
-    bool reduceMotion, {
-    int delayMs = 0,
-  }) {
-    final isSelected = _selectedFeatureIndex == index;
-    return _BentoEntrance(
-      delayMs: delayMs,
-      reduceMotion: reduceMotion,
-      child: _BentoPressScale(
-        reduceMotion: reduceMotion,
-        enableElevationShift: true,
-        child: Semantics(
-          button: true,
-          selected: isSelected,
-          label: '${item.title}, ${item.subtitle}',
-          child: AnimatedContainer(
-            duration: reduceMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            decoration: BoxDecoration(
-              color: _kLandingSurface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isSelected ? item.iconColor : _kLandingBorder,
-                width: isSelected ? 1.5 : 1.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: isSelected
-                      ? item.iconColor.withValues(alpha: 0.14)
-                      : const Color(0x0A09264F),
-                  blurRadius: isSelected ? 14 : 10,
-                  offset: Offset(0, isSelected ? 5 : 3),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
-              child: InkWell(
-                key: Key('landing_bento_feature_$index'),
-                onTap: () => _showFeatureDetailSheet(index, item),
-                hoverColor: const Color(0x060754D8),
-                splashColor: item.iconColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(20),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppDimensions.minTouchTarget,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: item.iconBg,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                item.icon,
-                                size: 19,
-                                color: item.iconColor,
-                              ),
-                            ),
-                            AnimatedContainer(
-                              duration: reduceMotion
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 200),
-                              width: 30,
-                              height: 30,
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? item.iconColor
-                                    : const Color(0xFFF3F6FC),
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                LucideIcons.arrowRight,
-                                size: 14,
-                                color: isSelected
-                                    ? Colors.white
-                                    : _kLandingPrimaryBlue,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          item.gridTitle,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: _kLandingDarkNavy,
-                            height: 1.2,
-                            letterSpacing: -0.25,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          item.subtitle,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: _kLandingSecondaryText,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBottomProductivityBanner(bool reduceMotion) {
-    final textScale =
-        MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final showIllustration = (constraints.maxWidth / textScale) >= 310;
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [_kLandingSurface, Color(0xFFE7F0FF)],
-            ),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: _kLandingBorder, width: 1.0),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A09264F),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'HR Digital untuk\nProduktivitas Lebih Baik',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: _kLandingDarkNavy,
-                        height: 1.24,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Bersama HR Hub, wujudkan lingkungan kerja yang lebih produktif dan efisien.',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: _kLandingSecondaryText,
-                        height: 1.45,
-                      ),
-                    ),
-                    AnimatedSize(
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      child: _phoneTipIndex > 0
-                          ? Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE9FBF3),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  _phoneHighlights[(_phoneTipIndex - 1) %
-                                      _phoneHighlights.length],
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF139A62),
-                                  ),
-                                ),
-                              ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                    const SizedBox(height: 12),
-                    _BentoPressScale(
-                      reduceMotion: reduceMotion,
-                      child: Material(
-                        color: _kLandingSurface,
-                        borderRadius: BorderRadius.circular(999),
-                        child: InkWell(
-                          key: const Key('landing_learn_more_btn'),
-                          onTap: _showAccountHelpSheet,
-                          borderRadius: BorderRadius.circular(999),
-                          child: Container(
-                            constraints: const BoxConstraints(
-                              minHeight: AppDimensions.minTouchTarget,
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 15,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: _kLandingSecondaryText,
-                              ),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    'Learn More',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: _kLandingDarkNavy,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(width: 6),
-                                Icon(
-                                  LucideIcons.arrowRight,
-                                  size: 14,
-                                  color: _kLandingPrimaryBlue,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (showIllustration) ...[
-                const SizedBox(width: 12),
-                _TiltedPhoneIllustration(
-                  tapCount: _phoneTipIndex,
-                  reduceMotion: reduceMotion,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _phoneTipIndex = (_phoneTipIndex + 1) % 4);
-                  },
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildFooter() {
-    return Column(
-      children: [
-        const Divider(height: 1, color: _kLandingBorder),
-        const SizedBox(height: 6),
-        TextButton(
-          key: const Key('landing_help_btn'),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, AppDimensions.minTouchTarget),
-          ),
-          onPressed: _showAccountHelpSheet,
-          child: const Text(
-            'Butuh bantuan akses akun?',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _kLandingPrimaryBlue,
-            ),
-          ),
-        ),
-        const Text(
-          '© 2026 HR Hub. All rights reserved.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 10.5,
-            color: _kLandingSecondaryText,
           ),
         ),
       ],
     );
   }
+
+  Widget _buildFeatureList({
+    required bool isNarrow,
+    required bool reduceMotion,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (int i = 0; i < _features.length; i++) ...[
+          if (i > 0) SizedBox(height: isNarrow ? 4 : 6),
+          _AppleReveal(
+            controller: _entranceController,
+            begin: 0.24 + (i * 0.065),
+            end: 0.66 + (i * 0.065),
+            slideY: 16,
+            reduceMotion: reduceMotion,
+            child: _WelcomeFeatureRow(
+              index: i,
+              item: _features[i],
+              isSelected: _selectedFeatureIndex == i,
+              reduceMotion: reduceMotion,
+              onTap: () => _showFeatureDetailSheet(i, _features[i]),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBottomDock({
+    required double horizontalPad,
+    required bool reduceMotion,
+  }) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: _kAppleBg,
+        border: Border(
+          top: BorderSide(color: _kAppleDivider, width: 0.5),
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(horizontalPad, 14, horizontalPad, 12),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: _AppleReveal(
+            controller: _entranceController,
+            begin: 0.46,
+            end: 0.94,
+            slideY: 14,
+            reduceMotion: reduceMotion,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ApplePrimaryCta(
+                  buttonKey: const Key('landing_login_cta'),
+                  label: 'Masuk Sekarang',
+                  reduceMotion: reduceMotion,
+                  onTap: _openLoginScreen,
+                ),
+                const SizedBox(height: 4),
+                Center(
+                  child: TextButton(
+                    key: const Key('landing_help_btn'),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(
+                        AppDimensions.minTouchTarget,
+                        AppDimensions.minTouchTarget,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _showAccountHelpSheet,
+                    child: const Text(
+                      'Butuh bantuan akses akun?',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: _kAppleAccentText,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                  ),
+                ),
+                const Text(
+                  '© 2026 HR Hub',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: _kAppleInkTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _InteractiveHeroBuildingCard extends StatefulWidget {
-  final bool withTopLeftCutout;
+class _WelcomeFeatureRow extends StatefulWidget {
+  final int index;
+  final _WelcomeFeatureItem item;
+  final bool isSelected;
   final bool reduceMotion;
+  final VoidCallback onTap;
 
-  const _InteractiveHeroBuildingCard({
-    required this.withTopLeftCutout,
+  const _WelcomeFeatureRow({
+    required this.index,
+    required this.item,
+    required this.isSelected,
     required this.reduceMotion,
+    required this.onTap,
   });
 
   @override
-  State<_InteractiveHeroBuildingCard> createState() =>
-      _InteractiveHeroBuildingCardState();
+  State<_WelcomeFeatureRow> createState() => _WelcomeFeatureRowState();
 }
 
-class _InteractiveHeroBuildingCardState
-    extends State<_InteractiveHeroBuildingCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _resetController;
-  double _dragX = 0.0;
-  double _dragY = 0.0;
-  double _startDragX = 0.0;
-  double _startDragY = 0.0;
-
-  @override
-  void initState() {
-    super.initState();
-    _resetController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 280),
-    )..addListener(() {
-        final t = Curves.easeOutBack.transform(_resetController.value);
-        setState(() {
-          _dragX = _startDragX * (1.0 - t);
-          _dragY = _startDragY * (1.0 - t);
-        });
-      });
-  }
-
-  @override
-  void dispose() {
-    _resetController.dispose();
-    super.dispose();
-  }
-
-  void _onPanUpdate(DragUpdateDetails details) {
-    if (widget.reduceMotion) return;
-    if (_resetController.isAnimating) _resetController.stop();
-    setState(() {
-      _dragY = (_dragY - details.delta.dx * 0.0028).clamp(-0.12, 0.12);
-      _dragX = (_dragX + details.delta.dy * 0.0028).clamp(-0.10, 0.10);
-    });
-  }
-
-  void _onPanEnd(DragEndDetails _) {
-    _startDragX = _dragX;
-    _startDragY = _dragY;
-    if (widget.reduceMotion) {
-      setState(() {
-        _dragX = 0;
-        _dragY = 0;
-      });
-      return;
-    }
-    _resetController.forward(from: 0);
-  }
+class _WelcomeFeatureRowState extends State<_WelcomeFeatureRow> {
+  bool _isFocused = false;
 
   @override
   Widget build(BuildContext context) {
-    final perspective = Matrix4.identity()
-      ..setEntry(3, 2, 0.0012)
-      ..rotateX(_dragX)
-      ..rotateY(_dragY);
-    final parallaxX = (_dragY * 36).clamp(-10.0, 10.0);
+    final isSelected = widget.isSelected;
+    final item = widget.item;
 
-    return GestureDetector(
-      key: const Key('landing_hero_building_card'),
-      onPanUpdate: _onPanUpdate,
-      onPanEnd: _onPanEnd,
-      child: Transform(
-        alignment: Alignment.center,
-        transform: perspective,
-        child: Container(
+    return _ApplePressScale(
+      reduceMotion: widget.reduceMotion,
+      scaleOnPress: 0.985,
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: '${item.title}. ${item.subtitle}',
+        child: AnimatedContainer(
+          duration: widget.reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: _kAppleEase,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x18003893),
-                blurRadius: 18,
-                offset: Offset(0, 8),
-              ),
-            ],
+            color: isSelected ? _kAppleSurface : _kAppleBg,
+            borderRadius: BorderRadius.circular(16),
+            border: _isFocused
+                ? Border.all(color: _kAppleAccentText, width: 2)
+                : Border.all(color: Colors.transparent, width: 2),
           ),
-          child: ClipPath(
-            clipper: widget.withTopLeftCutout
-                ? const _HeroBuildingNotchClipper()
-                : _RoundedHeroClipper(),
-            child: Container(
-              width: double.infinity,
-              height: 196,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFE0EDFF), Color(0xFFCFE2FF)],
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              key: Key('landing_feature_${widget.index}'),
+              onTap: widget.onTap,
+              onFocusChange: (focused) {
+                if (_isFocused != focused) {
+                  setState(() => _isFocused = focused);
+                }
+              },
+              borderRadius: BorderRadius.circular(14),
+              hoverColor: _kAppleSurface,
+              focusColor: _kAppleAccentTint,
+              splashColor: _kAppleAccentTint,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppDimensions.minTouchTarget,
                 ),
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Transform.translate(
-                    offset: Offset(parallaxX, 0),
-                    child: Transform.scale(
-                      scale: 1.04,
-                      child: Image.asset(
-                        'assets/images/spindo-hero-building.jpg',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.centerRight,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Center(
-                          child: HrHubLogo(size: 52, showText: true),
-                        ),
-                      ),
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 92,
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0x0009264F), Color(0x7A09264F)],
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Center(
+                          child: Icon(
+                            item.icon,
+                            size: 25,
+                            color: _kAppleAccentText,
                           ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.title,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: _kAppleInkPrimary,
+                                height: 1.25,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              item.subtitle,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w400,
+                                color: _kAppleInkSecondary,
+                                height: 1.38,
+                                letterSpacing: -0.1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: _kAppleInkTertiary,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -1205,47 +786,51 @@ class _InteractiveHeroBuildingCardState
   }
 }
 
-class _FeatureInteractiveSheet extends StatefulWidget {
+class _FeaturePreviewSheet extends StatefulWidget {
   final int index;
-  final _BentoFeatureItem item;
+  final _WelcomeFeatureItem item;
   final VoidCallback onLoginPressed;
 
-  const _FeatureInteractiveSheet({
+  const _FeaturePreviewSheet({
     required this.index,
     required this.item,
     required this.onLoginPressed,
   });
 
   @override
-  State<_FeatureInteractiveSheet> createState() =>
-      _FeatureInteractiveSheetState();
+  State<_FeaturePreviewSheet> createState() => _FeaturePreviewSheetState();
 }
 
-class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
+class _FeaturePreviewSheetState extends State<_FeaturePreviewSheet> {
   bool _demoClockedIn = false;
   bool _demoApproved = false;
-  int _demoDeptIndex = 0;
+  int _demoProfileTab = 0;
   bool _demoMonthlyView = false;
 
-  Widget _buildInteractiveSandbox() {
+  Widget _buildInteractivePreview(bool reduceMotion) {
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
+
     switch (widget.index) {
       case 0:
         return Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _kAppleBg,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _kLandingBorder),
           ),
           child: Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
+              AnimatedContainer(
+                duration: duration,
+                curve: _kAppleEase,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: _demoClockedIn
-                      ? const Color(0xFFE9FBF3)
-                      : const Color(0xFFEEF4FF),
+                      ? _kAppleSuccessBg
+                      : _kAppleAccentTint,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
@@ -1253,34 +838,32 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                   _demoClockedIn
                       ? LucideIcons.circleCheck
                       : LucideIcons.mapPin,
-                  size: 16,
-                  color: _demoClockedIn
-                      ? const Color(0xFF139A62)
-                      : _kLandingPrimaryBlue,
+                  size: 18,
+                  color: _demoClockedIn ? _kAppleSuccess : _kAppleAccentText,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       _demoClockedIn
-                          ? 'Clock In 08:01 · Radius 14m'
+                          ? 'Simulasi Clock In Tercatat'
                           : 'Simulasi Presensi GPS',
                       style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: _kLandingDarkNavy,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: _kAppleInkPrimary,
                       ),
                     ),
                     Text(
                       _demoClockedIn
-                          ? 'Lokasi & swafoto terverifikasi'
-                          : 'Ketuk tombol untuk uji simulasi',
+                          ? 'Lokasi kantor & swafoto terverifikasi'
+                          : 'Ketuk tombol untuk mencoba alur check-in',
                       style: const TextStyle(
-                        fontSize: 11,
-                        color: _kLandingSecondaryText,
+                        fontSize: 12,
+                        color: _kAppleInkSecondary,
                       ),
                     ),
                   ],
@@ -1289,13 +872,15 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
               const SizedBox(width: 8),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: _demoClockedIn
-                      ? _kLandingGreenAccent
-                      : _kLandingPrimaryBlue,
-                  minimumSize: const Size(0, 38),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  backgroundColor:
+                      _demoClockedIn ? _kAppleInkPrimary : _kAppleAccent,
+                  minimumSize: const Size(
+                    AppDimensions.minTouchTarget,
+                    AppDimensions.minTouchTarget,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 onPressed: () {
@@ -1305,8 +890,8 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                 child: Text(
                   _demoClockedIn ? 'Ulangi' : 'Clock In',
                   style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -1315,11 +900,10 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
         );
       case 1:
         return Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _kAppleBg,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _kLandingBorder),
           ),
           child: Row(
             children: [
@@ -1328,24 +912,23 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Cuti Tahunan · Budi (2 Hari)',
+                      'Simulasi Pengajuan Cuti',
                       style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: _kLandingDarkNavy,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: _kAppleInkPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _demoApproved
-                          ? 'Status: Disetujui Real-Time'
+                          ? 'Status: Disetujui oleh Atasan'
                           : 'Status: Menunggu Persetujuan',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: _demoApproved
-                            ? const Color(0xFF139A62)
-                            : const Color(0xFFD97706),
+                        color:
+                            _demoApproved ? _kAppleSuccess : _kAppleWarning,
                       ),
                     ),
                   ],
@@ -1354,13 +937,15 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
               const SizedBox(width: 8),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: _demoApproved
-                      ? const Color(0xFF139A62)
-                      : _kLandingPrimaryBlue,
-                  minimumSize: const Size(0, 38),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  backgroundColor:
+                      _demoApproved ? _kAppleSuccess : _kAppleAccent,
+                  minimumSize: const Size(
+                    AppDimensions.minTouchTarget,
+                    AppDimensions.minTouchTarget,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 onPressed: () {
@@ -1370,8 +955,8 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                 child: Text(
                   _demoApproved ? 'Disetujui' : 'Setujui',
                   style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -1379,53 +964,67 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
           ),
         );
       case 2:
-        const depts = [
-          (label: 'Semua (24)', note: '24 karyawan aktif lintas divisi'),
-          (label: 'IT (8)', note: '8 staf IT & Sistem siap operasional'),
-          (label: 'HR & GA (6)', note: '6 staf Human Resources aktif'),
+        const segments = [
+          (
+            label: 'Profil',
+            note: 'Menampilkan NIK, email kerja, dan status kepegawaian aktif.',
+          ),
+          (
+            label: 'Jadwal Shift',
+            note: 'Menampilkan jam masuk, jam pulang, dan toleransi terlambat.',
+          ),
+          (
+            label: 'Cabang',
+            note: 'Menampilkan lokasi kantor penugasan dan radius presensi.',
+          ),
         ];
         return Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _kAppleBg,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _kLandingBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  for (int i = 0; i < depts.length; i++)
+                  for (int i = 0; i < segments.length; i++)
                     ChoiceChip(
-                      label: Text(depts[i].label),
-                      selected: _demoDeptIndex == i,
+                      label: Text(segments[i].label),
+                      selected: _demoProfileTab == i,
                       onSelected: (_) {
                         HapticFeedback.selectionClick();
-                        setState(() => _demoDeptIndex = i);
+                        setState(() => _demoProfileTab = i);
                       },
                       labelStyle: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: _demoDeptIndex == i
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _demoProfileTab == i
                             ? Colors.white
-                            : _kLandingDarkNavy,
+                            : _kAppleInkPrimary,
                       ),
-                      selectedColor: widget.item.iconColor,
-                      backgroundColor: const Color(0xFFF3F6FC),
+                      selectedColor: _kAppleAccent,
+                      backgroundColor: _kAppleSurface,
                       side: BorderSide.none,
+                      showCheckmark: false,
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
                     ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                depts[_demoDeptIndex].note,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: _kLandingSecondaryText,
+              const SizedBox(height: 10),
+              AnimatedSwitcher(
+                duration: duration,
+                child: Text(
+                  segments[_demoProfileTab].note,
+                  key: ValueKey(_demoProfileTab),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: _kAppleInkSecondary,
+                    height: 1.4,
+                  ),
                 ),
               ),
             ],
@@ -1433,14 +1032,13 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
         );
       default:
         final bars = _demoMonthlyView
-            ? [0.85, 0.72, 0.94, 0.88]
+            ? [0.84, 0.72, 0.92, 0.88]
             : [0.64, 0.90, 0.78, 0.96];
         return Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: _kAppleBg,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _kLandingBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1448,21 +1046,26 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Kehadiran Tim',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: _kLandingDarkNavy,
+                  const Expanded(
+                    child: Text(
+                      'Contoh Grafik Kehadiran',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: _kAppleInkPrimary,
+                      ),
                     ),
                   ),
                   TextButton(
                     style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 32),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      backgroundColor: const Color(0xFFFFF3E8),
+                      minimumSize: const Size(
+                        AppDimensions.minTouchTarget,
+                        AppDimensions.minTouchTarget,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      backgroundColor: _kAppleSurface,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     onPressed: () {
@@ -1470,17 +1073,17 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                       setState(() => _demoMonthlyView = !_demoMonthlyView);
                     },
                     child: Text(
-                      _demoMonthlyView ? 'Bulan Ini' : 'Minggu Ini',
+                      _demoMonthlyView ? 'Bulanan' : 'Mingguan',
                       style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFEA580C),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _kAppleAccentText,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               SizedBox(
                 height: 44,
                 child: Row(
@@ -1491,11 +1094,11 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 240),
-                            curve: Curves.easeOutCubic,
+                            duration: duration,
+                            curve: _kAppleEase,
                             height: 44 * h,
                             decoration: BoxDecoration(
-                              color: widget.item.iconColor,
+                              color: _kAppleAccent,
                               borderRadius: BorderRadius.circular(6),
                             ),
                           ),
@@ -1513,9 +1116,11 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1525,25 +1130,29 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
+                  color: const Color(0xFFD1D1D6),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Row(
               children: [
                 Container(
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: item.iconBg,
-                    borderRadius: BorderRadius.circular(14),
+                    color: _kAppleAccentTint,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(item.icon, color: item.iconColor, size: 22),
+                  child: Icon(
+                    item.icon,
+                    color: _kAppleAccentText,
+                    size: 22,
+                  ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1551,18 +1160,18 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                       Text(
                         item.title,
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: _kLandingDarkNavy,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: _kAppleInkPrimary,
+                          letterSpacing: -0.3,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         item.subtitle,
                         style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: _kLandingSecondaryText,
+                          fontSize: 12.5,
+                          color: _kAppleInkSecondary,
                         ),
                       ),
                     ],
@@ -1570,12 +1179,12 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF6F8FB),
-                borderRadius: BorderRadius.circular(16),
+                color: _kAppleSurface,
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1583,24 +1192,25 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                   Text(
                     item.detailDescription,
                     style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF334155),
+                      fontSize: 13.5,
+                      color: _kAppleInkPrimary,
                       height: 1.48,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _buildInteractiveSandbox(),
+                  const SizedBox(height: 14),
+                  _buildInteractivePreview(reduceMotion),
                 ],
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, AppDimensions.minTouchTarget),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 50),
+                      backgroundColor: _kAppleSurface,
+                      foregroundColor: _kAppleInkPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -1608,10 +1218,7 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                     onPressed: () => Navigator.of(context).pop(),
                     child: const Text(
                       'Tutup',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569),
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -1620,8 +1227,8 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                   flex: 2,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(0, AppDimensions.minTouchTarget),
-                      backgroundColor: _kLandingPrimaryBlue,
+                      minimumSize: const Size(0, 50),
+                      backgroundColor: _kAppleAccent,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -1631,7 +1238,7 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
                     onPressed: widget.onLoginPressed,
                     child: const Text(
                       'Masuk Sekarang',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -1644,217 +1251,21 @@ class _FeatureInteractiveSheetState extends State<_FeatureInteractiveSheet> {
   }
 }
 
-class _HeroBuildingNotchClipper extends CustomClipper<Path> {
-  const _HeroBuildingNotchClipper();
-
-  @override
-  Path getClip(Size size) {
-    final w = size.width;
-    final h = size.height;
-    const r = 24.0;
-    const stepX = 200.0;
-    const stepY = 48.0;
-
-    final path = Path()
-      ..moveTo(0, stepY + r)
-      ..quadraticBezierTo(0, stepY, r, stepY)
-      ..lineTo(stepX - r, stepY)
-      ..quadraticBezierTo(stepX, stepY, stepX, stepY - r)
-      ..lineTo(stepX, r)
-      ..quadraticBezierTo(stepX, 0, stepX + r, 0)
-      ..lineTo(w - r, 0)
-      ..quadraticBezierTo(w, 0, w, r)
-      ..lineTo(w, h - r)
-      ..quadraticBezierTo(w, h, w - r, h)
-      ..lineTo(r, h)
-      ..quadraticBezierTo(0, h, 0, h - r)
-      ..close();
-
-    return path;
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-class _RoundedHeroClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    return Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(24),
-        ),
-      );
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-class _TiltedPhoneIllustration extends StatelessWidget {
-  final int tapCount;
-  final bool reduceMotion;
-  final VoidCallback onTap;
-
-  const _TiltedPhoneIllustration({
-    required this.tapCount,
-    required this.reduceMotion,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final duration = reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
-    final isFlipped = tapCount.isOdd;
-
-    return Semantics(
-      button: true,
-      label: 'Lihat sorotan HR Hub',
-      child: GestureDetector(
-        key: const Key('landing_phone_interactive'),
-        onTap: onTap,
-        child: SizedBox(
-          width: 98,
-          height: 112,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              CustomPaint(
-                size: const Size(98, 98),
-                painter: _OrbitRingPainter(),
-              ),
-              AnimatedScale(
-                scale: isFlipped ? 1.06 : 1.0,
-                duration: duration,
-                curve: Curves.easeOutBack,
-                child: AnimatedRotation(
-                  turns: isFlipped ? -0.025 : 0.038,
-                  duration: duration,
-                  curve: Curves.easeOutCubic,
-                  child: Container(
-                    width: 58,
-                    height: 92,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [_kLandingPrimaryBlue, _kLandingDarkNavy],
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x360754D8),
-                          blurRadius: 12,
-                          offset: Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: Alignment.center,
-                      child: const HrHubLogo(size: 32, isSquircleCard: true),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 4,
-                top: 38,
-                child: AnimatedScale(
-                  scale: isFlipped ? 1.15 : 1.0,
-                  duration: duration,
-                  curve: Curves.easeOutBack,
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: const BoxDecoration(
-                      color: _kLandingGreenAccent,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Color(0x3319C47B),
-                          blurRadius: 6,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      LucideIcons.check,
-                      size: 13,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OrbitRingPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF7DD3FC)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.0
-      ..strokeCap = StrokeCap.round;
-
-    final rect = Rect.fromLTWH(4, size.height * 0.44, size.width - 8, 34);
-    canvas.save();
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.rotate(-0.18);
-    canvas.translate(-size.width / 2, -size.height / 2);
-    canvas.drawArc(rect, 0.15, 2.85, false, paint);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _AmbientBlob extends StatelessWidget {
-  final double size;
-  final List<Color> colors;
-
-  const _AmbientBlob({
-    required this.size,
-    required this.colors,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(colors: colors),
-      ),
-    );
-  }
-}
-
-class _BentoEntrance extends StatelessWidget {
-  final int delayMs;
+class _AppleReveal extends StatelessWidget {
+  final AnimationController controller;
+  final double begin;
+  final double end;
+  final double slideY;
+  final double beginScale;
   final bool reduceMotion;
   final Widget child;
 
-  const _BentoEntrance({
-    required this.delayMs,
+  const _AppleReveal({
+    required this.controller,
+    required this.begin,
+    required this.end,
+    required this.slideY,
+    this.beginScale = 1.0,
     required this.reduceMotion,
     required this.child,
   });
@@ -1862,16 +1273,29 @@ class _BentoEntrance extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (reduceMotion) return child;
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: 180 + delayMs.clamp(0, 120)),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, builtChild) {
+
+    final animation = CurvedAnimation(
+      parent: controller,
+      curve: Interval(
+        begin.clamp(0.0, 1.0),
+        end.clamp(0.0, 1.0),
+        curve: _kAppleEase,
+      ),
+    );
+
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, builtChild) {
+        final t = animation.value.clamp(0.0, 1.0);
+        if (t >= 1.0) return builtChild!;
+        final scale = beginScale + ((1.0 - beginScale) * t);
         return Opacity(
-          opacity: t.clamp(0.0, 1.0),
+          opacity: t,
           child: Transform.translate(
-            offset: Offset(0, 10 * (1.0 - t)),
-            child: builtChild,
+            offset: Offset(0, slideY * (1.0 - t)),
+            child: beginScale == 1.0
+                ? builtChild
+                : Transform.scale(scale: scale, child: builtChild),
           ),
         );
       },
@@ -1880,67 +1304,126 @@ class _BentoEntrance extends StatelessWidget {
   }
 }
 
-class _BentoPressScale extends StatefulWidget {
+class _ApplePrimaryCta extends StatefulWidget {
+  final Key buttonKey;
+  final String label;
   final bool reduceMotion;
-  final bool enableElevationShift;
+  final VoidCallback onTap;
+
+  const _ApplePrimaryCta({
+    required this.buttonKey,
+    required this.label,
+    required this.reduceMotion,
+    required this.onTap,
+  });
+
+  @override
+  State<_ApplePrimaryCta> createState() => _ApplePrimaryCtaState();
+}
+
+class _ApplePrimaryCtaState extends State<_ApplePrimaryCta> {
+  bool _isFocused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ApplePressScale(
+      reduceMotion: widget.reduceMotion,
+      child: AnimatedContainer(
+        duration: widget.reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: _isFocused ? _kAppleInkPrimary : Colors.transparent,
+            width: 2,
+          ),
+        ),
+        child: Material(
+          color: _kAppleAccent,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: widget.buttonKey,
+            onTap: widget.onTap,
+            onFocusChange: (focused) {
+              if (_isFocused != focused) {
+                setState(() => _isFocused = focused);
+              }
+            },
+            borderRadius: BorderRadius.circular(14),
+            focusColor: Colors.white.withValues(alpha: 0.16),
+            highlightColor: Colors.white.withValues(alpha: 0.08),
+            splashColor: Colors.white.withValues(alpha: 0.14),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 14,
+              ),
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ApplePressScale extends StatefulWidget {
+  final bool reduceMotion;
+  final double scaleOnPress;
   final Widget child;
 
-  const _BentoPressScale({
+  const _ApplePressScale({
     required this.reduceMotion,
-    this.enableElevationShift = false,
+    this.scaleOnPress = 0.975,
     required this.child,
   });
 
   @override
-  State<_BentoPressScale> createState() => _BentoPressScaleState();
+  State<_ApplePressScale> createState() => _ApplePressScaleState();
 }
 
-class _BentoPressScaleState extends State<_BentoPressScale> {
+class _ApplePressScaleState extends State<_ApplePressScale> {
   bool _pressed = false;
+
+  void _setPressed(bool next) {
+    if (_pressed == next) return;
+    setState(() => _pressed = next);
+  }
 
   @override
   Widget build(BuildContext context) {
     final duration = widget.reduceMotion
         ? Duration.zero
-        : const Duration(milliseconds: 180);
-    Widget content = AnimatedScale(
-      scale: _pressed ? 0.975 : 1.0,
-      duration: duration,
-      curve: Curves.easeOutCubic,
-      child: widget.child,
-    );
-
-    if (widget.enableElevationShift) {
-      content = AnimatedContainer(
-        duration: duration,
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: _pressed
-              ? const [
-                  BoxShadow(
-                    color: Color(0x140754D8),
-                    blurRadius: 14,
-                    offset: Offset(0, 6),
-                  ),
-                ]
-              : const [],
-        ),
-        child: content,
-      );
-    }
+        : (_pressed
+              ? const Duration(milliseconds: 110)
+              : const Duration(milliseconds: 240));
+    final curve = _pressed ? Curves.easeOutCubic : _kAppleEase;
 
     return Listener(
-      onPointerDown: (_) {
-        if (!_pressed) setState(() => _pressed = true);
-      },
-      onPointerUp: (_) {
-        if (_pressed) setState(() => _pressed = false);
-      },
-      onPointerCancel: (_) {
-        if (_pressed) setState(() => _pressed = false);
-      },
-      child: content,
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _setPressed(true),
+      onPointerUp: (_) => _setPressed(false),
+      onPointerCancel: (_) => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed && !widget.reduceMotion ? widget.scaleOnPress : 1.0,
+        duration: duration,
+        curve: curve,
+        child: widget.child,
+      ),
     );
   }
 }

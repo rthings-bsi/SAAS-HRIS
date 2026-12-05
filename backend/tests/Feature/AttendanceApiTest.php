@@ -481,9 +481,13 @@ class AttendanceApiTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonCount(3, 'data.data');
 
-        // Filter by month
+        // Filter by month (YYYY-MM) and legacy numeric month + year
         $responseMonth = $this->getJson('/api/v1/attendance/history?month=2026-10');
         $responseMonth->assertStatus(200)
+            ->assertJsonCount(2, 'data.data');
+
+        $responseNumericMonth = $this->getJson('/api/v1/attendance/history?month=10&year=2026');
+        $responseNumericMonth->assertStatus(200)
             ->assertJsonCount(2, 'data.data');
 
         // Filter by date range

@@ -1,6 +1,8 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_app/core/network/api_client.dart';
 import 'package:mobile_app/features/auth/data/auth_repository.dart';
 import 'package:mobile_app/features/auth/provider/auth_provider.dart';
@@ -15,10 +17,41 @@ class _MockAuthRepo extends AuthRepository {
   _MockAuthRepo() : super(_FakeApiClient());
 
   bool logoutCalled = false;
+  bool uploadPhotoCalled = false;
+  bool deletePhotoCalled = false;
+  String? currentPhotoUrl;
 
   @override
   Future<void> logout() async {
     logoutCalled = true;
+  }
+
+  @override
+  Future<Map<String, dynamic>> uploadProfilePhoto({
+    String? filePath,
+    Uint8List? fileBytes,
+    String fileName = 'profile_photo.jpg',
+  }) async {
+    uploadPhotoCalled = true;
+    currentPhotoUrl = '/storage/1/avatars/uploaded.jpg';
+    final profile = await getProfile();
+    return {
+      ...profile,
+      'profile_photo_path': '1/avatars/uploaded.jpg',
+      'profile_photo_url': currentPhotoUrl,
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> deleteProfilePhoto() async {
+    deletePhotoCalled = true;
+    currentPhotoUrl = null;
+    final profile = await getProfile();
+    return {
+      ...profile,
+      'profile_photo_path': null,
+      'profile_photo_url': null,
+    };
   }
 
   @override
@@ -113,8 +146,8 @@ void main() {
 
     expect(find.text('Profil Saya'), findsOneWidget);
     expect(find.text('Ahmad Fauzi'), findsWidgets);
-    expect(find.text('Software Engineer'), findsOneWidget);
-    expect(find.text('Karyawan Tetap'), findsOneWidget);
+    expect(find.text('Software Engineer'), findsNothing);
+    expect(find.text('Karyawan Tetap'), findsNothing);
     expect(find.text('NIK: EMP-001'), findsOneWidget);
     expect(find.text('Tenant Organisasi'), findsNothing);
     expect(find.text('Mulai Bekerja'), findsNothing);
@@ -288,5 +321,79 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TeamMembersScreen), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ProfileScreen can upload and delete profile photo',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final repo = _MockAuthRepo();
+    late AuthNotifier authNotifier;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          profileImagePickerProvider.overrideWithValue(
+            (_) async => XFile.fromData(
+              Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
+              name: 'avatar.png',
+              mimeType: 'image/png',
+            ),
+          ),
+          authStateProvider.overrideWith((ref) {
+            authNotifier = AuthNotifier(repo, ref);
+            authNotifier.state = AuthState(
+              status: AuthStatus.authenticated,
+              user: testUserData,
+            );
+            return authNotifier;
+          }),
+        ],
+        child: const MaterialApp(
+          home: ProfileScreen(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Tap avatar to open photo picker sheet
+    await tester.tap(find.byKey(const Key('profile_avatar_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Foto Profil'), findsOneWidget);
+    expect(find.text('Ambil Foto dengan Kamera'), findsOneWidget);
+    expect(find.text('Pilih dari Galeri'), findsOneWidget);
+    expect(find.text('Hapus Foto Profil'), findsNothing);
+
+    // Pick from gallery -> triggers upload
+    await tester.tap(find.byKey(const Key('profile_photo_gallery_option')));
+    await tester.pumpAndSettle();
+
+    expect(repo.uploadPhotoCalled, isTrue);
+    expect(authNotifier.state.profilePhotoPath, '1/avatars/uploaded.jpg');
+    expect(find.text('Foto profil berhasil diperbarui.'), findsOneWidget);
+
+    // Dismiss snackbar cleanly and reopen sheet -> Delete option is now visible
+    ScaffoldMessenger.of(tester.element(find.byType(ProfileScreen)))
+        .hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('profile_avatar_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('profile_photo_delete_option')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('profile_photo_delete_option')));
+    await tester.pumpAndSettle();
+
+    expect(repo.deletePhotoCalled, isTrue);
+    expect(authNotifier.state.profilePhotoPath, isNull);
+    expect(find.text('Foto profil berhasil dihapus.'), findsOneWidget);
   });
 }

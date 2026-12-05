@@ -143,7 +143,7 @@ class AppTheme {
       ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: AppColors.actionAccent,
-        selectionColor: AppColors.emeraldBorder,
+        selectionColor: Color(0x4D4DA3FF),
         selectionHandleColor: AppColors.actionAccent,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(

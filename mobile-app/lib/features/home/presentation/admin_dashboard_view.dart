@@ -10,10 +10,12 @@ import '../../../core/constants/api_endpoints.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/network_provider.dart';
+import '../../../core/utils/app_utils.dart';
 import '../../../core/widgets/app_error_state.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/bento_motion.dart';
-import '../../../core/widgets/hr_hub_logo.dart';
+import '../../../core/widgets/bento_ui_accents.dart';
+import '../../../core/widgets/dashboard_welcome_header.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../../notification/presentation/notification_sheet.dart';
 import '../../notification/provider/notification_provider.dart';
@@ -138,18 +140,6 @@ class AdminDashboardSummary {
   int get activeEmployees => employees.where((e) => e.isActive).length;
 }
 
-List<dynamic> _extractDataList(dynamic response) {
-  if (response is List) return response;
-  if (response is Map) {
-    final data = response['data'];
-    if (data is List) return data;
-    if (data is Map && data['data'] is List) {
-      return data['data'] as List<dynamic>;
-    }
-  }
-  return const [];
-}
-
 final adminDashboardSummaryProvider =
     FutureProvider.autoDispose<AdminDashboardSummary>((ref) async {
   final client = ref.watch(apiClientProvider);
@@ -177,7 +167,7 @@ final adminDashboardSummaryProvider =
         .catchError((_) => <String, dynamic>{}),
   ]);
 
-  final rawEmployees = _extractDataList(results[0]);
+  final rawEmployees = extractDataList(results[0]);
   final employees = rawEmployees
       .whereType<Map>()
       .map((m) => AdminEmployeeSummary.fromMap(Map<String, dynamic>.from(m)))
@@ -208,8 +198,8 @@ final adminDashboardSummaryProvider =
     }
   }
 
-  final pendingLeaves = _extractDataList(results[2]);
-  final pendingOvertime = _extractDataList(results[3]);
+  final pendingLeaves = extractDataList(results[2]);
+  final pendingOvertime = extractDataList(results[3]);
 
   return AdminDashboardSummary(
     employees: employees,
@@ -240,39 +230,28 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
     FontFeature.tabularFigures(),
   ];
 
-  static const Color _kCanvasBg = Color(0xFFEEF1F6);
+  static const Color _kCanvasBg = Color(0xFFF4F6FA);
   static const Color _kCardBg = Color(0xFFFFFFFF);
-  static const Color _kWellBg = Color(0xFFF6F8FB);
-  static const Color _kTrackBg = Color(0xFFE6EBF2);
-  static const Color _kBrandNavy = Color(0xFF003893);
-  static const Color _kInkPrimary = Color(0xFF0F172A);
-  static const Color _kInkSecondary = Color(0xFF475569);
-  static const Color _kInkMuted = Color(0xFF64748B);
+  static const Color _kWellBg = Color(0xFFF4F6FA);
+  static const Color _kBrandNavy = Color(0xFF0066FF);
+  static const Color _kInkPrimary = Color(0xFF0A1F4D);
+  static const Color _kInkSecondary = Color(0xFF33476B);
+  static const Color _kInkMuted = Color(0xFF526585);
 
   static const BoxDecoration _kBentoCardDecoration = BoxDecoration(
     color: _kCardBg,
     borderRadius: BorderRadius.all(Radius.circular(20)),
     border: Border.fromBorderSide(
-      BorderSide(color: Color(0x0E0F172A), width: 1.0),
+      BorderSide(color: Color(0x120A1F4D), width: 1.0),
     ),
     boxShadow: [
       BoxShadow(
-        color: Color(0x0A0F172A),
+        color: Color(0x0A0A1F4D),
         blurRadius: 6,
         offset: Offset(0, 2),
       ),
     ],
   );
-
-  String _getInitials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts[0].isEmpty) return 'SA';
-    if (parts.length == 1) {
-      final first = parts[0];
-      return first.substring(0, first.length >= 2 ? 2 : 1).toUpperCase();
-    }
-    return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-  }
 
   void _showEmployeeDirectorySheet(
     BuildContext context,
@@ -362,18 +341,18 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                     decoration: BoxDecoration(
                       color: entry.isLate
                           ? const Color(0xFFFEF3C7)
-                          : const Color(0xFFDBEAFE),
+                          : const Color(0xFFE5F0FF),
                       borderRadius: BorderRadius.circular(13),
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      _getInitials(entry.employeeName),
+                      extractInitials(entry.employeeName, fallback: 'SA'),
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: entry.isLate
                             ? const Color(0xFF92400E)
-                            : _kBrandNavy,
+                            : _kInkPrimary,
                       ),
                     ),
                   ),
@@ -543,7 +522,6 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
     final companyName = auth.companyName.isNotEmpty
         ? auth.companyName
         : 'HR Hub Workspace';
-    final roleLabel = auth.roleLabel;
 
     String shortDateLabel;
     try {
@@ -559,7 +537,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: _kCanvasBg,
+        statusBarColor: Colors.white,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),
@@ -588,162 +566,27 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-                  child: Row(
-                    children: [
-                      const HrHubLogo(size: 36, isSquircleCard: true),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    companyName,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: _kInkSecondary,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 5),
-                                  child: Text(
-                                    '·',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: _kInkMuted,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  roleLabel,
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: _kBrandNavy,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              userName,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                color: _kInkPrimary,
-                                letterSpacing: -0.35,
-                                height: 1.15,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      _TactilePressScale(
-                        reduceMotion: reduceMotion,
-                        scaleOnPress: 0.94,
-                        onTap: () async {
-                          await NotificationSheet.show(
-                            context,
-                            onNavigateToTab: widget.onNavigateToTab,
-                          );
-                          ref.invalidate(unreadNotificationCountProvider);
-                        },
-                        child: Semantics(
-                          button: true,
-                          label: unreadCount > 0
-                              ? 'Notifikasi, $unreadCount belum dibaca'
-                              : 'Notifikasi',
-                          child: SizedBox(
-                            key: const Key('admin_notification_bell_btn'),
-                            width: AppDimensions.minTouchTarget,
-                            height: AppDimensions.minTouchTarget,
-                            child: Center(
-                              child: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: _kCardBg,
-                                  borderRadius: BorderRadius.circular(13),
-                                  border: Border.all(
-                                    color: const Color(0x0E0F172A),
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x0A0F172A),
-                                      blurRadius: 6,
-                                      offset: Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Center(
-                                  child: Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      const Icon(
-                                        LucideIcons.bell,
-                                        color: _kInkPrimary,
-                                        size: 18,
-                                      ),
-                                      if (unreadCount > 0)
-                                        Positioned(
-                                          top: -5,
-                                          right: -6,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
-                                              vertical: 1.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFDC2626),
-                                              borderRadius:
-                                                  BorderRadius.circular(999),
-                                              border: Border.all(
-                                                color: _kCardBg,
-                                                width: 1.5,
-                                              ),
-                                            ),
-                                            constraints: const BoxConstraints(
-                                              minWidth: 15,
-                                              minHeight: 15,
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: Text(
-                                              unreadCount > 99
-                                                  ? '99+'
-                                                  : '$unreadCount',
-                                              style: const TextStyle(
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.w700,
-                                                color: Colors.white,
-                                                fontFeatures: _tabularNums,
-                                                height: 1.0,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                DashboardWelcomeHeader(
+                  userName: userName,
+                  companyName: companyName,
+                  avatarUrl: auth.profilePhotoUrl,
+                  unreadCount: unreadCount,
+                  reduceMotion: reduceMotion,
+                  bellButtonKey: const Key('admin_notification_bell_btn'),
+                  onAvatarTap: () {
+                    HapticFeedback.selectionClick();
+                    widget.onNavigateToTab(HomeTabIndex.profile);
+                  },
+                  onBellTap: () async {
+                    HapticFeedback.selectionClick();
+                    await NotificationSheet.show(
+                      context,
+                      onNavigateToTab: widget.onNavigateToTab,
+                    );
+                    ref.invalidate(unreadNotificationCountProvider);
+                  },
                 ),
+                const SizedBox(height: 6),
 
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -840,7 +683,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // A. Hero Bento Tile: Live Team Attendance + Circular Progress Ring
-        _StaggeredEntrance(
+        BentoStaggeredEntrance(
           delayMs: 0,
           reduceMotion: reduceMotion,
           child: _HeroAttendanceBentoCard(
@@ -873,42 +716,53 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
 
         const SizedBox(height: 10),
 
-        // B. 2-Up Tactile Action Bento Tiles (Lembur & Cuti, matching Style 2 proportions)
-        _StaggeredEntrance(
-          delayMs: 35,
+        // B. Asymmetric Bento Mosaic (2 Stacked Approval Tiles + Tall Cobalt Directory Tile)
+        BentoStaggeredEntrance(
+          delayMs: 45,
           reduceMotion: reduceMotion,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final isNarrow = constraints.maxWidth < 290;
-              final kpiOvertime = _BentoKpiTile(
-                icon: LucideIcons.clockArrowUp,
-                iconBg: const Color(0xFFEFF6FF),
-                iconColor: _kBrandNavy,
+              final isNarrow = constraints.maxWidth < 310;
+              final kpiOvertime = _BentoCompactApprovalTile(
+                icon: Icons.more_time_rounded,
+                iconBgTop: const Color(0xFFEAF2FF),
+                iconBgBottom: const Color(0xFFDCEBFF),
+                iconBorder: const Color(0x284DA3FF),
+                iconColor: const Color(0xFF0066FF),
                 title: 'Persetujuan Lembur',
                 value: '${summary.pendingOvertimeCount}',
                 subtitle: summary.pendingOvertimeCount > 0
                     ? 'Menunggu tinjauan'
                     : 'Semua diproses',
                 badgeText: summary.pendingOvertimeCount > 0 ? 'Baru' : null,
-                badgeBg: const Color(0xFFDBEAFE),
-                badgeFg: _kBrandNavy,
+                badgeBg: const Color(0xFFE5F0FF),
+                badgeFg: _kInkPrimary,
                 reduceMotion: reduceMotion,
                 onTap: () => widget.onNavigateToTab(HomeTabIndex.overtime),
               );
-              final kpiLeave = _BentoKpiTile(
-                icon: LucideIcons.calendarCheck2,
-                iconBg: const Color(0xFFFEF3C7),
-                iconColor: const Color(0xFFB45309),
+              final kpiLeave = _BentoCompactApprovalTile(
+                icon: Icons.event_available_rounded,
+                iconBgTop: const Color(0xFFE6FAF3),
+                iconBgBottom: const Color(0xFFD5F5EA),
+                iconBorder: const Color(0x3010B981),
+                iconColor: const Color(0xFF0F766E),
                 title: 'Persetujuan Cuti',
                 value: '${summary.pendingLeavesCount}',
                 subtitle: summary.pendingLeavesCount > 0
                     ? 'Menunggu tinjauan'
                     : 'Semua diproses',
                 badgeText: summary.pendingLeavesCount > 0 ? 'Baru' : null,
-                badgeBg: const Color(0xFFFEF3C7),
-                badgeFg: const Color(0xFF92400E),
+                badgeBg: const Color(0xFFD5F5EA),
+                badgeFg: const Color(0xFF0F766E),
                 reduceMotion: reduceMotion,
                 onTap: () => widget.onNavigateToTab(HomeTabIndex.leave),
+              );
+              final directoryTile = _BentoCobaltDirectoryTile(
+                totalEmployees: summary.totalEmployees,
+                activeEmployees: summary.activeEmployees,
+                reduceMotion: reduceMotion,
+                onTap: () =>
+                    _showEmployeeDirectorySheet(context, summary.employees),
               );
 
               if (isNarrow) {
@@ -917,6 +771,8 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                     kpiOvertime,
                     const SizedBox(height: 10),
                     kpiLeave,
+                    const SizedBox(height: 10),
+                    directoryTile,
                   ],
                 );
               }
@@ -925,9 +781,21 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: kpiOvertime),
+                    Expanded(
+                      flex: 14,
+                      child: Column(
+                        children: [
+                          Expanded(child: kpiOvertime),
+                          const SizedBox(height: 10),
+                          Expanded(child: kpiLeave),
+                        ],
+                      ),
+                    ),
                     const SizedBox(width: 10),
-                    Expanded(child: kpiLeave),
+                    Expanded(
+                      flex: 10,
+                      child: directoryTile,
+                    ),
                   ],
                 ),
               );
@@ -937,23 +805,8 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
 
         const SizedBox(height: 10),
 
-        // C. Compact Asymmetric Bento Strip: Total Karyawan & Directory Trigger
-        _StaggeredEntrance(
-          delayMs: 60,
-          reduceMotion: reduceMotion,
-          child: _BentoDirectoryStrip(
-            totalEmployees: summary.totalEmployees,
-            activeEmployees: summary.activeEmployees,
-            reduceMotion: reduceMotion,
-            onTap: () =>
-                _showEmployeeDirectorySheet(context, summary.employees),
-          ),
-        ),
-
-        const SizedBox(height: 10),
-
         // D. Pantauan Presensi Hari Ini (Above-the-fold Activity Bento Card)
-        _StaggeredEntrance(
+        BentoStaggeredEntrance(
           delayMs: 85,
           reduceMotion: reduceMotion,
           child: Container(
@@ -966,14 +819,28 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Expanded(
-                      child: Text(
-                        'Pantauan Presensi Hari Ini',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: _kInkPrimary,
-                          letterSpacing: -0.2,
-                        ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today_rounded,
+                            size: 16,
+                            color: _kBrandNavy,
+                          ),
+                          SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Pantauan Presensi Hari Ini',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: _kInkPrimary,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1016,72 +883,34 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                // Soft Pill Segmented Track (Borderless)
-                Container(
-                  height: 36,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: _kTrackBg,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Stack(
-                    children: [
-                      AnimatedAlign(
-                        duration: animDuration,
-                        curve: Curves.easeOutCubic,
-                        alignment: switch (_attendanceFilter) {
-                          'ontime' => Alignment.center,
-                          'late' => Alignment.centerRight,
-                          _ => Alignment.centerLeft,
-                        },
-                        child: FractionallySizedBox(
-                          widthFactor: 1 / 3,
-                          heightFactor: 1.0,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: _kCardBg,
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x100F172A),
-                                  blurRadius: 3,
-                                  offset: Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildSegmentedTabLabel(
+                        id: 'all',
+                        label: 'Semua (${summary.todayAttendances.length})',
+                        animDuration: animDuration,
                       ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildSegmentedTabLabel(
-                              id: 'all',
-                              label:
-                                  'Semua (${summary.todayAttendances.length})',
-                              animDuration: animDuration,
-                            ),
-                          ),
-                          Expanded(
-                            child: _buildSegmentedTabLabel(
-                              id: 'ontime',
-                              label:
-                                  'Tepat (${summary.todayAttendances.where((e) => !e.isLate).length})',
-                              animDuration: animDuration,
-                            ),
-                          ),
-                          Expanded(
-                            child: _buildSegmentedTabLabel(
-                              id: 'late',
-                              label:
-                                  'Terlambat (${summary.todayAttendances.where((e) => e.isLate).length})',
-                              animDuration: animDuration,
-                            ),
-                          ),
-                        ],
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildSegmentedTabLabel(
+                        id: 'ontime',
+                        label:
+                            'Tepat (${summary.todayAttendances.where((e) => !e.isLate).length})',
+                        animDuration: animDuration,
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildSegmentedTabLabel(
+                        id: 'late',
+                        label:
+                            'Terlambat (${summary.todayAttendances.where((e) => e.isLate).length})',
+                        animDuration: animDuration,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 AnimatedSize(
@@ -1193,8 +1022,8 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                                       filteredAttendances[i],
                                     ),
                                     borderRadius: BorderRadius.circular(12),
-                                    splashColor: const Color(0x10003893),
-                                    highlightColor: const Color(0x06003893),
+                                    splashColor: const Color(0x100066FF),
+                                    highlightColor: const Color(0x060066FF),
                                     child: ConstrainedBox(
                                       constraints: const BoxConstraints(
                                         minHeight:
@@ -1208,29 +1037,23 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                                         child: Row(
                                           children: [
                                             Container(
-                                              width: 34,
-                                              height: 34,
-                                              decoration: BoxDecoration(
-                                                color: filteredAttendances[i]
-                                                        .isLate
-                                                    ? const Color(0xFFFEF3C7)
-                                                    : const Color(0xFFDBEAFE),
-                                                borderRadius:
-                                                    BorderRadius.circular(11),
+                                              width: 38,
+                                              height: 38,
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFE5F0FF),
+                                                shape: BoxShape.circle,
                                               ),
                                               alignment: Alignment.center,
                                               child: Text(
-                                                _getInitials(
+                                                extractInitials(
                                                   filteredAttendances[i]
                                                       .employeeName,
+                                                  fallback: 'SA',
                                                 ),
-                                                style: TextStyle(
-                                                  fontSize: 11,
+                                                style: const TextStyle(
+                                                  fontSize: 12,
                                                   fontWeight: FontWeight.w700,
-                                                  color: filteredAttendances[i]
-                                                          .isLate
-                                                      ? const Color(0xFF92400E)
-                                                      : _kBrandNavy,
+                                                  color: _kBrandNavy,
                                                 ),
                                               ),
                                             ),
@@ -1255,7 +1078,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                                                   ),
                                                   const SizedBox(height: 1),
                                                   Text(
-                                                    '${filteredAttendances[i].department} · ${filteredAttendances[i].clockIn} - ${filteredAttendances[i].clockOut}',
+                                                    'Masuk ${filteredAttendances[i].clockIn} · ${filteredAttendances[i].department}',
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
@@ -1330,38 +1153,14 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
     required String label,
     required Duration animDuration,
   }) {
-    final isSelected = _attendanceFilter == id;
-    return Semantics(
-      button: true,
-      selected: isSelected,
+    return BentoFilterPill(
       label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          setState(() => _attendanceFilter = id);
-        },
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: AnimatedDefaultTextStyle(
-              duration: animDuration,
-              curve: Curves.easeOutCubic,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? _kInkPrimary : const Color(0xFF475569),
-                fontFeatures: _tabularNums,
-              ),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-        ),
-      ),
+      isSelected: _attendanceFilter == id,
+      duration: animDuration,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _attendanceFilter = id);
+      },
     );
   }
 }
@@ -1462,218 +1261,221 @@ class _HeroAttendanceBentoCard extends StatelessWidget {
       child: Semantics(
         button: true,
         label: 'Hadir Hari Ini, $totalPresent dari $totalEmployees karyawan',
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF003893),
-                Color(0xFF1D4ED8),
-              ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: kHeroWaveGradient,
+              boxShadow: kHeroWaveShadows,
             ),
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x33003893),
-                blurRadius: 16,
-                offset: Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Flexible(
-                    child: Text(
-                      'Hadir Hari Ini',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xE8FFFFFF),
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: HeroWaveOverlayPainter(),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0x2BFFFFFF),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          dateLabel,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Flexible(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 15,
+                                  color: Color(0xF2FFFFFF),
+                                ),
+                                SizedBox(width: 7),
+                                Flexible(
+                                  child: Text(
+                                    'Hadir Hari Ini',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xF5FFFFFF),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0x2BFFFFFF),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: const Color(0x24FFFFFF),
+                                width: 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 11.5,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  dateLabel,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                    fontFeatures: [FontFeature.tabularFigures()],
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                const Icon(
+                                  LucideIcons.chevronRight,
+                                  size: 13,
+                                  color: Color(0xE6FFFFFF),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        LucideIcons.chevronRight,
-                        size: 16,
-                        color: Color(0xCCFFFFFF),
+                      const SizedBox(height: 11),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text(
+                                      '$totalPresent',
+                                      style: const TextStyle(
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                        letterSpacing: -1.0,
+                                        height: 1.0,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '/ $totalEmployees',
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                        color: Color(0xCCFFFFFF),
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  summaryLine,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xEBFFFFFF),
+                                    fontFeatures: [FontFeature.tabularFigures()],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 54,
+                            height: 54,
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween<double>(begin: 0.0, end: ratio),
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 400),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, animatedRatio, _) {
+                                return CustomPaint(
+                                  painter: _AttendanceProgressRingPainter(
+                                    progress: animatedRatio,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      '$pctInt%',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          _HeroMetricLegendChip(
+                            dotColor: const Color(0xFF34D399),
+                            label: '$onTimeCount Tepat',
+                            isSelected: activeFilter == 'ontime',
+                            reduceMotion: reduceMotion,
+                            onTap: onTapOnTime,
+                          ),
+                          _HeroMetricLegendChip(
+                            dotColor: const Color(0xFFFBBF24),
+                            label: '$totalLate Telat',
+                            isSelected: activeFilter == 'late',
+                            reduceMotion: reduceMotion,
+                            onTap: onTapLate,
+                          ),
+                          _HeroMetricLegendChip(
+                            dotColor: const Color(0xB3FFFFFF),
+                            label: '$notPresentCount Belum',
+                            showChevron: true,
+                            reduceMotion: reduceMotion,
+                            onTap: onTapAbsent,
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              '$totalPresent',
-                              style: const TextStyle(
-                                fontSize: 32,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: -1.0,
-                                height: 1.0,
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '/ $totalEmployees',
-                              style: const TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xC8FFFFFF),
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          summaryLine,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xE6FFFFFF),
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 50,
-                    height: 50,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0.0, end: ratio),
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 400),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, animatedRatio, _) {
-                        return CustomPaint(
-                          painter: _AttendanceProgressRingPainter(
-                            progress: animatedRatio,
-                          ),
-                          child: Center(
-                            child: Text(
-                              '$pctInt%',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Container(
-                height: 6,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: const Color(0x28FFFFFF),
-                  borderRadius: BorderRadius.circular(999),
                 ),
-                child: totalEmployees > 0
-                    ? Row(
-                        children: [
-                          if (onTimeCount > 0)
-                            Expanded(
-                              flex: onTimeCount,
-                              child: Container(color: const Color(0xFF34D399)),
-                            ),
-                          if (totalLate > 0)
-                            Expanded(
-                              flex: totalLate,
-                              child: Container(color: const Color(0xFFFBBF24)),
-                            ),
-                          if (notPresentCount > 0)
-                            Expanded(
-                              flex: notPresentCount,
-                              child: const SizedBox.shrink(),
-                            ),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  _HeroMetricLegendChip(
-                    dotColor: const Color(0xFF34D399),
-                    label: '$onTimeCount Tepat',
-                    isSelected: activeFilter == 'ontime',
-                    reduceMotion: reduceMotion,
-                    onTap: onTapOnTime,
-                  ),
-                  _HeroMetricLegendChip(
-                    dotColor: const Color(0xFFFBBF24),
-                    label: '$totalLate Telat',
-                    isSelected: activeFilter == 'late',
-                    reduceMotion: reduceMotion,
-                    onTap: onTapLate,
-                  ),
-                  _HeroMetricLegendChip(
-                    dotColor: const Color(0xB3FFFFFF),
-                    label: '$notPresentCount Belum',
-                    showChevron: true,
-                    reduceMotion: reduceMotion,
-                    onTap: onTapAbsent,
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1777,18 +1579,18 @@ class _AttendanceProgressRingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    const strokeWidth = 4.5;
+    const strokeWidth = 5.0;
     final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
 
     final trackPaint = Paint()
-      ..color = const Color(0x33FFFFFF)
+      ..color = const Color(0x36FFFFFF)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, radius, trackPaint);
 
     if (progress > 0) {
       final arcPaint = Paint()
-        ..color = const Color(0xFF34D399)
+        ..color = const Color(0xFF7DD3FC)
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round;
@@ -1809,13 +1611,59 @@ class _AttendanceProgressRingPainter extends CustomPainter {
   }
 }
 
-class _BentoDirectoryStrip extends StatelessWidget {
+class _MiniTeamActivityBars extends StatelessWidget {
+  final double ratio;
+
+  const _MiniTeamActivityBars({required this.ratio});
+
+  @override
+  Widget build(BuildContext context) {
+    const heights = [0.24, 0.34, 0.42, 0.52, 0.64, 0.74, 0.86, 1.0];
+    const barColors = [
+      Color(0xFFBFDBFE),
+      Color(0xFF93C5FD),
+      Color(0xFF7BB8FC),
+      Color(0xFF60A5FA),
+      Color(0xFF4DA3FF),
+      Color(0xFF338DFF),
+      Color(0xFF1A78FF),
+      Color(0xFF0066FF),
+    ];
+
+    return SizedBox(
+      height: 22,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: List.generate(heights.length, (i) {
+          final barHeight = 5.0 + (17.0 * heights[i] * (0.4 + 0.6 * ratio));
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: i == heights.length - 1 ? 0 : 4),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  height: barHeight,
+                  decoration: BoxDecoration(
+                    color: barColors[i],
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+class _BentoCobaltDirectoryTile extends StatelessWidget {
   final int totalEmployees;
   final int activeEmployees;
   final bool reduceMotion;
   final VoidCallback onTap;
 
-  const _BentoDirectoryStrip({
+  const _BentoCobaltDirectoryTile({
     required this.totalEmployees,
     required this.activeEmployees,
     required this.reduceMotion,
@@ -1824,9 +1672,13 @@ class _BentoDirectoryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeRatio = totalEmployees > 0
+        ? (activeEmployees / totalEmployees).clamp(0.0, 1.0)
+        : 0.0;
+
     return _TactilePressScale(
       reduceMotion: reduceMotion,
-      scaleOnPress: 0.98,
+      scaleOnPress: 0.97,
       onTap: onTap,
       child: Semantics(
         button: true,
@@ -1835,82 +1687,85 @@ class _BentoDirectoryStrip extends StatelessWidget {
           constraints: const BoxConstraints(
             minHeight: AppDimensions.minTouchTarget,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.all(14),
           decoration: const BoxDecoration(
             color: Color(0xFFFFFFFF),
-            borderRadius: BorderRadius.all(Radius.circular(18)),
+            borderRadius: BorderRadius.all(Radius.circular(20)),
             border: Border.fromBorderSide(
-              BorderSide(color: Color(0x0E0F172A), width: 1.0),
+              BorderSide(color: Color(0x120A1F4D), width: 1.0),
             ),
             boxShadow: [
               BoxShadow(
-                color: Color(0x0A0F172A),
+                color: Color(0x0A0A1F4D),
                 blurRadius: 6,
                 offset: Offset(0, 2),
               ),
             ],
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  LucideIcons.users,
-                  size: 17,
-                  color: Color(0xFF047857),
-                ),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  ModernBentoSquircleIcon(
+                    icon: Icons.groups_rounded,
+                    iconColor: Color(0xFF0066FF),
+                  ),
+                  Icon(
+                    Icons.more_vert_rounded,
+                    size: 18,
+                    color: Color(0xFF526585),
+                  ),
+                ],
               ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Total Karyawan',
+              const SizedBox(height: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '$totalEmployees',
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      '$activeEmployees staf aktif · Lihat direktori',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF475569),
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0A1F4D),
+                        letterSpacing: -0.8,
+                        height: 1.0,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '$totalEmployees',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(
-                LucideIcons.chevronRight,
-                size: 16,
-                color: Color(0xFF475569),
+                  ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Total Karyawan',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0A1F4D),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$activeEmployees staf aktif',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF526585),
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _MiniTeamActivityBars(ratio: activeRatio),
+                ],
               ),
             ],
           ),
@@ -1920,10 +1775,12 @@ class _BentoDirectoryStrip extends StatelessWidget {
   }
 }
 
-class _BentoKpiTile extends StatelessWidget {
+class _BentoCompactApprovalTile extends StatelessWidget {
   final IconData icon;
-  final Color iconBg;
   final Color iconColor;
+  final Color iconBgTop;
+  final Color iconBgBottom;
+  final Color iconBorder;
   final String title;
   final String value;
   final String subtitle;
@@ -1933,10 +1790,12 @@ class _BentoKpiTile extends StatelessWidget {
   final bool reduceMotion;
   final VoidCallback onTap;
 
-  const _BentoKpiTile({
+  const _BentoCompactApprovalTile({
     required this.icon,
-    required this.iconBg,
     required this.iconColor,
+    required this.iconBgTop,
+    required this.iconBgBottom,
+    required this.iconBorder,
     required this.title,
     required this.value,
     required this.subtitle,
@@ -1949,6 +1808,8 @@ class _BentoKpiTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pendingInt = int.tryParse(value) ?? 0;
+
     return _TactilePressScale(
       reduceMotion: reduceMotion,
       scaleOnPress: 0.97,
@@ -1960,130 +1821,92 @@ class _BentoKpiTile extends StatelessWidget {
           constraints: const BoxConstraints(
             minHeight: AppDimensions.minTouchTarget,
           ),
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: const BoxDecoration(
             color: Color(0xFFFFFFFF),
-            borderRadius: BorderRadius.all(Radius.circular(20)),
+            borderRadius: BorderRadius.all(Radius.circular(18)),
             border: Border.fromBorderSide(
-              BorderSide(color: Color(0x0E0F172A), width: 1.0),
+              BorderSide(color: Color(0x120A1F4D), width: 1.0),
             ),
             boxShadow: [
               BoxShadow(
-                color: Color(0x0A0F172A),
+                color: Color(0x0A0A1F4D),
                 blurRadius: 6,
                 offset: Offset(0, 2),
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: iconBg,
-                      borderRadius: BorderRadius.circular(12),
+              ModernBentoSquircleIcon(
+                icon: icon,
+                iconColor: iconColor,
+                bgTop: iconBgTop,
+                bgBottom: iconBgBottom,
+                borderColor: iconBorder,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0A1F4D),
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      icon,
-                      size: 17,
-                      color: iconColor,
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF526585),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              if (pendingInt > 0) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$value ${badgeText ?? ''}'.trim(),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: badgeFg,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  if (badgeText != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: badgeBg,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        badgeText!,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: badgeFg,
-                        ),
-                      ),
-                    )
-                  else
-                    const Icon(
-                      LucideIcons.chevronRight,
-                      size: 16,
-                      color: Color(0xFF475569),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
-                  letterSpacing: -0.5,
-                  height: 1.0,
-                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF475569),
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
+                const SizedBox(width: 4),
+              ],
+              const Icon(
+                LucideIcons.chevronRight,
+                size: 16,
+                color: Color(0xFF526585),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _StaggeredEntrance extends StatelessWidget {
-  final int delayMs;
-  final bool reduceMotion;
-  final Widget child;
-
-  const _StaggeredEntrance({
-    required this.delayMs,
-    required this.reduceMotion,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return BentoStaggeredEntrance(
-      delayMs: delayMs,
-      reduceMotion: reduceMotion,
-      child: child,
     );
   }
 }
@@ -2150,7 +1973,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: Color(0xFF0A1F4D),
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -2164,7 +1987,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                     icon: const Icon(
                       LucideIcons.x,
                       size: 18,
-                      color: Color(0xFF475569),
+                      color: Color(0xFF33476B),
                     ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -2177,7 +2000,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                   hintText: 'Cari nama, NIK, atau departemen',
                   prefixIcon: const Icon(LucideIcons.search, size: 18),
                   filled: true,
-                  fillColor: const Color(0xFFF2F4F7),
+                  fillColor: const Color(0xFFF4F6FA),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
@@ -2212,8 +2035,8 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                           ),
                           decoration: BoxDecoration(
                             color: _statusFilter == opt.id
-                                ? const Color(0xFF003893)
-                                : const Color(0xFFF2F4F7),
+                                ? const Color(0xFF0066FF)
+                                : const Color(0xFFF4F6FA),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -2225,7 +2048,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                                   : FontWeight.w500,
                               color: _statusFilter == opt.id
                                   ? Colors.white
-                                  : const Color(0xFF475569),
+                                  : const Color(0xFF33476B),
                             ),
                           ),
                         ),
@@ -2243,7 +2066,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                             'Tidak ada karyawan yang sesuai dengan filter',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF475569),
+                              color: Color(0xFF33476B),
                             ),
                           ),
                         ),
@@ -2279,7 +2102,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                                   height: 36,
                                   decoration: BoxDecoration(
                                     color: emp.isActive
-                                        ? const Color(0xFFDBEAFE)
+                                        ? const Color(0xFFE5F0FF)
                                         : const Color(0xFFE2E8F0),
                                     borderRadius: BorderRadius.circular(11),
                                   ),
@@ -2290,8 +2113,8 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       color: emp.isActive
-                                          ? const Color(0xFF003893)
-                                          : const Color(0xFF475569),
+                                          ? const Color(0xFF0A1F4D)
+                                          : const Color(0xFF33476B),
                                     ),
                                   ),
                                 ),
@@ -2308,7 +2131,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                                         style: const TextStyle(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF0F172A),
+                                          color: Color(0xFF0A1F4D),
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -2318,7 +2141,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontSize: 11.5,
-                                          color: Color(0xFF475569),
+                                          color: Color(0xFF33476B),
                                         ),
                                       ),
                                     ],
@@ -2343,7 +2166,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                                       fontWeight: FontWeight.w600,
                                       color: emp.isActive
                                           ? const Color(0xFF166534)
-                                          : const Color(0xFF475569),
+                                          : const Color(0xFF33476B),
                                     ),
                                   ),
                                 ),
@@ -2414,7 +2237,7 @@ class _AbsentEmployeesSheet extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: Color(0xFF0A1F4D),
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -2428,7 +2251,7 @@ class _AbsentEmployeesSheet extends StatelessWidget {
                     icon: const Icon(
                       LucideIcons.x,
                       size: 20,
-                      color: Color(0xFF475569),
+                      color: Color(0xFF33476B),
                     ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -2452,7 +2275,7 @@ class _AbsentEmployeesSheet extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF0F172A),
+                          color: Color(0xFF0A1F4D),
                         ),
                       ),
                     ],
@@ -2503,7 +2326,7 @@ class _AbsentEmployeesSheet extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF0F172A),
+                                      color: Color(0xFF0A1F4D),
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -2513,7 +2336,7 @@ class _AbsentEmployeesSheet extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 11.5,
-                                      color: Color(0xFF475569),
+                                      color: Color(0xFF33476B),
                                     ),
                                   ),
                                 ],
@@ -2534,7 +2357,7 @@ class _AbsentEmployeesSheet extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF475569),
+                                  color: Color(0xFF33476B),
                                 ),
                               ),
                             ),
@@ -2548,7 +2371,7 @@ class _AbsentEmployeesSheet extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onOpenRecap,
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF003893),
+                  backgroundColor: const Color(0xFF0066FF),
                   minimumSize: const Size.fromHeight(
                     AppDimensions.minTouchTarget,
                   ),

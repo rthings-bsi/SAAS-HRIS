@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
@@ -52,5 +53,57 @@ class AuthController extends Controller
         ]);
 
         return $this->successResponse($user, 'Profil berhasil diambil.');
+    }
+
+    public function updateProfilePhoto(Request $request): JsonResponse
+    {
+        $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'photo.required' => 'Foto profil wajib dipilih.',
+            'photo.image' => 'Berkas yang dipilih harus berupa gambar.',
+            'photo.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'photo.max' => 'Ukuran foto profil maksimal 2 MB.',
+        ]);
+
+        $user = $request->user();
+        $oldPath = $user->profile_photo_path;
+
+        $folder = ($user->id_companies ?? 'global') . '/avatars';
+        $newPath = $request->file('photo')->store($folder, 'public');
+
+        $user->profile_photo_path = $newPath;
+        $user->save();
+
+        if (! empty($oldPath) && ! str_starts_with($oldPath, 'http') && Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $user->load([
+            'company',
+            'employee.shift',
+        ]);
+
+        return $this->successResponse($user, 'Foto profil berhasil diperbarui.');
+    }
+
+    public function deleteProfilePhoto(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $oldPath = $user->profile_photo_path;
+
+        if (! empty($oldPath) && ! str_starts_with($oldPath, 'http') && Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $user->profile_photo_path = null;
+        $user->save();
+
+        $user->load([
+            'company',
+            'employee.shift',
+        ]);
+
+        return $this->successResponse($user, 'Foto profil berhasil dihapus.');
     }
 }

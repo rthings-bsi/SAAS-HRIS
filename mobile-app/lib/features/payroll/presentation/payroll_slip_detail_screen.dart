@@ -371,7 +371,7 @@ class PayrollSlipDetailScreen extends ConsumerWidget {
               slip.formattedNetSalary,
               style: AppTextStyle.currency(
                 fontSize: 28,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: const Color(0xFF047857),
               ),
             ),

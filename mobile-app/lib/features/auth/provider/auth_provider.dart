@@ -1,10 +1,27 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/auth_interceptor.dart';
 import '../../../core/network/network_provider.dart';
 import '../data/auth_repository.dart';
+
+typedef ProfileImagePickerCallback = Future<XFile?> Function(
+  ImageSource source,
+);
+
+final profileImagePickerProvider = Provider<ProfileImagePickerCallback>((ref) {
+  final picker = ImagePicker();
+  return (source) => picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+});
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final client = ref.watch(apiClientProvider);
@@ -110,23 +127,25 @@ class AuthState {
     return companyName;
   }
   String? get employeePhone => employee?['phone'] as String?;
-  String? get employmentStatusLabel {
-    final st = employee?['employment_status'] as String?;
-    switch (st) {
-      case 'permanent':
-        return 'Karyawan Tetap';
-      case 'contract':
-        return 'Karyawan Kontrak';
-      case 'probation':
-        return 'Masa Percobaan';
-      case 'internship':
-        return 'Magang';
-      default:
-        return st ?? 'Karyawan';
-    }
-  }
   String? get bankName => employee?['bank_name'] as String?;
   String? get bankAccountNumber => employee?['bank_account_number'] as String?;
+  String? get profilePhotoPath => user?['profile_photo_path'] as String?;
+  String? get profilePhotoUrl {
+    final rawUrl = (user?['profile_photo_url'] as String?)?.trim();
+    if (rawUrl != null && rawUrl.isNotEmpty) {
+      return ApiEndpoints.resolveMediaUrl(rawUrl);
+    }
+    final rawPath = profilePhotoPath?.trim();
+    if (rawPath != null && rawPath.isNotEmpty) {
+      final normalized = rawPath.startsWith('/storage/') ||
+              rawPath.startsWith('http://') ||
+              rawPath.startsWith('https://')
+          ? rawPath
+          : '/storage/${rawPath.startsWith('/') ? rawPath.substring(1) : rawPath}';
+      return ApiEndpoints.resolveMediaUrl(normalized);
+    }
+    return null;
+  }
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
@@ -247,6 +266,66 @@ class AuthNotifier extends StateNotifier<AuthState> {
         user: profile,
       );
     } catch (_) {}
+  }
+
+  Future<String?> uploadProfilePhoto({
+    String? filePath,
+    Uint8List? fileBytes,
+    String fileName = 'profile_photo.jpg',
+  }) async {
+    try {
+      final updatedUser = await _repository.uploadProfilePhoto(
+        filePath: filePath,
+        fileBytes: fileBytes,
+        fileName: fileName,
+      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(userKey, jsonEncode(updatedUser));
+      state = state.copyWith(
+        status: AuthStatus.authenticated,
+        user: updatedUser,
+      );
+      return null;
+    } catch (e) {
+      return _extractErrorMessage(
+        e,
+        fallback: 'Gagal memperbarui foto profil.',
+      );
+    }
+  }
+
+  Future<String?> deleteProfilePhoto() async {
+    try {
+      final updatedUser = await _repository.deleteProfilePhoto();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(userKey, jsonEncode(updatedUser));
+      state = state.copyWith(
+        status: AuthStatus.authenticated,
+        user: updatedUser,
+      );
+      return null;
+    } catch (e) {
+      return _extractErrorMessage(
+        e,
+        fallback: 'Gagal menghapus foto profil.',
+      );
+    }
+  }
+
+  String _extractErrorMessage(Object error, {required String fallback}) {
+    if (error is ApiException) {
+      if (error.errors != null && error.errors!.isNotEmpty) {
+        final first = error.errors!.values.first;
+        if (first is List && first.isNotEmpty) {
+          return first.first.toString();
+        }
+        return first.toString();
+      }
+      if (error.message.trim().isNotEmpty) {
+        return error.message;
+      }
+    }
+    return fallback;
   }
 
   Future<void> logout() async {

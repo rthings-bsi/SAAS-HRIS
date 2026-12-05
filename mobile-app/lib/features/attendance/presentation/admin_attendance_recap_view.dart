@@ -15,7 +15,7 @@ import '../../../core/utils/app_utils.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_error_state.dart';
 import '../../../core/widgets/app_skeleton.dart';
-import '../../../core/widgets/hr_hub_logo.dart';
+import '../../../core/widgets/bento_ui_accents.dart';
 import '../../../core/widgets/responsive_page_body.dart';
 
 class AdminAttendanceRecapItem {
@@ -156,7 +156,7 @@ class AdminAttendanceRecapView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const canvasBg = Color(0xFFEEF1F6);
+    const canvasBg = Color(0xFFF4F6FA);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -177,7 +177,12 @@ class AdminAttendanceRecapView extends StatelessWidget {
                     padding: EdgeInsets.fromLTRB(16, 10, 16, 6),
                     child: Row(
                       children: [
-                        HrHubLogo(size: 36, isSquircleCard: true),
+                        ModernBentoSquircleIcon(
+                          icon: Icons.fact_check_rounded,
+                          iconColor: Color(0xFF0066FF),
+                          size: 38,
+                          iconSize: 20,
+                        ),
                         SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -190,7 +195,7 @@ class AdminAttendanceRecapView extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w500,
-                                  color: Color(0xFF475569),
+                                  color: Color(0xFF33476B),
                                 ),
                               ),
                               SizedBox(height: 1),
@@ -201,7 +206,7 @@ class AdminAttendanceRecapView extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F172A),
+                                  color: Color(0xFF0A1F4D),
                                   letterSpacing: -0.35,
                                   height: 1.15,
                                 ),
@@ -236,14 +241,13 @@ class _AdminAttendanceRecapBodyState
   late DateTime _selectedDate;
   _RecapFilter _filter = _RecapFilter.all;
 
-  static const Color _kCanvasBg = Color(0xFFEEF1F6);
+  static const Color _kCanvasBg = Color(0xFFF4F6FA);
   static const Color _kCardBg = Color(0xFFFFFFFF);
-  static const Color _kWellBg = Color(0xFFF6F8FB);
-  static const Color _kTrackBg = Color(0xFFE6EBF2);
-  static const Color _kBrandNavy = Color(0xFF003893);
-  static const Color _kInkPrimary = Color(0xFF0F172A);
-  static const Color _kInkSecondary = Color(0xFF475569);
-  static const Color _kInkMuted = Color(0xFF64748B);
+  static const Color _kWellBg = Color(0xFFF4F6FA);
+  static const Color _kBrandNavy = Color(0xFF0066FF);
+  static const Color _kInkPrimary = Color(0xFF0A1F4D);
+  static const Color _kInkSecondary = Color(0xFF33476B);
+  static const Color _kInkMuted = Color(0xFF526585);
 
   static const List<FontFeature> _tabularNums = [
     ui.FontFeature.tabularFigures(),
@@ -253,11 +257,11 @@ class _AdminAttendanceRecapBodyState
     color: _kCardBg,
     borderRadius: BorderRadius.all(Radius.circular(20)),
     border: Border.fromBorderSide(
-      BorderSide(color: Color(0x0E0F172A), width: 1.0),
+      BorderSide(color: Color(0x120A1F4D), width: 1.0),
     ),
     boxShadow: [
       BoxShadow(
-        color: Color(0x0A0F172A),
+        color: Color(0x0A0A1F4D),
         blurRadius: 6,
         offset: Offset(0, 2),
       ),
@@ -549,25 +553,37 @@ class _AdminAttendanceRecapBodyState
             children: [
               Expanded(
                 child: _RecapBentoMetricCard(
+                  icon: Icons.check_circle_rounded,
                   label: 'Tepat Waktu',
                   value: '${recap.onTimeCount}',
-                  accentColor: const Color(0xFF047857),
+                  accentColor: const Color(0xFF0F766E),
+                  bgTop: const Color(0xFFE6FAF3),
+                  bgBottom: const Color(0xFFD5F5EA),
+                  borderColor: const Color(0x3010B981),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _RecapBentoMetricCard(
+                  icon: Icons.watch_later_rounded,
                   label: 'Terlambat',
                   value: '${recap.lateCount}',
                   accentColor: const Color(0xFFB45309),
+                  bgTop: const Color(0xFFFEF9EC),
+                  bgBottom: const Color(0xFFFEF3C7),
+                  borderColor: const Color(0x30F59E0B),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _RecapBentoMetricCard(
+                  icon: Icons.person_off_rounded,
                   label: 'Belum Hadir',
                   value: '${recap.absentCount}',
                   accentColor: _kInkMuted,
+                  bgTop: const Color(0xFFF1F5FA),
+                  bgBottom: const Color(0xFFE2E8F0),
+                  borderColor: const Color(0x180A1F4D),
                 ),
               ),
             ],
@@ -586,16 +602,28 @@ class _AdminAttendanceRecapBodyState
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Flexible(
-                    child: Text(
-                      'Daftar Kehadiran',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: _kInkPrimary,
-                        letterSpacing: -0.15,
-                      ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today_rounded,
+                          size: 16,
+                          color: _kBrandNavy,
+                        ),
+                        SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            'Daftar Kehadiran',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: _kInkPrimary,
+                              letterSpacing: -0.15,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -605,7 +633,7 @@ class _AdminAttendanceRecapBodyState
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: const Color(0xFFEDF4FF),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(
@@ -634,68 +662,32 @@ class _AdminAttendanceRecapBodyState
                 ],
               ),
               const SizedBox(height: 10),
-              Container(
-                height: 38,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: _kTrackBg,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Stack(
-                  children: [
-                    AnimatedAlign(
-                      duration: animDuration,
-                      curve: Curves.easeOutCubic,
-                      alignment: switch (_filter) {
-                        _RecapFilter.onTime => Alignment.center,
-                        _RecapFilter.late => Alignment.centerRight,
-                        _RecapFilter.all => Alignment.centerLeft,
-                      },
-                      child: FractionallySizedBox(
-                        widthFactor: 1 / 3,
-                        heightFactor: 1.0,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: _kCardBg,
-                            borderRadius: BorderRadius.circular(8),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x100F172A),
-                                blurRadius: 3,
-                                offset: Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildSegmentedFilterLabel(
+                      target: _RecapFilter.all,
+                      label: 'Semua (${recap.attendances.length})',
+                      animDuration: animDuration,
                     ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildSegmentedFilterLabel(
-                            target: _RecapFilter.all,
-                            label: 'Semua (${recap.attendances.length})',
-                            animDuration: animDuration,
-                          ),
-                        ),
-                        Expanded(
-                          child: _buildSegmentedFilterLabel(
-                            target: _RecapFilter.onTime,
-                            label: 'Tepat (${recap.onTimeCount})',
-                            animDuration: animDuration,
-                          ),
-                        ),
-                        Expanded(
-                          child: _buildSegmentedFilterLabel(
-                            target: _RecapFilter.late,
-                            label: 'Telat (${recap.lateCount})',
-                            animDuration: animDuration,
-                          ),
-                        ),
-                      ],
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildSegmentedFilterLabel(
+                      target: _RecapFilter.onTime,
+                      label: 'Tepat (${recap.onTimeCount})',
+                      animDuration: animDuration,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildSegmentedFilterLabel(
+                      target: _RecapFilter.late,
+                      label: 'Telat (${recap.lateCount})',
+                      animDuration: animDuration,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               if (filtered.isEmpty)
@@ -752,71 +744,71 @@ class _AdminAttendanceRecapBodyState
     required String label,
     required Duration animDuration,
   }) {
-    final isSelected = _filter == target;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return BentoFilterPill(
+      label: label,
+      isSelected: _filter == target,
+      duration: animDuration,
       onTap: () {
         if (_filter != target) {
           HapticFeedback.selectionClick();
           setState(() => _filter = target);
         }
       },
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: AnimatedDefaultTextStyle(
-            duration: animDuration,
-            curve: Curves.easeOutCubic,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              color: isSelected ? _kInkPrimary : _kInkSecondary,
-              fontFeatures: _tabularNums,
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
 
 class _RecapBentoMetricCard extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String value;
   final Color accentColor;
+  final Color bgTop;
+  final Color bgBottom;
+  final Color borderColor;
 
   const _RecapBentoMetricCard({
+    required this.icon,
     required this.label,
     required this.value,
     required this.accentColor,
+    required this.bgTop,
+    required this.bgBottom,
+    required this.borderColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.all(Radius.circular(18)),
         border: Border.fromBorderSide(
-          BorderSide(color: Color(0x0E0F172A), width: 1.0),
+          BorderSide(color: Color(0x120A1F4D), width: 1.0),
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x0A0F172A),
+            color: Color(0x0A0A1F4D),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          ModernBentoSquircleIcon(
+            icon: icon,
+            iconColor: accentColor,
+            bgTop: bgTop,
+            bgBottom: bgBottom,
+            borderColor: borderColor,
+            size: 30,
+            iconSize: 15,
+          ),
+          const SizedBox(height: 8),
           Text(
             value,
             maxLines: 1,
@@ -834,11 +826,10 @@ class _RecapBentoMetricCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF64748B),
+              color: Color(0xFF526585),
             ),
           ),
         ],
@@ -866,40 +857,34 @@ class _AttendanceEntryRow extends StatelessWidget {
 
     final Color badgeBg = item.isLate || item.isEarlyLeave
         ? const Color(0xFFFEF3C7)
-        : const Color(0xFFDCFCE7);
+        : const Color(0xFFD5F5EA);
     final Color badgeText = item.isLate || item.isEarlyLeave
         ? const Color(0xFF92400E)
-        : const Color(0xFF166534);
-    final Color avatarBg = item.isLate || item.isEarlyLeave
-        ? const Color(0xFFFEF3C7)
-        : const Color(0xFFDBEAFE);
-    final Color avatarFg = item.isLate || item.isEarlyLeave
-        ? const Color(0xFF92400E)
-        : const Color(0xFF003893);
+        : const Color(0xFF0F766E);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF6F8FB),
+        color: const Color(0xFFF4F6FA),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: avatarBg,
-              borderRadius: BorderRadius.circular(11),
+            width: 38,
+            height: 38,
+            decoration: const BoxDecoration(
+              color: Color(0xFFE5F0FF),
+              shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
             child: Text(
               initials,
-              style: TextStyle(
-                fontSize: 11.5,
+              style: const TextStyle(
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: avatarFg,
+                color: Color(0xFF0066FF),
               ),
             ),
           ),

@@ -92,11 +92,11 @@ class _NotificationSheetState extends ConsumerState<NotificationSheet> {
       case 'overtime':
         return const Color(0xFFFEF3C7);
       case 'payroll':
-        return const Color(0xFFEFF6FF);
+        return const Color(0xFFEDF4FF);
       case 'attendance':
         return const Color(0xFFF3E8FF);
       case 'performance':
-        return const Color(0xFFEEF2FF);
+        return const Color(0xFFE5F0FF);
       default:
         return const Color(0xFFF1F5F9);
     }

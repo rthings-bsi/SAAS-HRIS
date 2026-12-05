@@ -224,12 +224,6 @@ class OvertimeScreen extends ConsumerWidget {
         ? 'Karyawan'
         : (auth.userName.trim().isNotEmpty ? auth.userName.trim() : 'Karyawan');
 
-    final headerSubtitle = auth.user != null
-        ? (auth.userName.trim().isNotEmpty
-            ? '${auth.userName.trim()} · ${auth.roleLabel}'
-            : auth.roleLabel)
-        : null;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: SoftBentoTokens.canvas,
@@ -251,7 +245,21 @@ class OvertimeScreen extends ConsumerWidget {
             children: [
               SoftBentoHeader(
                 title: 'Pengajuan Lembur',
-                subtitle: headerSubtitle,
+                trailing: showModeSwitcher
+                    ? SoftBentoHeaderModeTogglePill(
+                        key: Key(
+                          isApprovalView
+                              ? 'overtime_tab_personal'
+                              : 'overtime_tab_approvals',
+                        ),
+                        isApprovalSelected: isApprovalView,
+                        pendingBadgeCount: pendingApprovalsCount,
+                        onToggle: () {
+                          ref.read(overtimeViewTabProvider.notifier).state =
+                              isApprovalView ? 'my-requests' : 'approvals';
+                        },
+                      )
+                    : null,
               ),
               Expanded(
                 child: ResponsivePageBody(
@@ -269,17 +277,6 @@ class OvertimeScreen extends ConsumerWidget {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 108),
                       children: [
-                        if (showModeSwitcher) ...[
-                          SoftBentoModeSwitcher(
-                            isApprovalSelected: activeTab == 'approvals',
-                            pendingBadgeCount: pendingApprovalsCount,
-                            onSelectApproval: (approval) {
-                              ref.read(overtimeViewTabProvider.notifier).state =
-                                  approval ? 'approvals' : 'my-requests';
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                        ],
                         if (!isApprovalView && localDrafts.isNotEmpty) ...[
                           Row(
                             children: [
@@ -585,10 +582,10 @@ class _OvertimeListCardState extends State<_OvertimeListCard> {
                           ),
                           alignment: Alignment.center,
                           child: Text(
-                            requestInitialsOf(displayName),
+                            extractInitials(displayName),
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: avatarColors.fg,
                             ),
                           ),

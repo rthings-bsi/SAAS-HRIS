@@ -3,24 +3,26 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const Color primary = Color(0xFF00288E);
-  static const Color primaryContainer = Color(0xFF1E40AF);
-  static const Color primaryFixed = Color(0xFFDDE1FF);
+  // Core 4-Color Palette System:
+  // Primary #0066FF | Secondary #4DA3FF | Light #F4F6FA | Dark #0A1F4D
+  static const Color primary = Color(0xFF0066FF);
+  static const Color primaryContainer = Color(0xFF0066FF);
+  static const Color primaryFixed = Color(0xFFE5F0FF);
 
-  static const Color secondary = Color(0xFF006A61);
+  static const Color secondary = Color(0xFF4DA3FF);
 
-  static const Color surfaceCanvas = Color(0xFFF8FAFC);
+  static const Color surfaceCanvas = Color(0xFFF4F6FA);
   static const Color surfaceCard = Color(0xFFFFFFFF);
-  static const Color surfaceMuted = Color(0xFFF1F5F9);
-  static const Color surfaceContainerLow = Color(0xFFF2F3FF);
-  static const Color surfaceContainerHigh = Color(0xFFE2E7FF);
+  static const Color surfaceMuted = Color(0xFFE9EEF6);
+  static const Color surfaceContainerLow = Color(0xFFF4F6FA);
+  static const Color surfaceContainerHigh = Color(0xFFE6EEFA);
 
-  static const Color borderSubtle = Color(0xFFE2E8F0);
-  static const Color borderStrong = Color(0xFFCBD5E1);
+  static const Color borderSubtle = Color(0xFFE2E8F2);
+  static const Color borderStrong = Color(0xFFC8D3E6);
 
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textBody = Color(0xFF334155);
-  static const Color textMuted = Color(0xFF64748B);
+  static const Color textPrimary = Color(0xFF0A1F4D);
+  static const Color textBody = Color(0xFF33476B);
+  static const Color textMuted = Color(0xFF526585);
 
   static const Color statusSuccess = Color(0xFF059669);
   static const Color statusSuccessBg = Color(0xFFECFDF5);
@@ -32,21 +34,18 @@ class AppColors {
   static const Color statusDangerBg = Color(0xFFFEF2F2);
   static const Color statusDangerBorder = Color(0xFFFECACA);
 
-  static const Color canvasLight = Color(0xFFF8FAFC);
-  static const Color inkPrimary = Color(0xFF0F172A);
-  static const Color inkMuted = Color(0xFF64748B);
-  static const Color borderNeutral = Color(0xFFCBD5E1);
-  static const Color actionAccent = Color(0xFF1E40AF);
+  static const Color canvasLight = Color(0xFFF4F6FA);
+  static const Color inkPrimary = Color(0xFF0A1F4D);
+  static const Color inkMuted = Color(0xFF526585);
+  static const Color borderNeutral = Color(0xFFC8D3E6);
+  static const Color actionAccent = Color(0xFF0066FF);
 
-  static const Color corporateNavyDark = Color(0xFF001453);
-  static const Color corporateChipBg = Color(0xFFF0F9FF);
-  static const Color corporateChipBorder = Color(0xFFBAE6FD);
+  static const Color corporateNavyDark = Color(0xFF0A1F4D);
+  static const Color corporateChipBg = Color(0xFFEBF3FF);
+  static const Color corporateChipBorder = Color(0xFF99C6FF);
 
-  static const Color hairline = Color(0xFFE2E8F0);
-  static const Color separator = Color(0xFFF1F5F9);
-
-  static const Color emeraldTint = Color(0xFFECFDF5);
-  static const Color emeraldBorder = Color(0xFFA7F3D0);
+  static const Color hairline = Color(0xFFE2E8F2);
+  static const Color separator = Color(0xFFEBF0F7);
 
   static const Color successText = Color(0xFF059669);
   static const Color successBg = Color(0xFFECFDF5);
@@ -60,12 +59,9 @@ class AppColors {
   static const Color dangerBg = Color(0xFFFEF2F2);
   static const Color dangerBorder = Color(0xFFFECACA);
 
-  static const Color infoText = Color(0xFF0284C7);
-
-  static const Color clockOutText = Color(0xFF1D4ED8);
-  static const Color clockOutBg = Color(0xFFEFF6FF);
-  static const Color clockOutBorder = Color(0xFFBFDBFE);
+  static const Color clockOutText = Color(0xFF0066FF);
+  static const Color clockOutBg = Color(0xFFEBF3FF);
+  static const Color clockOutBorder = Color(0xFFB8D6FF);
 
   static const Color menuGreenBg = Color(0xFFECFDF5);
-  static const Color navActive = Color(0xFF1E40AF);
 }

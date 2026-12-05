@@ -19,12 +19,12 @@ class HrHubLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: const Color(0xFF003893),
+        color: const Color(0xFF0066FF),
         borderRadius: BorderRadius.circular(size * 0.30),
         boxShadow: isSquircleCard
             ? const [
                 BoxShadow(
-                  color: Color(0x1F003893),
+                  color: Color(0x220A1F4D),
                   blurRadius: 8,
                   offset: Offset(0, 2),
                 ),
@@ -52,7 +52,7 @@ class HrHubLogo extends StatelessWidget {
           'HR Hub',
           style: TextStyle(
             fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
             color: AppColors.corporateNavyDark,
           ),

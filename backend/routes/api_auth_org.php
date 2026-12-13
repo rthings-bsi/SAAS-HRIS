@@ -1,12 +1,16 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
-use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\CompanyProfileController;
+use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Organization\BranchController;
 use App\Http\Controllers\Organization\DepartmentController;
 use App\Http\Controllers\Organization\JobPositionController;
 use Illuminate\Support\Facades\Route;
+
+// Public media endpoint (serves storage/app/public with Laravel CORS headers for Flutter Web)
+Route::get('/media/{path}', [MediaController::class, 'show'])->where('path', '.*');
 
 // Auth routes (Single Company Internal HRIS - Non-SaaS)
 Route::prefix('auth')->group(function () {

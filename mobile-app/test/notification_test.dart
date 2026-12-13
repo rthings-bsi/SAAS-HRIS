@@ -20,9 +20,6 @@ import 'package:mobile_app/features/notification/data/notification_model.dart';
 import 'package:mobile_app/features/notification/data/notification_repository.dart';
 import 'package:mobile_app/features/notification/presentation/notification_sheet.dart';
 import 'package:mobile_app/features/notification/provider/notification_provider.dart';
-import 'package:mobile_app/features/payroll/data/payroll_models.dart';
-import 'package:mobile_app/features/payroll/presentation/payroll_screen.dart';
-import 'package:mobile_app/features/payroll/provider/payroll_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _StubHttpAdapter implements HttpClientAdapter {
@@ -351,10 +348,10 @@ void main() {
             idNotifications: 103,
             idCompanies: 1,
             idUsers: 4,
-            type: 'payroll',
-            title: 'Slip Gaji Tersedia',
-            message: 'Slip gaji November sudah terbit.',
-            data: const {'url': '/payroll'},
+            type: 'attendance',
+            title: 'Presensi Masuk Tercatat',
+            message: 'Presensi pagi Anda berhasil tercatat.',
+            data: const {'url': '/attendance'},
             isRead: true,
             timeAgo: '1 jam lalu',
           ),
@@ -393,9 +390,6 @@ void main() {
                 return n;
               }),
               notificationRepositoryProvider.overrideWithValue(repo),
-              myPayrollSlipsProvider.overrideWith(
-                (ref) async => const <PayrollSlipModel>[],
-              ),
               todayAttendanceProvider.overrideWith(
                 (ref) async => const TodayAttendanceData(
                   date: '2026-11-11',
@@ -438,7 +432,7 @@ void main() {
       expect(find.text('2 Baru'), findsOneWidget);
       expect(find.text('LEMBUR · 5 menit lalu'), findsOneWidget);
       expect(find.text('CUTI · 10 menit lalu'), findsOneWidget);
-      expect(find.text('PENGGAJIAN · 1 jam lalu'), findsOneWidget);
+      expect(find.text('PRESENSI · 1 jam lalu'), findsOneWidget);
 
       // 3. Touch targets >= 48px on filter tabs and delete icon
       expect(
@@ -454,10 +448,10 @@ void main() {
         greaterThanOrEqualTo(AppDimensions.minTouchTarget),
       );
 
-      // 4. Filter to Belum Dibaca hides read payroll item
+      // 4. Filter to Belum Dibaca hides read attendance item
       await tester.tap(find.byKey(const Key('notif_tab_unread')));
       await tester.pumpAndSettle();
-      expect(find.text('Slip Gaji Tersedia'), findsNothing);
+      expect(find.text('Presensi Masuk Tercatat'), findsNothing);
       expect(find.text('Pengajuan Lembur Disetujui'), findsOneWidget);
 
       // 5. Failed delete rolls back item and displays error message
@@ -489,7 +483,7 @@ void main() {
         findsNothing,
       );
 
-      // 8. Check narrow 300px @ 1.3x scale with leave & payroll navigation + mark all read
+      // 8. Check narrow 300px @ 1.3x scale with leave & attendance navigation + mark all read
       repo.items = sampleItems();
       await pumpBellAndSheet(const Size(300, 900), textScale: 1.3);
       await tester.tap(find.byKey(const Key('home_notification_bell_btn')));
@@ -511,9 +505,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('notif_item_103')));
       await tester.pumpAndSettle();
-      expect(find.byType(PayrollScreen), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      expect(navigatedTabs.last, HomeTabIndex.attendance); // Absensi tab = 1
 
       // 9. Mark all as read while on Unread filter -> clears badge & shows empty state
       await tester.tap(find.byKey(const Key('home_notification_bell_btn')));

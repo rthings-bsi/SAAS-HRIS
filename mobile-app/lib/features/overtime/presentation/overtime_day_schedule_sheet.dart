@@ -279,7 +279,7 @@ class _OvertimeDayScheduleSheetState extends State<OvertimeDayScheduleSheet> {
         child: Container(
           decoration: const BoxDecoration(
             color: AppColors.surfaceCard,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
           ),
           padding: EdgeInsets.only(bottom: bottomInset),
           child: SafeArea(

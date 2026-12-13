@@ -1,64 +1,5 @@
 import 'package:flutter/material.dart';
 
-const LinearGradient kHeroWaveGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [
-    Color(0xFF005BEA),
-    Color(0xFF0052D4),
-    Color(0xFF0A2E7A),
-  ],
-  stops: [0.0, 0.45, 1.0],
-);
-
-const List<BoxShadow> kHeroWaveShadows = [
-  BoxShadow(
-    color: Color(0x280052D4),
-    blurRadius: 16,
-    offset: Offset(0, 6),
-  ),
-];
-
-class HeroWaveOverlayPainter extends CustomPainter {
-  const HeroWaveOverlayPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final lightWave = Path()
-      ..moveTo(size.width * 0.48, 0)
-      ..quadraticBezierTo(
-        size.width * 0.68,
-        size.height * 0.36,
-        size.width,
-        size.height * 0.18,
-      )
-      ..lineTo(size.width, 0)
-      ..close();
-    canvas.drawPath(
-      lightWave,
-      Paint()..color = const Color(0x244DA3FF),
-    );
-
-    final deepWave = Path()
-      ..moveTo(size.width * 0.34, size.height)
-      ..quadraticBezierTo(
-        size.width * 0.62,
-        size.height * 0.45,
-        size.width,
-        size.height * 0.56,
-      )
-      ..lineTo(size.width, size.height)
-      ..close();
-    canvas.drawPath(
-      deepWave,
-      Paint()..color = const Color(0x28041438),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant HeroWaveOverlayPainter oldDelegate) => false;
-}
-
 class ModernBentoSquircleIcon extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
@@ -143,7 +84,7 @@ class BentoFilterPill extends StatelessWidget {
             color: isSelected
                 ? const Color(0xFF0066FF)
                 : const Color(0xFFF1F5FA),
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(8),
             border: isSelected
                 ? null
                 : Border.all(color: const Color(0x0D0A1F4D), width: 1.0),

@@ -123,7 +123,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       backgroundColor: Colors.white,
       builder: (ctx) => SafeArea(
@@ -211,7 +211,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: const Text(
@@ -228,7 +228,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: const Column(
@@ -430,7 +430,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             height: 58,
                             decoration: BoxDecoration(
                               color: const Color(0xFF0066FF),
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(12),
                               boxShadow: const [
                                 BoxShadow(
                                   color: Color(0x220A1F4D),
@@ -515,7 +515,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       Container(
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: const Color(0xFFE2E8F0),
                             width: 1.0,
@@ -628,21 +628,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     vertical: 14,
                                   ),
                                   border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(8),
                                     borderSide: const BorderSide(
                                       color: Color(0xFFE2E8F0),
                                       width: 1.0,
                                     ),
                                   ),
                                   enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(8),
                                     borderSide: const BorderSide(
                                       color: Color(0xFFE2E8F0),
                                       width: 1.0,
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(8),
                                     borderSide: const BorderSide(
                                       color: Color(0xFF0066FF),
                                       width: 1.6,
@@ -714,21 +714,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     vertical: 14,
                                   ),
                                   border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(8),
                                     borderSide: const BorderSide(
                                       color: Color(0xFFE2E8F0),
                                       width: 1.0,
                                     ),
                                   ),
                                   enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(8),
                                     borderSide: const BorderSide(
                                       color: Color(0xFFE2E8F0),
                                       width: 1.0,
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(8),
                                     borderSide: const BorderSide(
                                       color: Color(0xFF0066FF),
                                       width: 1.6,
@@ -789,7 +789,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       decoration: BoxDecoration(
                                         color: const Color(0xFF0066FF),
                                         borderRadius: BorderRadius.circular(
-                                          isMorphed ? 24 : 14,
+                                          isMorphed ? 24 : 10,
                                         ),
                                         boxShadow: const [
                                           BoxShadow(
@@ -805,7 +805,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         child: InkWell(
                                           onTap: isMorphed ? null : _handleLogin,
                                           borderRadius: BorderRadius.circular(
-                                            isMorphed ? 24 : 14,
+                                            isMorphed ? 24 : 10,
                                           ),
                                           splashColor: Colors.white24,
                                           child: OverflowBox(
@@ -997,7 +997,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ref.read(loginRevealOriginProvider.notifier).state = null;
                       Navigator.of(context).maybePop();
                     },
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(10),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(
                         minWidth: AppDimensions.minTouchTarget,
@@ -1013,7 +1013,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: const Color(0xEBFFFFFF),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: const Color(0xFFCBD5E1),
                               width: 1.0,

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../constants/api_endpoints.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_dimensions.dart';
 import 'hr_hub_logo.dart';
@@ -155,7 +156,7 @@ class SoftBentoTokens {
 
   static BoxDecoration cardDecoration({
     Color color = Colors.white,
-    double radius = 20,
+    double radius = 12,
     bool showShadow = true,
   }) {
     return BoxDecoration(
@@ -176,7 +177,7 @@ class SoftBentoTokens {
 
   static BoxDecoration wellDecoration({
     Color color = softWell,
-    double radius = 14,
+    double radius = 8,
   }) {
     return BoxDecoration(
       color: color,
@@ -328,7 +329,7 @@ class _SoftBentoHeaderModeTogglePillState
                 decoration: BoxDecoration(
                   color:
                       showApprovalTarget ? const Color(0xFF0066FF) : Colors.white,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: showApprovalTarget
                         ? const Color(0xFF0066FF)
@@ -425,7 +426,7 @@ class SoftBentoAddFab extends StatelessWidget {
       elevation: 4,
       highlightElevation: 2,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: const Icon(LucideIcons.plus, size: 24),
     );
@@ -571,7 +572,7 @@ class StatusFilterButton extends StatelessWidget {
         message: 'Filter Tanggal & Status',
         child: InkWell(
           onTap: () => _openFilterDialog(context),
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(8),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minWidth: AppDimensions.minTouchTarget,
@@ -588,7 +589,7 @@ class StatusFilterButton extends StatelessWidget {
                       color: isFiltered
                           ? AppColors.corporateChipBg
                           : Colors.white,
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isFiltered
                             ? AppColors.primaryContainer
@@ -706,7 +707,7 @@ class _RequestFilterDialogState extends State<_RequestFilterDialog> {
     return AlertDialog(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       titlePadding: const EdgeInsets.fromLTRB(20, 18, 12, 0),
       contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
       actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -756,7 +757,7 @@ class _RequestFilterDialogState extends State<_RequestFilterDialog> {
             const SizedBox(height: 6),
             InkWell(
               onTap: _pickDate,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
                   minHeight: AppDimensions.minTouchTarget,
@@ -770,7 +771,7 @@ class _RequestFilterDialogState extends State<_RequestFilterDialog> {
                     color: _selectedDate != null
                         ? const Color(0xFFEDF4FF)
                         : SoftBentoTokens.softWell,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: _selectedDate != null
                           ? AppColors.primaryContainer
@@ -841,7 +842,7 @@ class _RequestFilterDialogState extends State<_RequestFilterDialog> {
                 final isSelected = opt.value == _selectedStatus;
                 return InkWell(
                   onTap: () => setState(() => _selectedStatus = opt.value),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 40),
                     child: Container(
@@ -853,7 +854,7 @@ class _RequestFilterDialogState extends State<_RequestFilterDialog> {
                         color: isSelected
                             ? AppColors.primaryContainer
                             : SoftBentoTokens.softWell,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.primaryContainer
@@ -920,7 +921,7 @@ class _RequestFilterDialogState extends State<_RequestFilterDialog> {
             elevation: 0,
             minimumSize: const Size(96, 44),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
           onPressed: () {
@@ -1276,7 +1277,7 @@ Future<void> showAttachmentPreviewModal(
   required Key copyButtonKey,
   String fallbackName = 'Lampiran',
 }) async {
-  final url = rawUrl.trim();
+  final url = ApiEndpoints.resolveMediaUrl(rawUrl) ?? rawUrl.trim();
   final filename = extractAttachmentFileName(url, fallback: fallbackName);
   final isImg = isImageAttachmentUrl(url);
 
@@ -1285,7 +1286,7 @@ Future<void> showAttachmentPreviewModal(
     builder: (dialogCtx) => AlertDialog(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: Row(
         children: [
           const Icon(
@@ -1326,7 +1327,7 @@ Future<void> showAttachmentPreviewModal(
           children: [
             if (isImg) ...[
               ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 240),
                   child: Image.network(
@@ -1345,7 +1346,7 @@ Future<void> showAttachmentPreviewModal(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceMuted,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Row(
                         children: [
@@ -1433,7 +1434,7 @@ Future<void> showAttachmentPreviewModal(
             side: const BorderSide(color: AppColors.borderNeutral),
             minimumSize: const Size(0, 44),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
           icon: const Icon(LucideIcons.copy, size: 15),
@@ -1450,7 +1451,7 @@ Future<void> showAttachmentPreviewModal(
             elevation: 0,
             minimumSize: const Size(0, 44),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
           child: const Text(
@@ -1493,7 +1494,7 @@ class RequestAttachmentRow extends StatelessWidget {
         const SizedBox(height: 6),
         Material(
           color: AppColors.surfaceMuted,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           child: InkWell(
             key: buttonKey,
             onTap: () => showAttachmentPreviewModal(
@@ -1502,7 +1503,7 @@ class RequestAttachmentRow extends StatelessWidget {
               copyButtonKey: copyButtonKey,
               fallbackName: fallbackName,
             ),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 minHeight: AppDimensions.minTouchTarget,
@@ -1716,7 +1717,7 @@ class _RequestApprovalDialogState extends State<RequestApprovalDialog> {
     return AlertDialog(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: Row(
         children: [
           Icon(
@@ -1824,7 +1825,7 @@ class _RequestApprovalDialogState extends State<RequestApprovalDialog> {
             elevation: 0,
             minimumSize: const Size(0, 44),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
           onPressed: () {

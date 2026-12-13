@@ -122,12 +122,12 @@ void main() {
     await pumpLanding(const Size(375, 844), disableAnimations: true);
     expect(tester.takeException(), isNull);
 
-    // Verify clean Apple Welcome elements & absence of removed Bento/building/banner elements
+    // Verify clean Apple Welcome elements & absence of removed feature list and Bento/building/banner elements
     expect(find.text('Masuk Sekarang'), findsOneWidget);
-    expect(find.text('Absensi & Presensi'), findsOneWidget);
-    expect(find.text('Pengajuan & Approval'), findsOneWidget);
-    expect(find.text('Data Karyawan'), findsOneWidget);
-    expect(find.text('Laporan & Analitik'), findsOneWidget);
+    expect(find.text('Absensi & Presensi'), findsNothing);
+    expect(find.text('Pengajuan & Approval'), findsNothing);
+    expect(find.text('Data Karyawan'), findsNothing);
+    expect(find.text('Laporan & Analitik'), findsNothing);
     expect(find.text('Butuh bantuan akses akun?'), findsOneWidget);
 
     expect(find.byType(Image), findsNothing);
@@ -136,60 +136,6 @@ void main() {
     expect(find.byKey(const Key('landing_learn_more_btn')), findsNothing);
     expect(find.textContaining('SPINDO'), findsNothing);
     expect(find.text('Learn More'), findsNothing);
-
-    // Verify feature row touch targets >= 48px and test all 4 interactive preview sheets
-    for (int i = 0; i < 4; i++) {
-      expect(
-        tester.getSize(find.byKey(Key('landing_feature_$i'))).height,
-        greaterThanOrEqualTo(AppDimensions.minTouchTarget),
-      );
-    }
-
-    // Feature 0: Absensi & Presensi simulation
-    await tester.ensureVisible(find.byKey(const Key('landing_feature_0')));
-    await tester.tap(find.byKey(const Key('landing_feature_0')));
-    await tester.pumpAndSettle();
-    expect(find.text('Simulasi Presensi GPS'), findsOneWidget);
-    await tester.tap(find.text('Clock In'));
-    await tester.pumpAndSettle();
-    expect(find.text('Simulasi Clock In Tercatat'), findsOneWidget);
-    await tester.tap(find.text('Tutup'));
-    await tester.pumpAndSettle();
-
-    // Feature 1: Pengajuan & Approval simulation
-    await tester.ensureVisible(find.byKey(const Key('landing_feature_1')));
-    await tester.tap(find.byKey(const Key('landing_feature_1')));
-    await tester.pumpAndSettle();
-    expect(find.text('Simulasi Pengajuan Cuti'), findsOneWidget);
-    await tester.tap(find.text('Setujui'));
-    await tester.pumpAndSettle();
-    expect(find.text('Status: Disetujui oleh Atasan'), findsOneWidget);
-    await tester.tap(find.text('Tutup'));
-    await tester.pumpAndSettle();
-
-    // Feature 2: Data Karyawan segment switcher
-    await tester.ensureVisible(find.byKey(const Key('landing_feature_2')));
-    await tester.tap(find.byKey(const Key('landing_feature_2')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Jadwal Shift'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Menampilkan jam masuk, jam pulang, dan toleransi terlambat.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Tutup'));
-    await tester.pumpAndSettle();
-
-    // Feature 3: Laporan & Analitik toggle
-    await tester.ensureVisible(find.byKey(const Key('landing_feature_3')));
-    await tester.tap(find.byKey(const Key('landing_feature_3')));
-    await tester.pumpAndSettle();
-    expect(find.text('Mingguan'), findsOneWidget);
-    await tester.tap(find.text('Mingguan'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bulanan'), findsOneWidget);
-    await tester.tap(find.text('Tutup'));
-    await tester.pumpAndSettle();
 
     // Helpdesk bottom sheet opens and closes cleanly
     await tester.ensureVisible(find.byKey(const Key('landing_help_btn')));

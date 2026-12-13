@@ -288,4 +288,30 @@ class AuthApiTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['photo']);
     }
+
+    public function test_public_media_endpoint_serves_storage_file_with_cors_headers(): void
+    {
+        Storage::fake('public');
+
+        $company = $this->createTenant(['name' => 'PT Maju Terus']);
+        $user = $this->createUser($company, 'employee');
+        $token = $user->createToken('access_token')->plainTextToken;
+
+        $upload = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->post('/api/v1/auth/profile-photo', [
+                'photo' => UploadedFile::fake()->image('avatar.jpg', 200, 200),
+            ], ['Accept' => 'application/json']);
+
+        $upload->assertStatus(200);
+        $path = $user->fresh()->profile_photo_path;
+
+        $mediaResponse = $this->withHeader('Origin', 'http://localhost:5173')
+            ->get('/api/v1/media/' . $path);
+
+        $mediaResponse->assertStatus(200)
+            ->assertHeader('Access-Control-Allow-Origin', '*');
+
+        $this->get('/api/v1/media/../.env')->assertStatus(404);
+        $this->get('/api/v1/media/1/avatars/nonexistent.jpg')->assertStatus(404);
+    }
 }

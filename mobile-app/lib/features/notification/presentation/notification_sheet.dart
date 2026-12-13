@@ -7,7 +7,6 @@ import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_error_state.dart';
 import '../../attendance/presentation/history_screen.dart';
 import '../../home/presentation/home_screen.dart';
-import '../../payroll/presentation/payroll_screen.dart';
 import '../data/notification_model.dart';
 import '../provider/notification_provider.dart';
 
@@ -56,8 +55,6 @@ class _NotificationSheetState extends ConsumerState<NotificationSheet> {
         return LucideIcons.calendar;
       case 'overtime':
         return LucideIcons.clock;
-      case 'payroll':
-        return LucideIcons.wallet;
       case 'attendance':
         return LucideIcons.userCheck;
       case 'performance':
@@ -74,8 +71,6 @@ class _NotificationSheetState extends ConsumerState<NotificationSheet> {
         return const Color(0xFF047857);
       case 'overtime':
         return const Color(0xFF92400E);
-      case 'payroll':
-        return AppColors.actionAccent;
       case 'attendance':
         return const Color(0xFF6D28D9);
       case 'performance':
@@ -91,8 +86,6 @@ class _NotificationSheetState extends ConsumerState<NotificationSheet> {
         return AppColors.menuGreenBg;
       case 'overtime':
         return const Color(0xFFFEF3C7);
-      case 'payroll':
-        return const Color(0xFFEDF4FF);
       case 'attendance':
         return const Color(0xFFF3E8FF);
       case 'performance':
@@ -122,12 +115,6 @@ class _NotificationSheetState extends ConsumerState<NotificationSheet> {
       navigateToTab?.call(HomeTabIndex.overtime);
     } else if (type == 'leave' || url.startsWith('/leave')) {
       navigateToTab?.call(HomeTabIndex.leave);
-    } else if (type == 'payroll' || url.startsWith('/payroll')) {
-      navigator.push(
-        MaterialPageRoute(
-          builder: (_) => const PayrollScreen(),
-        ),
-      );
     } else if (type == 'attendance' || url.startsWith('/attendance')) {
       if (navigateToTab != null) {
         navigateToTab(HomeTabIndex.attendance);
@@ -160,7 +147,7 @@ class _NotificationSheetState extends ConsumerState<NotificationSheet> {
             ),
             decoration: const BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -406,7 +393,7 @@ class _NotificationSheetState extends ConsumerState<NotificationSheet> {
                               : 'Belum Ada Notifikasi',
                           description: isUnreadFilter
                               ? 'Seluruh pemberitahuan operasional telah Anda baca.'
-                              : 'Pemberitahuan terkait status cuti, lembur, dan slip gaji akan ditampilkan di sini.',
+                              : 'Pemberitahuan terkait status cuti, lembur, dan presensi akan ditampilkan di sini.',
                         );
                       }
 

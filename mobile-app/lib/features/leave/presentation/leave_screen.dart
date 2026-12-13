@@ -305,19 +305,19 @@ class LeaveScreen extends ConsumerWidget {
                               AppSkeleton(
                                 height: 180,
                                 borderRadius:
-                                    BorderRadius.all(Radius.circular(20)),
+                                    BorderRadius.all(Radius.circular(12)),
                               ),
                               SizedBox(height: 12),
                               AppSkeleton(
                                 height: 180,
                                 borderRadius:
-                                    BorderRadius.all(Radius.circular(20)),
+                                    BorderRadius.all(Radius.circular(12)),
                               ),
                               SizedBox(height: 12),
                               AppSkeleton(
                                 height: 180,
                                 borderRadius:
-                                    BorderRadius.all(Radius.circular(20)),
+                                    BorderRadius.all(Radius.circular(12)),
                               ),
                             ],
                           ),
@@ -351,7 +351,7 @@ class LeaveScreen extends ConsumerWidget {
                                   vertical: 32,
                                 ),
                                 decoration:
-                                    SoftBentoTokens.cardDecoration(radius: 20),
+                                    SoftBentoTokens.cardDecoration(radius: 12),
                                 child: AppEmptyState(
                                   icon: isApprovalView
                                       ? LucideIcons.clipboardList
@@ -472,14 +472,14 @@ class _LeaveListCardState extends State<_LeaveListCard> {
       curve: Curves.easeOutCubic,
       child: Container(
         key: Key('leave_card_${item.id_leave_requests}'),
-        decoration: SoftBentoTokens.cardDecoration(radius: 20),
+        decoration: SoftBentoTokens.cardDecoration(radius: 12),
         child: Semantics(
           button: true,
           label:
               'Buka rincian pengajuan ${item.displayRequestNumber}, status ${item.status.label}',
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(12),
             child: InkWell(
               onTap: widget.onTap,
               onHighlightChanged: (active) {
@@ -487,7 +487,7 @@ class _LeaveListCardState extends State<_LeaveListCard> {
                   setState(() => _pressed = active);
                 }
               },
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -500,7 +500,7 @@ class _LeaveListCardState extends State<_LeaveListCard> {
                           height: 38,
                           decoration: BoxDecoration(
                             color: avatarColors.bg,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           alignment: Alignment.center,
                           child: Text(
@@ -556,7 +556,7 @@ class _LeaveListCardState extends State<_LeaveListCard> {
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: SoftBentoTokens.wellDecoration(radius: 14),
+                      decoration: SoftBentoTokens.wellDecoration(radius: 8),
                       child: LayoutBuilder(
                         builder: (context, bodyConstraints) {
                           final stackPairs =

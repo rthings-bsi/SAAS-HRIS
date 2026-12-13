@@ -19,7 +19,6 @@ import '../../attendance/provider/attendance_provider.dart';
 import '../../auth/provider/auth_provider.dart';
 import '../../notification/presentation/notification_sheet.dart';
 import '../../notification/provider/notification_provider.dart';
-import '../../payroll/presentation/payroll_screen.dart';
 import 'admin_dashboard_view.dart';
 import 'home_screen.dart';
 
@@ -53,13 +52,6 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
     title: 'Pengajuan Cuti & Izin',
     subtitle: 'Kelola cuti tahunan dan izin karyawan',
     iconColor: Color(0xFF059669),
-  ),
-  FavoriteMenuDefinition(
-    id: 'payroll',
-    gridLabel: 'Slip Gaji\nKaryawan',
-    title: 'Slip Gaji Karyawan',
-    subtitle: 'Rincian gaji dan potongan bulanan',
-    iconColor: Color(0xFF0D9488),
   ),
   FavoriteMenuDefinition(
     id: 'attendance_camera',
@@ -108,7 +100,7 @@ const List<FavoriteMenuDefinition> kAllFavoriteMenus = [
 const List<String> kDefaultFavoriteMenuIds = [
   'overtime',
   'leave',
-  'payroll',
+  'attendance_history',
   'attendance_camera',
   'on_duty',
   'profile',
@@ -344,7 +336,7 @@ class HomeDashboardView extends ConsumerWidget {
                               height: 26,
                               decoration: BoxDecoration(
                                 color: const Color(0xFFE5F0FF),
-                                borderRadius: BorderRadius.circular(9),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                               alignment: Alignment.center,
                               child: Text(
@@ -459,7 +451,7 @@ class HomeDashboardView extends ConsumerWidget {
                     ),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: const Color(0x120A1F4D),
                       width: 1.0,
@@ -474,7 +466,7 @@ class HomeDashboardView extends ConsumerWidget {
                   ),
                   child: Material(
                     color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(12),
                     clipBehavior: Clip.antiAlias,
                     child: LayoutBuilder(
                       builder: (context, cardConstraints) {
@@ -527,7 +519,7 @@ class HomeDashboardView extends ConsumerWidget {
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFEDF4FF),
                                             borderRadius:
-                                                BorderRadius.circular(12),
+                                                BorderRadius.circular(8),
                                           ),
                                           alignment: Alignment.center,
                                           child: const Icon(
@@ -608,10 +600,10 @@ class HomeDashboardView extends ConsumerWidget {
                                         child: Material(
                                           color: wellBg,
                                           borderRadius:
-                                              BorderRadius.circular(14),
+                                              BorderRadius.circular(8),
                                           child: InkWell(
                                             borderRadius:
-                                                BorderRadius.circular(14),
+                                                BorderRadius.circular(8),
                                             splashColor: const Color(0x120066FF),
                                             highlightColor:
                                                 const Color(0x080066FF),
@@ -647,7 +639,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                         ),
                                                         borderRadius:
                                                             BorderRadius
-                                                                .circular(10),
+                                                                .circular(8),
                                                       ),
                                                       alignment:
                                                           Alignment.center,
@@ -786,10 +778,10 @@ class HomeDashboardView extends ConsumerWidget {
                                         child: Material(
                                           color: wellBg,
                                           borderRadius:
-                                              BorderRadius.circular(14),
+                                              BorderRadius.circular(8),
                                           child: InkWell(
                                             borderRadius:
-                                                BorderRadius.circular(14),
+                                                BorderRadius.circular(8),
                                             splashColor: const Color(0x120066FF),
                                             highlightColor:
                                                 const Color(0x080066FF),
@@ -825,7 +817,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                         ),
                                                         borderRadius:
                                                             BorderRadius
-                                                                .circular(10),
+                                                                .circular(8),
                                                       ),
                                                       alignment:
                                                           Alignment.center,
@@ -994,7 +986,7 @@ class HomeDashboardView extends ConsumerWidget {
                                               decoration: BoxDecoration(
                                                 color: wellBg,
                                                 borderRadius:
-                                                    BorderRadius.circular(14),
+                                                    BorderRadius.circular(10),
                                               ),
                                               child: const Center(
                                                 child: SizedBox(
@@ -1030,7 +1022,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                         const Color(0xFFECFDF5),
                                                     borderRadius:
                                                         BorderRadius.circular(
-                                                      14,
+                                                      10,
                                                     ),
                                                   ),
                                                   child: const Row(
@@ -1110,7 +1102,7 @@ class HomeDashboardView extends ConsumerWidget {
                                                           RoundedRectangleBorder(
                                                         borderRadius:
                                                             BorderRadius
-                                                                .circular(14),
+                                                                .circular(10),
                                                       ),
                                                       padding: const EdgeInsets
                                                           .symmetric(
@@ -1170,7 +1162,7 @@ class HomeDashboardView extends ConsumerWidget {
                                             ),
                                           );
                                         },
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(8),
                                         child: ConstrainedBox(
                                           constraints: const BoxConstraints(
                                             minHeight:
@@ -1234,7 +1226,7 @@ class HomeDashboardView extends ConsumerWidget {
                                             todayData,
                                           );
                                         },
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(8),
                                         child: ConstrainedBox(
                                           constraints: const BoxConstraints(
                                             minHeight:
@@ -1350,7 +1342,7 @@ class HomeDashboardView extends ConsumerWidget {
                                   HapticFeedback.selectionClick();
                                   _showEditFavoriteDialog(context, ref);
                                 },
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(8),
                                 hoverColor: Colors.transparent,
                                 splashColor: Colors.transparent,
                                 highlightColor: Colors.transparent,
@@ -1369,7 +1361,7 @@ class HomeDashboardView extends ConsumerWidget {
                                       ),
                                       decoration: BoxDecoration(
                                         color: Colors.white,
-                                        borderRadius: BorderRadius.circular(12),
+                                        borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: const Color(0x0A0A1F4D),
                                         ),
@@ -1551,7 +1543,7 @@ class HomeDashboardView extends ConsumerWidget {
                                   HapticFeedback.selectionClick();
                                   _showCompanyInfoListDialog(context);
                                 },
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(8),
                                 child: ConstrainedBox(
                                   constraints: const BoxConstraints(
                                     minWidth: AppDimensions.minTouchTarget,
@@ -1592,7 +1584,7 @@ class HomeDashboardView extends ConsumerWidget {
                           child: Container(
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: const Color(0x120A1F4D),
                                 width: 1.0,
@@ -1610,13 +1602,13 @@ class HomeDashboardView extends ConsumerWidget {
                               label: 'Informasi Perusahaan: $companyName',
                               child: Material(
                                 color: Colors.transparent,
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(12),
                                 child: InkWell(
                                   onTap: () {
                                     HapticFeedback.selectionClick();
                                     _showCompanyInfoDetailDialog(context);
                                   },
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(12),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 16,
@@ -1660,7 +1652,7 @@ class HomeDashboardView extends ConsumerWidget {
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFEDF4FF),
                                             borderRadius:
-                                                BorderRadius.circular(14),
+                                                BorderRadius.circular(8),
                                           ),
                                           alignment: Alignment.center,
                                           child: const Icon(
@@ -1699,7 +1691,7 @@ class HomeDashboardView extends ConsumerWidget {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) => _QuickHrSearchSheet(
         onSelectMenu: (menuId) {
@@ -1889,13 +1881,6 @@ class HomeDashboardView extends ConsumerWidget {
       case 'leave':
         onNavigateToTab(HomeTabIndex.leave);
         break;
-      case 'payroll':
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => const PayrollScreen(),
-          ),
-        );
-        break;
       case 'attendance_camera':
         onNavigateToTab(HomeTabIndex.attendance);
         break;
@@ -1928,7 +1913,7 @@ class HomeDashboardView extends ConsumerWidget {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (sheetCtx) => _EditFavoriteMenuSheet(
         initialSelectedIds: currentIds,
@@ -2115,7 +2100,7 @@ class _IosFavoriteMenuTileState extends State<_IosFavoriteMenuTile> {
       label: widget.label.replaceAll('\n', ' '),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: () {
             HapticFeedback.selectionClick();
@@ -2125,7 +2110,7 @@ class _IosFavoriteMenuTileState extends State<_IosFavoriteMenuTile> {
           onTapDown: (_) => _setPressed(true),
           onTapUp: (_) => _setPressed(false),
           onTapCancel: () => _setPressed(false),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
           hoverColor: Colors.transparent,
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
@@ -2135,27 +2120,19 @@ class _IosFavoriteMenuTileState extends State<_IosFavoriteMenuTile> {
               minHeight: 78,
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
-                  AnimatedSlide(
-                    offset: _isHovered && !_isPressed && !reduceMotion
-                        ? const Offset(0, -0.04)
-                        : Offset.zero,
+                  AnimatedScale(
+                    scale: _isPressed ? 0.96 : 1.0,
                     duration: duration,
                     curve: Curves.easeOutCubic,
-                    child: AnimatedScale(
-                      scale: _isPressed
-                          ? 0.94
-                          : (_isHovered && !reduceMotion ? 1.03 : 1.0),
-                      duration: duration,
-                      curve: Curves.easeOutCubic,
-                      child: IosGlassMenuIcon(
-                        menuId: widget.menuId,
-                        size: 52,
-                      ),
+                    child: IosGlassMenuIcon(
+                      menuId: widget.menuId,
+                      size: 48,
+                      isActive: isActive,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -2164,12 +2141,12 @@ class _IosFavoriteMenuTileState extends State<_IosFavoriteMenuTile> {
                     curve: Curves.easeOutCubic,
                     style: TextStyle(
                       fontSize: widget.labelFontSize,
-                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                      fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                       color: isActive
-                          ? widget.accentColor
-                          : const Color(0xFF0A1F4D),
-                      height: 1.24,
-                      letterSpacing: -0.15,
+                          ? const Color(0xFF0A1F4D)
+                          : const Color(0xFF33476B),
+                      height: 1.25,
+                      letterSpacing: -0.1,
                     ),
                     child: Text(
                       widget.label,
@@ -2377,10 +2354,10 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                         color: isSelected
                             ? const Color(0xFFEDF4FF)
                             : const Color(0xFFF6F8FA),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(8),
                         onTap: () => _toggleMenu(menu.id),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -2391,7 +2368,8 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                             children: [
                               IosGlassMenuIcon(
                                 menuId: menu.id,
-                                size: 42,
+                                size: 40,
+                                showShadow: false,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -2474,7 +2452,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                         minimumSize: const Size.fromHeight(48),
                         side: const BorderSide(color: Color(0xFFCBD5E1)),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       onPressed: () => Navigator.of(context).pop(),
@@ -2497,7 +2475,7 @@ class _EditFavoriteMenuSheetState extends State<_EditFavoriteMenuSheet> {
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       onPressed: () {
@@ -2604,7 +2582,7 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                 autofocus: true,
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
-                  hintText: 'Ketik layanan (cuti, lembur, slip gaji, shift)...',
+                  hintText: 'Ketik layanan (cuti, lembur, presensi, shift)...',
                   prefixIcon: const Icon(LucideIcons.search, size: 18),
                   filled: true,
                   fillColor: const Color(0xFFF4F6FA),
@@ -2613,7 +2591,7 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                     vertical: 12,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -2644,9 +2622,9 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                             label: menu.title,
                             child: Material(
                               color: const Color(0xFFF6F8FA),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(8),
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(8),
                                 onTap: () => widget.onSelectMenu(menu.id),
                                 child: ConstrainedBox(
                                   constraints: const BoxConstraints(
@@ -2661,7 +2639,8 @@ class _QuickHrSearchSheetState extends State<_QuickHrSearchSheet> {
                                       children: [
                                         IosGlassMenuIcon(
                                           menuId: menu.id,
-                                          size: 38,
+                                          size: 36,
+                                          showShadow: false,
                                         ),
                                         const SizedBox(width: 12),
                                         Expanded(

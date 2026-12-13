@@ -87,6 +87,7 @@ class DashboardWelcomeHeader extends StatelessWidget {
               child: (avatarUrl != null && avatarUrl!.isNotEmpty)
                   ? Image.network(
                       avatarUrl!,
+                      key: ValueKey(avatarUrl),
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) =>
                           _buildFallbackAvatar(matchedMember, initials),

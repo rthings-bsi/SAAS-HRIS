@@ -8,7 +8,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../core/widgets/bento_motion.dart';
-import '../../../core/widgets/bento_ui_accents.dart';
 import '../../../core/widgets/hr_hub_logo.dart';
 import '../../../core/widgets/request_ui_components.dart';
 import '../../../core/widgets/responsive_page_body.dart';
@@ -110,7 +109,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (sheetCtx) => SafeArea(
         child: Padding(
@@ -197,7 +196,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         backgroundColor: AppColors.surfaceCard,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(12),
         ),
         title: Row(
           children: [
@@ -455,43 +454,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           padding: EdgeInsets.fromLTRB(hPad, 6, hPad, 108),
                           physics: const AlwaysScrollableScrollPhysics(),
                           children: [
-                            // 1. Hero Profile Wave Card (zero inner bordered containers!)
+                            // 1. Minimalist Profile Summary Card
                             Container(
-                              clipBehavior: Clip.antiAlias,
+                              width: double.infinity,
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                24,
+                                20,
+                                22,
+                              ),
                               decoration:
-                                  SoftBentoTokens.cardDecoration(radius: 22),
-                              child: Stack(
-                                alignment: Alignment.topCenter,
+                                  SoftBentoTokens.cardDecoration(radius: 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
-                                  Positioned(
-                                    top: 0,
-                                    left: 0,
-                                    right: 0,
-                                    height: 106,
-                                    child: IgnorePointer(
-                                      child: Container(
-                                        decoration: const BoxDecoration(
-                                          gradient: kHeroWaveGradient,
-                                        ),
-                                        child: const CustomPaint(
-                                          painter: _ProfileHeroWavePainter(),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        18,
-                                        22,
-                                        18,
-                                        20,
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
                                         // Centered interactive circular avatar (zero inner bordered containers!)
                                         Semantics(
                                           button: true,
@@ -533,19 +509,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                                         height: 82,
                                                         decoration:
                                                             const BoxDecoration(
-                                                          color: Colors.white,
+                                                          color:
+                                                              Color(0xFFEEF2F7),
                                                           shape:
                                                               BoxShape.circle,
-                                                          boxShadow: [
-                                                            BoxShadow(
-                                                              color: Color(
-                                                                0x22041438,
-                                                              ),
-                                                              blurRadius: 14,
-                                                              offset:
-                                                                  Offset(0, 5),
-                                                            ),
-                                                          ],
                                                         ),
                                                         alignment:
                                                             Alignment.center,
@@ -584,6 +551,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                                               if (hasPhoto)
                                                                 Image.network(
                                                                   profilePhotoUrl,
+                                                                  key: ValueKey(
+                                                                    profilePhotoUrl,
+                                                                  ),
                                                                   fit: BoxFit
                                                                       .cover,
                                                                   errorBuilder: (
@@ -750,14 +720,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                             ),
                                           ),
                                         ],
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 14),
+                                    const SizedBox(height: 14),
 
                             // 2. Detail Informasi Bento Card (clean white card + hairline dividers)
                             Container(
@@ -766,7 +732,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 vertical: 4,
                               ),
                               decoration:
-                                  SoftBentoTokens.cardDecoration(radius: 20),
+                                  SoftBentoTokens.cardDecoration(radius: 12),
                               child: Column(
                                 children: [
                                   for (int i = 0; i < infoItems.length; i++) ...[
@@ -795,7 +761,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         Container(
                           decoration: BoxDecoration(
                             color: AppColors.statusDangerBg,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: AppColors.statusDangerBorder,
                               width: 1.0,
@@ -803,9 +769,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                           child: Material(
                             color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(10),
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(10),
                               onTap: () => _showLogoutDialog(context, ref),
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
@@ -878,13 +844,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         button: true,
         label: 'Anggota Kelompok, ${kGroupTeamMembers.length} anggota tim',
         child: Container(
-          decoration: SoftBentoTokens.cardDecoration(radius: 20),
+          decoration: SoftBentoTokens.cardDecoration(radius: 12),
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(12),
             child: InkWell(
               key: const Key('profile_team_members_btn'),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(12),
               onTap: () {
                 HapticFeedback.selectionClick();
                 Navigator.of(context).push(
@@ -1132,52 +1098,6 @@ class _ProfileInfoItem {
   });
 }
 
-class _ProfileHeroWavePainter extends CustomPainter {
-  const _ProfileHeroWavePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final subtleStripePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.10)
-      ..style = PaintingStyle.fill;
-
-    final stripePath = Path()
-      ..moveTo(size.width * 0.52, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height * 0.72)
-      ..lineTo(size.width * 0.38, size.height * 0.72)
-      ..close();
-    canvas.drawPath(stripePath, subtleStripePaint);
-
-    // Arched white wave cutout transitioning cleanly into the card body
-    final whiteWavePaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
-
-    final wavePath = Path()
-      ..moveTo(0, size.height * 0.78)
-      ..quadraticBezierTo(
-        size.width * 0.28,
-        size.height * 0.42,
-        size.width * 0.64,
-        size.height * 0.72,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.85,
-        size.height * 0.88,
-        size.width,
-        size.height * 0.68,
-      )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(wavePath, whiteWavePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _ProfileHeroWavePainter oldDelegate) => false;
-}
-
 class _ProfileBellButton extends StatefulWidget {
   final int unreadCount;
   final bool reduceMotion;
@@ -1299,14 +1219,14 @@ class _PhotoOptionTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           key: tapKey,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(10),
           onTap: () {
             HapticFeedback.selectionClick();
             onTap();

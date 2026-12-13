@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
 
 class DatabaseSeeder extends Seeder
 {
@@ -39,6 +40,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Ricky Satria',
                 'email' => 'rickysatria@hris.com',
                 'role' => 'superadmin',
+                'avatar' => 'ricky_satria.jpg',
                 'employee' => [
                     'nik' => 'EMP-001',
                     'department_name' => 'Direksi & Manajemen Eksekutif',
@@ -56,9 +58,10 @@ class DatabaseSeeder extends Seeder
                 ],
             ],
             [
-                'name' => 'Adrilla',
+                'name' => 'Adrilla Windralia',
                 'email' => 'adrilla@hris.com',
                 'role' => 'hr',
+                'avatar' => 'adrilla_windralia.jpg',
                 'employee' => [
                     'nik' => 'EMP-002',
                     'department_name' => 'Sumber Daya Manusia',
@@ -72,13 +75,14 @@ class DatabaseSeeder extends Seeder
                     'allowance_fixed' => 2000000.00,
                     'bank_name' => 'Mandiri',
                     'bank_account_number' => '1420019283746',
-                    'bank_account_holder' => 'Adrilla',
+                    'bank_account_holder' => 'Adrilla Windralia',
                 ],
             ],
             [
                 'name' => 'Norman Alaik',
                 'email' => 'norman.alaik@hris.com',
                 'role' => 'manager',
+                'avatar' => 'norman_alaik.jpg',
                 'employee' => [
                     'nik' => 'EMP-003',
                     'department_name' => 'Operasional & Produksi',
@@ -96,34 +100,15 @@ class DatabaseSeeder extends Seeder
                 ],
             ],
             [
-                'name' => 'Budi',
-                'email' => 'budi@hris.com',
-                'role' => 'employee',
-                'employee' => [
-                    'nik' => 'EMP-004',
-                    'department_name' => 'Teknologi Informasi',
-                    'job_position_name' => 'Staff IT & Sistem',
-                    'phone' => '081234567004',
-                    'gender' => 'male',
-                    'birth_date' => '1998-03-10',
-                    'hire_date' => '2023-01-10',
-                    'employment_status' => 'permanent',
-                    'basic_salary' => 7500000.00,
-                    'allowance_fixed' => 1500000.00,
-                    'bank_name' => 'BCA',
-                    'bank_account_number' => '1234567890',
-                    'bank_account_holder' => 'Budi',
-                ],
-            ],
-            [
-                'name' => 'Siti',
+                'name' => 'Siti Muniroh',
                 'email' => 'siti@hris.com',
                 'role' => 'employee',
+                'avatar' => 'siti_muniroh.jpg',
                 'employee' => [
-                    'nik' => 'EMP-005',
+                    'nik' => 'EMP-004',
                     'department_name' => 'Administrasi & Keuangan',
                     'job_position_name' => 'Staff Administrasi',
-                    'phone' => '081234567005',
+                    'phone' => '081234567004',
                     'gender' => 'female',
                     'birth_date' => '1999-07-18',
                     'hire_date' => '2023-05-01',
@@ -132,32 +117,64 @@ class DatabaseSeeder extends Seeder
                     'allowance_fixed' => 1200000.00,
                     'bank_name' => 'Mandiri',
                     'bank_account_number' => '0987654321',
-                    'bank_account_holder' => 'Siti',
+                    'bank_account_holder' => 'Siti Muniroh',
                 ],
             ],
             [
-                'name' => 'Joko',
-                'email' => 'joko@hris.com',
+                'name' => 'Abdul Rohman',
+                'email' => 'abdul.rohman@hris.com',
                 'role' => 'employee',
+                'avatar' => 'abdul_rohman.jpg',
+                'employee' => [
+                    'nik' => 'EMP-005',
+                    'department_name' => 'Teknologi Informasi',
+                    'job_position_name' => 'Staff IT & Sistem',
+                    'phone' => '081234567005',
+                    'gender' => 'male',
+                    'birth_date' => '1998-03-10',
+                    'hire_date' => '2023-01-10',
+                    'employment_status' => 'permanent',
+                    'basic_salary' => 7500000.00,
+                    'allowance_fixed' => 1500000.00,
+                    'bank_name' => 'BCA',
+                    'bank_account_number' => '1234567890',
+                    'bank_account_holder' => 'Abdul Rohman',
+                ],
+            ],
+            [
+                'name' => 'Tasya Salsya Bila',
+                'email' => 'tasya@hris.com',
+                'role' => 'employee',
+                'avatar' => 'tasya_salsya_bila.jpg',
                 'employee' => [
                     'nik' => 'EMP-006',
                     'department_name' => 'Operasional & Produksi',
-                    'job_position_name' => 'Operator Mesin Pipa',
+                    'job_position_name' => 'Staff Operasional',
                     'phone' => '081234567006',
-                    'gender' => 'male',
-                    'birth_date' => '1997-11-05',
+                    'gender' => 'female',
+                    'birth_date' => '2000-06-14',
                     'hire_date' => '2024-02-15',
                     'employment_status' => 'contract',
-                    'basic_salary' => 5800000.00,
-                    'allowance_fixed' => 1000000.00,
+                    'basic_salary' => 6200000.00,
+                    'allowance_fixed' => 1100000.00,
                     'bank_name' => 'BRI',
                     'bank_account_number' => '334455667788',
-                    'bank_account_holder' => 'Joko',
+                    'bank_account_holder' => 'Tasya Salsya Bila',
                 ],
             ],
         ];
 
         foreach ($seedUsers as $item) {
+            $profilePhotoPath = null;
+            if (! empty($item['avatar'])) {
+                $sourcePath = database_path('seeders/avatars/' . $item['avatar']);
+                if (is_file($sourcePath)) {
+                    $targetPath = "{$company->id_companies}/avatars/{$item['avatar']}";
+                    Storage::disk('public')->put($targetPath, file_get_contents($sourcePath));
+                    $profilePhotoPath = $targetPath;
+                }
+            }
+
             $user = User::create([
                 'id_companies' => $company->id_companies,
                 'name' => $item['name'],
@@ -165,6 +182,7 @@ class DatabaseSeeder extends Seeder
                 'password' => 'password',
                 'role' => $item['role'],
                 'is_active' => true,
+                'profile_photo_path' => $profilePhotoPath,
             ]);
 
             if (isset($item['employee'])) {

@@ -255,7 +255,7 @@ class _AdminAttendanceRecapBodyState
 
   static const BoxDecoration _kBentoCardDecoration = BoxDecoration(
     color: _kCardBg,
-    borderRadius: BorderRadius.all(Radius.circular(20)),
+    borderRadius: BorderRadius.all(Radius.circular(12)),
     border: Border.fromBorderSide(
       BorderSide(color: Color(0x120A1F4D), width: 1.0),
     ),
@@ -395,7 +395,7 @@ class _AdminAttendanceRecapBodyState
               height: 34,
               decoration: BoxDecoration(
                 color: _kWellBg,
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: const Icon(
@@ -415,7 +415,7 @@ class _AdminAttendanceRecapBodyState
             child: InkWell(
               key: const Key('admin_attendance_pick_date'),
               onTap: _pickDate,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
                   minHeight: AppDimensions.minTouchTarget,
@@ -470,7 +470,7 @@ class _AdminAttendanceRecapBodyState
               height: 34,
               decoration: BoxDecoration(
                 color: _isToday ? _kCanvasBg : _kWellBg,
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: Icon(
@@ -500,21 +500,21 @@ class _AdminAttendanceRecapBodyState
             Expanded(
               child: AppSkeleton(
                 height: 76,
-                borderRadius: BorderRadius.all(Radius.circular(18)),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
             ),
             SizedBox(width: 8),
             Expanded(
               child: AppSkeleton(
                 height: 76,
-                borderRadius: BorderRadius.all(Radius.circular(18)),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
             ),
             SizedBox(width: 8),
             Expanded(
               child: AppSkeleton(
                 height: 76,
-                borderRadius: BorderRadius.all(Radius.circular(18)),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
             ),
           ],
@@ -522,7 +522,7 @@ class _AdminAttendanceRecapBodyState
         SizedBox(height: 10),
         AppSkeleton(
           height: 220,
-          borderRadius: BorderRadius.all(Radius.circular(20)),
+          borderRadius: BorderRadius.all(Radius.circular(12)),
         ),
       ],
     );
@@ -698,7 +698,7 @@ class _AdminAttendanceRecapBodyState
                   ),
                   decoration: BoxDecoration(
                     color: _kWellBg,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: AppEmptyState(
                     icon: LucideIcons.clock,
@@ -783,7 +783,7 @@ class _RecapBentoMetricCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.all(Radius.circular(18)),
+        borderRadius: BorderRadius.all(Radius.circular(12)),
         border: Border.fromBorderSide(
           BorderSide(color: Color(0x120A1F4D), width: 1.0),
         ),
@@ -866,7 +866,7 @@ class _AttendanceEntryRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
       decoration: BoxDecoration(
         color: const Color(0xFFF4F6FA),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

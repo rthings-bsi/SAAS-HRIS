@@ -57,7 +57,7 @@ class HistoryScreen extends ConsumerWidget {
                         const SizedBox(height: AppDimensions.space8),
                     itemBuilder: (_, index) => const AppSkeleton(
                       height: 76,
-                      borderRadius: BorderRadius.all(Radius.circular(20)),
+                      borderRadius: BorderRadius.all(Radius.circular(12)),
                     ),
                   ),
                   error: (error, _) => Center(
@@ -111,7 +111,7 @@ class HistoryScreen extends ConsumerWidget {
                           padding: const EdgeInsets.all(AppDimensions.space16),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceCard,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: const Color(0x120A1F4D),
                               width: 1.0,
@@ -132,7 +132,7 @@ class HistoryScreen extends ConsumerWidget {
                                 height: 40,
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFEDF4FF),
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: const Icon(
                                   LucideIcons.calendar,

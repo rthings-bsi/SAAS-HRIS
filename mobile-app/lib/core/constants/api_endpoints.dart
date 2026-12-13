@@ -43,17 +43,42 @@ class ApiEndpoints {
   static const String me = '/auth/me';
   static const String profilePhoto = '/auth/profile-photo';
 
-  static String? resolveMediaUrl(String? rawUrl) {
+  static String? resolveMediaUrl(String? rawUrl, {String? apiBaseUrl}) {
     final trimmed = rawUrl?.trim();
     if (trimmed == null || trimmed.isEmpty) return null;
+
+    final rawBase = (apiBaseUrl ?? baseUrl).trim();
+    final effectiveBase = rawBase.endsWith('/')
+        ? rawBase.substring(0, rawBase.length - 1)
+        : rawBase;
+    final apiUri = Uri.tryParse(effectiveBase);
+
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      final parsed = Uri.tryParse(trimmed);
+      if (parsed != null && parsed.path.startsWith('/storage/')) {
+        final mediaPath = parsed.path.substring('/storage/'.length);
+        final isLocalOrSameHost =
+            (apiUri != null && parsed.host == apiUri.host) ||
+            parsed.host == '127.0.0.1' ||
+            parsed.host == 'localhost';
+        if (mediaPath.isNotEmpty && isLocalOrSameHost && effectiveBase.isNotEmpty) {
+          return '$effectiveBase/media/$mediaPath';
+        }
+      }
       return trimmed;
     }
-    final apiUri = Uri.tryParse(baseUrl);
+
+    final normalizedPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    if (normalizedPath.startsWith('/storage/')) {
+      final mediaPath = normalizedPath.substring('/storage/'.length);
+      if (mediaPath.isNotEmpty && effectiveBase.isNotEmpty) {
+        return '$effectiveBase/media/$mediaPath';
+      }
+    }
+
     if (apiUri != null && apiUri.hasScheme && apiUri.host.isNotEmpty) {
       final origin =
           '${apiUri.scheme}://${apiUri.host}${apiUri.hasPort ? ':${apiUri.port}' : ''}';
-      final normalizedPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
       return '$origin$normalizedPath';
     }
     return trimmed;
@@ -82,10 +107,6 @@ class ApiEndpoints {
   static String cancelOvertime(int id) => '/overtime/requests/$id/cancel';
   static String updateOvertime(int id) => '/overtime/requests/$id';
   static String updateOvertimeMultipart(int id) => '/overtime/requests/$id/update';
-
-  // Payroll
-  static const String payrollMySlips = '/payroll/my-slips';
-  static String payrollMySlipDownload(int id) => '/payroll/my-slips/$id/download';
 
   // Notifications
   static const String notifications = '/notifications';

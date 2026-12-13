@@ -316,7 +316,7 @@ class OvertimeDetailScreen extends ConsumerWidget {
               children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: SoftBentoTokens.cardDecoration(radius: 20),
+                decoration: SoftBentoTokens.cardDecoration(radius: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -422,7 +422,7 @@ class OvertimeDetailScreen extends ConsumerWidget {
               Container(
                 key: const Key('overtime_detail_schedule_box'),
                 padding: const EdgeInsets.all(16),
-                decoration: SoftBentoTokens.cardDecoration(radius: 20),
+                decoration: SoftBentoTokens.cardDecoration(radius: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

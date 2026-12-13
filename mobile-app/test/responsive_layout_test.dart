@@ -31,11 +31,6 @@ import 'package:mobile_app/features/overtime/presentation/overtime_detail_review
 import 'package:mobile_app/features/overtime/presentation/overtime_detail_screen.dart';
 import 'package:mobile_app/features/overtime/presentation/overtime_screen.dart';
 import 'package:mobile_app/features/overtime/provider/overtime_provider.dart';
-import 'package:mobile_app/features/payroll/data/payroll_models.dart';
-import 'package:mobile_app/features/payroll/data/payroll_repository.dart';
-import 'package:mobile_app/features/payroll/presentation/payroll_history_screen.dart';
-import 'package:mobile_app/features/payroll/presentation/payroll_slip_detail_screen.dart';
-import 'package:mobile_app/features/payroll/provider/payroll_provider.dart';
 import 'package:mobile_app/features/profile/presentation/profile_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -230,16 +225,6 @@ class _MockOvertimeRepo extends OvertimeRepository {
       {'success': true, 'message': 'OK'};
 }
 
-class _MockPayrollRepo extends PayrollRepository {
-  _MockPayrollRepo() : super(_DummyApiClient());
-
-  @override
-  Future<List<PayrollSlipModel>> getMySlips() async => [sampleSlip];
-
-  @override
-  Future<String> downloadSlipPdf(int id) async => '/tmp/slip.pdf';
-}
-
 class _MockNotificationRepo extends NotificationRepository {
   _MockNotificationRepo() : super(_DummyApiClient());
 
@@ -259,30 +244,14 @@ class _MockNotificationRepo extends NotificationRepository {
           idNotifications: 2,
           idCompanies: 1,
           idUsers: 1,
-          type: 'payroll',
-          title: 'Slip Gaji Oktober Tersedia',
-          message: 'Slip gaji periode Oktober 2026 telah diterbitkan.',
+          type: 'attendance',
+          title: 'Presensi Masuk Tercatat',
+          message: 'Presensi clock-in tanggal 10 Nov telah tersimpan.',
           isRead: true,
           createdAt: '2026-11-10T09:00:00Z',
         ),
       ];
 }
-
-final sampleSlip = PayrollSlipModel(
-  id_payroll_slips: 1,
-  id_payroll_periods: 1,
-  id_employees: 1,
-  basic_salary: 7500000,
-  allowance_fixed: 1500000,
-  overtime_pay: 500000,
-  deduction_late: 0,
-  deduction_absence: 0,
-  deduction_other: 150000,
-  net_salary: 9350000,
-  period_name: 'Oktober 2026',
-  payment_date: '2026-10-25',
-  status: PayrollStatus.paid,
-);
 
 Finder _borderedContainersInside(Finder cardFinder) {
   return find.descendant(
@@ -1177,64 +1146,6 @@ void main() {
       size: const Size(375, 900),
       textScale: 1.3,
       child: buildNotificationSheet(),
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('PayrollHistoryScreen & PayrollSlipDetailScreen reflow without nested cards',
-      (tester) async {
-    final mockAuth = _MockAuthRepo();
-    final mockPayrollRepo = _MockPayrollRepo();
-
-    Widget buildPayroll() => ProviderScope(
-          overrides: [
-            authRepositoryProvider.overrideWithValue(mockAuth),
-            authStateProvider.overrideWith((ref) {
-              final n = AuthNotifier(mockAuth, ref);
-              n.state = AuthState(status: AuthStatus.authenticated, user: employeeUser);
-              return n;
-            }),
-            payrollRepositoryProvider.overrideWithValue(mockPayrollRepo),
-          ],
-          child: const MaterialApp(home: PayrollHistoryScreen()),
-        );
-
-    for (final s in [const Size(300, 900), const Size(375, 900), const Size(640, 900)]) {
-      await pumpViewport(tester, size: s, child: buildPayroll());
-      expect(tester.takeException(), isNull);
-    }
-    expect(find.text('PT SPINDO'), findsNothing);
-    await pumpViewport(
-      tester,
-      size: const Size(375, 900),
-      textScale: 1.3,
-      child: buildPayroll(),
-    );
-    expect(tester.takeException(), isNull);
-
-    final summaryCard = find.ancestor(
-      of: find.text('Gaji Bersih Terakhir'),
-      matching: find.byWidgetPredicate(
-        (w) => w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).border != null,
-      ),
-    ).first;
-    expect(_borderedContainersInside(summaryCard), findsNothing);
-
-    Widget buildDetail() => ProviderScope(
-          key: const ValueKey('payroll_detail_scope'),
-          overrides: [payrollRepositoryProvider.overrideWithValue(mockPayrollRepo)],
-          child: MaterialApp(home: PayrollSlipDetailScreen(slip: sampleSlip)),
-        );
-
-    for (final s in [const Size(300, 900), const Size(375, 900), const Size(640, 900)]) {
-      await pumpViewport(tester, size: s, child: buildDetail());
-      expect(tester.takeException(), isNull);
-    }
-    await pumpViewport(
-      tester,
-      size: const Size(375, 900),
-      textScale: 1.3,
-      child: buildDetail(),
     );
     expect(tester.takeException(), isNull);
   });

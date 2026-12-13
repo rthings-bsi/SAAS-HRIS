@@ -44,7 +44,7 @@ const List<TeamMemberItem> kGroupTeamMembers = [
     nim: '19230755',
     role: 'Anggota',
     assetPath: 'assets/images/team/member_1.jpg',
-    imageAlignment: Alignment(0.0, -0.35),
+    imageAlignment: Alignment(0.0, -0.80),
   ),
   TeamMemberItem(
     order: 3,
@@ -52,7 +52,7 @@ const List<TeamMemberItem> kGroupTeamMembers = [
     nim: '19230866',
     role: 'Anggota',
     assetPath: 'assets/images/team/member_2.jpg',
-    imageAlignment: Alignment(0.0, 0.55),
+    imageAlignment: Alignment.center,
   ),
   TeamMemberItem(
     order: 4,
@@ -60,7 +60,7 @@ const List<TeamMemberItem> kGroupTeamMembers = [
     nim: '19231545',
     role: 'Anggota',
     assetPath: 'assets/images/team/member_3.jpg',
-    imageAlignment: Alignment(0.0, 0.72),
+    imageAlignment: Alignment(0.0, -0.18),
   ),
   TeamMemberItem(
     order: 5,
@@ -76,7 +76,7 @@ const List<TeamMemberItem> kGroupTeamMembers = [
     nim: '19230191',
     role: 'Anggota',
     assetPath: 'assets/images/team/member_5.jpg',
-    imageAlignment: Alignment(0.0, 0.45),
+    imageAlignment: Alignment(0.0, -0.52),
   ),
 ];
 
@@ -90,46 +90,52 @@ class TeamMembersScreen extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(2),
+      builder: (ctx) {
+        final maxPreviewHeight =
+            (MediaQuery.sizeOf(ctx).height * 0.56).clamp(220.0, 460.0);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: AspectRatio(
-                  aspectRatio: 4 / 3,
-                  child: Image.asset(
-                    member.assetPath,
-                    fit: BoxFit.cover,
-                    alignment: member.imageAlignment,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      color: const Color(0xFFEDF4FF),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        LucideIcons.user,
-                        size: 40,
-                        color: AppColors.primary,
+                const SizedBox(height: 16),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: maxPreviewHeight),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        member.assetPath,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          width: 240,
+                          height: 240,
+                          color: const Color(0xFFEDF4FF),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            LucideIcons.user,
+                            size: 40,
+                            color: AppColors.primary,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               const SizedBox(height: 14),
               Row(
                 children: [
@@ -192,7 +198,7 @@ class TeamMembersScreen extends StatelessWidget {
                     AppDimensions.minTouchTarget,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 child: const Text(
@@ -200,10 +206,11 @@ class TeamMembersScreen extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -226,62 +233,6 @@ class TeamMembersScreen extends StatelessWidget {
           builder: (context, _, hPad) => ListView(
             padding: EdgeInsets.fromLTRB(hPad, 14, hPad, 28),
             children: [
-              BentoStaggeredEntrance(
-                delayMs: 0,
-                reduceMotion: reduceMotion,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: SoftBentoTokens.cardDecoration(radius: 20),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEDF4FF),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          LucideIcons.users,
-                          size: 20,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Tim Pengembang HR Hub',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.inkPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${kGroupTeamMembers.length} anggota kelompok · Ketuk foto untuk detail',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF33476B),
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final effectiveWidth = constraints.maxWidth / textScale;
@@ -311,99 +262,44 @@ class TeamMembersScreen extends StatelessWidget {
 
                   return Column(
                     children: [
-                      BentoStaggeredEntrance(
-                        delayMs: 35,
-                        reduceMotion: reduceMotion,
-                        child: _WideTeamMemberCard(
-                          member: kGroupTeamMembers[0],
-                          reduceMotion: reduceMotion,
-                          onTap: () => _showMemberPreviewSheet(
-                            context,
-                            kGroupTeamMembers[0],
-                          ),
+                      for (int i = 0; i < kGroupTeamMembers.length; i += 2) ...[
+                        if (i > 0) const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: BentoStaggeredEntrance(
+                                delayMs: 35 + (i * 35),
+                                reduceMotion: reduceMotion,
+                                child: _GridTeamMemberCard(
+                                  member: kGroupTeamMembers[i],
+                                  reduceMotion: reduceMotion,
+                                  onTap: () => _showMemberPreviewSheet(
+                                    context,
+                                    kGroupTeamMembers[i],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: (i + 1) < kGroupTeamMembers.length
+                                  ? BentoStaggeredEntrance(
+                                      delayMs: 35 + ((i + 1) * 35),
+                                      reduceMotion: reduceMotion,
+                                      child: _GridTeamMemberCard(
+                                        member: kGroupTeamMembers[i + 1],
+                                        reduceMotion: reduceMotion,
+                                        onTap: () => _showMemberPreviewSheet(
+                                          context,
+                                          kGroupTeamMembers[i + 1],
+                                        ),
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: BentoStaggeredEntrance(
-                              delayMs: 70,
-                              reduceMotion: reduceMotion,
-                              child: _GridTeamMemberCard(
-                                member: kGroupTeamMembers[1],
-                                reduceMotion: reduceMotion,
-                                onTap: () => _showMemberPreviewSheet(
-                                  context,
-                                  kGroupTeamMembers[1],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: BentoStaggeredEntrance(
-                              delayMs: 105,
-                              reduceMotion: reduceMotion,
-                              child: _GridTeamMemberCard(
-                                member: kGroupTeamMembers[2],
-                                reduceMotion: reduceMotion,
-                                onTap: () => _showMemberPreviewSheet(
-                                  context,
-                                  kGroupTeamMembers[2],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: BentoStaggeredEntrance(
-                              delayMs: 140,
-                              reduceMotion: reduceMotion,
-                              child: _GridTeamMemberCard(
-                                member: kGroupTeamMembers[3],
-                                reduceMotion: reduceMotion,
-                                onTap: () => _showMemberPreviewSheet(
-                                  context,
-                                  kGroupTeamMembers[3],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: BentoStaggeredEntrance(
-                              delayMs: 175,
-                              reduceMotion: reduceMotion,
-                              child: _GridTeamMemberCard(
-                                member: kGroupTeamMembers[4],
-                                reduceMotion: reduceMotion,
-                                onTap: () => _showMemberPreviewSheet(
-                                  context,
-                                  kGroupTeamMembers[4],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      BentoStaggeredEntrance(
-                        delayMs: 210,
-                        reduceMotion: reduceMotion,
-                        child: _WideTeamMemberCard(
-                          member: kGroupTeamMembers[5],
-                          reduceMotion: reduceMotion,
-                          onTap: () => _showMemberPreviewSheet(
-                            context,
-                            kGroupTeamMembers[5],
-                          ),
-                        ),
-                      ),
+                      ],
                     ],
                   );
                 },
@@ -436,21 +332,21 @@ class _GridTeamMemberCard extends StatelessWidget {
         button: true,
         label: '${member.name}, ${member.role}',
         child: Container(
-          decoration: SoftBentoTokens.cardDecoration(radius: 20),
+          decoration: SoftBentoTokens.cardDecoration(radius: 12),
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(12),
             child: InkWell(
               key: Key('team_member_card_${member.order}'),
               onTap: onTap,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.all(10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(8),
                       child: AspectRatio(
                         aspectRatio: 1.0,
                         child: Image.asset(
@@ -533,14 +429,14 @@ class _WideTeamMemberCard extends StatelessWidget {
         button: true,
         label: '${member.name}, ${member.role}',
         child: Container(
-          decoration: SoftBentoTokens.cardDecoration(radius: 20),
+          decoration: SoftBentoTokens.cardDecoration(radius: 12),
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(12),
             child: InkWell(
               key: Key('team_member_card_${member.order}'),
               onTap: onTap,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(12),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
                   minHeight: AppDimensions.minTouchTarget,
@@ -550,7 +446,7 @@ class _WideTeamMemberCard extends StatelessWidget {
                   child: Row(
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(8),
                         child: SizedBox(
                           width: 68,
                           height: 68,

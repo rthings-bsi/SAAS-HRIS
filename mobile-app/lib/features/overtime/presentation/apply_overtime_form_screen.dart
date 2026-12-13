@@ -502,7 +502,7 @@ class _ApplyOvertimeFormScreenState
           child: Container(
             decoration: const BoxDecoration(
               color: AppColors.surfaceCard,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
             ),
             child: SafeArea(
               top: false,

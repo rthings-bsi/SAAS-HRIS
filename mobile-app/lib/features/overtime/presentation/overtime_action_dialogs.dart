@@ -50,7 +50,7 @@ class _CancelOvertimeDialogState extends State<CancelOvertimeDialog> {
     return AlertDialog(
       backgroundColor: AppColors.surfaceCard,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       title: const Row(
         children: [
           Icon(LucideIcons.circleX, color: AppColors.dangerText, size: 22),

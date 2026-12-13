@@ -477,7 +477,7 @@ class _FloatingCapsuleCradlePainter extends CustomPainter {
   Path _buildCapsulePath(Size size) {
     final w = size.width;
     final h = size.height;
-    final r = math.min(h / 2, 34.0);
+    final r = math.min(h / 2, 16.0);
     final cx = w / 2;
 
     return Path()
@@ -487,11 +487,23 @@ class _FloatingCapsuleCradlePainter extends CustomPainter {
       ..cubicTo(cx + 26, cradleDip, cx + 32, 0, cx + 48, 0)
       ..lineTo(w - r, 0)
       ..arcToPoint(
+        Offset(w, r),
+        radius: Radius.circular(r),
+        clockwise: true,
+      )
+      ..lineTo(w, h - r)
+      ..arcToPoint(
         Offset(w - r, h),
         radius: Radius.circular(r),
         clockwise: true,
       )
       ..lineTo(r, h)
+      ..arcToPoint(
+        Offset(0, h - r),
+        radius: Radius.circular(r),
+        clockwise: true,
+      )
+      ..lineTo(0, r)
       ..arcToPoint(
         Offset(r, 0),
         radius: Radius.circular(r),
@@ -696,7 +708,7 @@ class _SmoothNavTabButtonState extends State<_SmoothNavTabButton> {
               onTapDown: (_) => _setPressed(true),
               onTapUp: (_) => _setPressed(false),
               onTapCancel: () => _setPressed(false),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(10),
               splashColor: secondaryGlow.withValues(alpha: 0.14),
               highlightColor: secondaryGlow.withValues(alpha: 0.06),
               child: AnimatedScale(

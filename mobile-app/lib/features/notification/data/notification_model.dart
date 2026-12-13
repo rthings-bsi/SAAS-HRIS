@@ -76,8 +76,6 @@ class NotificationModel {
         return 'CUTI';
       case 'overtime':
         return 'LEMBUR';
-      case 'payroll':
-        return 'PENGGAJIAN';
       case 'attendance':
         return 'PRESENSI';
       case 'performance':

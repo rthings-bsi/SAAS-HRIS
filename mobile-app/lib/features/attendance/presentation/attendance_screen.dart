@@ -50,7 +50,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
 
   static const BoxDecoration _kBentoCardDecoration = BoxDecoration(
     color: _kCardBg,
-    borderRadius: BorderRadius.all(Radius.circular(20)),
+    borderRadius: BorderRadius.all(Radius.circular(12)),
     border: Border.fromBorderSide(
       BorderSide(color: Color(0x120A1F4D), width: 1.0),
     ),
@@ -305,14 +305,14 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                           AppSkeleton(
                                             height: 240,
                                             borderRadius: BorderRadius.all(
-                                              Radius.circular(20),
+                                              Radius.circular(12),
                                             ),
                                           ),
                                           SizedBox(height: 12),
                                           AppSkeleton(
                                             height: 132,
                                             borderRadius: BorderRadius.all(
-                                              Radius.circular(20),
+                                              Radius.circular(12),
                                             ),
                                           ),
                                         ],
@@ -368,7 +368,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                                             child: AppSkeleton(
                                               height: 68,
                                               borderRadius: BorderRadius.all(
-                                                Radius.circular(18),
+                                                Radius.circular(12),
                                               ),
                                             ),
                                           ),
@@ -461,25 +461,18 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            gradient: kHeroWaveGradient,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: const Color(0x284DA3FF),
-              width: 1.0,
-            ),
-            boxShadow: kHeroWaveShadows,
+            color: const Color(0xFF0058D6),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x180052D4),
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: Stack(
             children: [
-              const Positioned.fill(
-                child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: HeroWaveOverlayPainter(),
-                    ),
-                  ),
-                ),
-              ),
               Positioned(
                 top: 12,
                 right: 12,
@@ -488,7 +481,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                   height: 34,
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(8),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x1F041438),
@@ -949,7 +942,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFECFDF5),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: _AttendanceTimeReadout(
                       icon: Icons.login_rounded,
@@ -969,7 +962,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF1F6FF),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: _AttendanceTimeReadout(
                       icon: Icons.logout_rounded,
@@ -1158,7 +1151,6 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                         label: 'Tepat Waktu',
                         value: '$onTimeCount',
                         accentColor: const Color(0xFF0F766E),
-                        waveColor: const Color(0xFFD1FAE5),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1168,7 +1160,6 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                         label: 'Terlambat',
                         value: '$lateCount',
                         accentColor: const Color(0xFFB45309),
-                        waveColor: const Color(0xFFFEF3C7),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1178,7 +1169,6 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                         label: 'Izin / Cuti',
                         value: '$leaveCount',
                         accentColor: _kBrandNavy,
-                        waveColor: const Color(0xFFDCEBFF),
                       ),
                     ),
                 ],
@@ -1294,7 +1284,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: _kWellBg,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
@@ -1517,36 +1507,36 @@ class _BentoPrimaryActionButtonState extends State<_BentoPrimaryActionButton> {
         ? Duration.zero
         : const Duration(milliseconds: 120);
 
-    final List<Color> gradientColors;
+    final Color fillColor;
     final Color foreground;
     final List<BoxShadow>? shadows;
 
     if (widget.isCompleted) {
-      gradientColors = const [Color(0xFFD5F5EA), Color(0xFFD5F5EA)];
+      fillColor = const Color(0xFFD5F5EA);
       foreground = const Color(0xFF0F766E);
       shadows = null;
     } else if (isDisabled) {
-      gradientColors = const [Color(0xFFE2E8F0), Color(0xFFE2E8F0)];
+      fillColor = const Color(0xFFE2E8F0);
       foreground = const Color(0xFF526585);
       shadows = null;
     } else if (widget.isClockOut) {
-      gradientColors = const [Color(0xFF0A1F4D), Color(0xFF07173A)];
+      fillColor = const Color(0xFF0A1F4D);
       foreground = Colors.white;
       shadows = const [
         BoxShadow(
-          color: Color(0x28041438),
-          blurRadius: 12,
-          offset: Offset(0, 4),
+          color: Color(0x1E041438),
+          blurRadius: 8,
+          offset: Offset(0, 3),
         ),
       ];
     } else {
-      gradientColors = const [Color(0xFF0066FF), Color(0xFF0052D4)];
+      fillColor = const Color(0xFF0066FF);
       foreground = Colors.white;
       shadows = const [
         BoxShadow(
-          color: Color(0x300052D4),
-          blurRadius: 14,
-          offset: Offset(0, 5),
+          color: Color(0x200052D4),
+          blurRadius: 8,
+          offset: Offset(0, 3),
         ),
       ];
     }
@@ -1562,17 +1552,13 @@ class _BentoPrimaryActionButtonState extends State<_BentoPrimaryActionButton> {
         curve: Curves.easeOutCubic,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: gradientColors,
-            ),
-            borderRadius: BorderRadius.circular(16),
+            color: fillColor,
+            borderRadius: BorderRadius.circular(10),
             boxShadow: shadows,
           ),
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(10),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: isDisabled
@@ -1587,14 +1573,6 @@ class _BentoPrimaryActionButtonState extends State<_BentoPrimaryActionButton> {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  if (!widget.isCompleted && !isDisabled)
-                    const Positioned.fill(
-                      child: IgnorePointer(
-                        child: CustomPaint(
-                          painter: HeroWaveOverlayPainter(),
-                        ),
-                      ),
-                    ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 38,
@@ -1727,23 +1705,21 @@ class _BentoSummaryTile extends StatelessWidget {
   final String label;
   final String value;
   final Color accentColor;
-  final Color waveColor;
 
   const _BentoSummaryTile({
     required this.icon,
     required this.label,
     required this.value,
     required this.accentColor,
-    required this.waveColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.fromLTRB(11, 12, 11, 13),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.all(Radius.circular(18)),
+        borderRadius: BorderRadius.all(Radius.circular(12)),
         border: Border.fromBorderSide(
           BorderSide(color: Color(0x120A1F4D), width: 1.0),
         ),
@@ -1755,99 +1731,44 @@ class _BentoSummaryTile extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 24,
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _BentoBottomWavePainter(waveColor),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(11, 12, 11, 15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 17, color: accentColor),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700,
-                          color: accentColor,
-                          height: 1.05,
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
+          Row(
+            children: [
+              Icon(icon, size: 17, color: accentColor),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF33476B),
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: accentColor,
+                    height: 1.05,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF33476B),
             ),
           ),
         ],
       ),
     );
   }
-}
-
-class _BentoBottomWavePainter extends CustomPainter {
-  final Color color;
-
-  const _BentoBottomWavePainter(this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    final path = Path()
-      ..moveTo(0, size.height * 0.45)
-      ..quadraticBezierTo(
-        size.width * 0.30,
-        size.height * 0.95,
-        size.width * 0.65,
-        size.height * 0.45,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.85,
-        size.height * 0.12,
-        size.width,
-        size.height * 0.35,
-      )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _BentoBottomWavePainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 class _SummaryMetricRow extends StatelessWidget {
@@ -1871,7 +1792,7 @@ class _SummaryMetricRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: const Color(0xFFF4F6FA),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
@@ -1880,7 +1801,7 @@ class _SummaryMetricRow extends StatelessWidget {
             height: 28,
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(8),
             ),
             alignment: Alignment.center,
             child: Icon(icon, size: 15, color: color),

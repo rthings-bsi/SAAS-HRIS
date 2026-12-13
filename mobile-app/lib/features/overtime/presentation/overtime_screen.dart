@@ -381,19 +381,19 @@ class OvertimeScreen extends ConsumerWidget {
                               AppSkeleton(
                                 height: 180,
                                 borderRadius:
-                                    BorderRadius.all(Radius.circular(20)),
+                                    BorderRadius.all(Radius.circular(12)),
                               ),
                               SizedBox(height: 12),
                               AppSkeleton(
                                 height: 180,
                                 borderRadius:
-                                    BorderRadius.all(Radius.circular(20)),
+                                    BorderRadius.all(Radius.circular(12)),
                               ),
                               SizedBox(height: 12),
                               AppSkeleton(
                                 height: 180,
                                 borderRadius:
-                                    BorderRadius.all(Radius.circular(20)),
+                                    BorderRadius.all(Radius.circular(12)),
                               ),
                             ],
                           ),
@@ -427,7 +427,7 @@ class OvertimeScreen extends ConsumerWidget {
                                   vertical: 32,
                                 ),
                                 decoration:
-                                    SoftBentoTokens.cardDecoration(radius: 20),
+                                    SoftBentoTokens.cardDecoration(radius: 12),
                                 child: AppEmptyState(
                                   icon: isApprovalView
                                       ? LucideIcons.clipboardList
@@ -550,14 +550,14 @@ class _OvertimeListCardState extends State<_OvertimeListCard> {
       curve: Curves.easeOutCubic,
       child: Container(
         key: Key('overtime_card_${item.id_overtime_requests}'),
-        decoration: SoftBentoTokens.cardDecoration(radius: 20),
+        decoration: SoftBentoTokens.cardDecoration(radius: 12),
         child: Semantics(
           button: true,
           label:
               'Buka rincian pengajuan ${item.displayRequestNumber}, status ${item.status.label}',
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(12),
             child: InkWell(
               onTap: widget.onTap,
               onHighlightChanged: (active) {
@@ -565,7 +565,7 @@ class _OvertimeListCardState extends State<_OvertimeListCard> {
                   setState(() => _pressed = active);
                 }
               },
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -578,7 +578,7 @@ class _OvertimeListCardState extends State<_OvertimeListCard> {
                           height: 38,
                           decoration: BoxDecoration(
                             color: avatarColors.bg,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           alignment: Alignment.center,
                           child: Text(
@@ -635,7 +635,7 @@ class _OvertimeListCardState extends State<_OvertimeListCard> {
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: SoftBentoTokens.wellDecoration(radius: 14),
+                      decoration: SoftBentoTokens.wellDecoration(radius: 8),
                       child: LayoutBuilder(
                         builder: (context, dateConstraints) {
                           final stackDates =
@@ -750,7 +750,7 @@ class _LocalOvertimeDraftCard extends StatelessWidget {
         backgroundColor: AppColors.primaryContainer,
         foregroundColor: Colors.white,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       icon: const Icon(LucideIcons.pencil, size: 15),
       label: const Text(
@@ -767,7 +767,7 @@ class _LocalOvertimeDraftCard extends StatelessWidget {
         minimumSize: const Size(0, AppDimensions.minTouchTarget),
         side: const BorderSide(color: AppColors.dangerBorder),
         backgroundColor: AppColors.dangerBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       icon: const Icon(
         LucideIcons.trash2,
@@ -785,7 +785,7 @@ class _LocalOvertimeDraftCard extends StatelessWidget {
     );
 
     return Container(
-      decoration: SoftBentoTokens.cardDecoration(radius: 20),
+      decoration: SoftBentoTokens.cardDecoration(radius: 12),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -817,7 +817,7 @@ class _LocalOvertimeDraftCard extends StatelessWidget {
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: SoftBentoTokens.wellDecoration(radius: 14),
+            decoration: SoftBentoTokens.wellDecoration(radius: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -277,7 +277,7 @@ class _OvertimeDetailReviewScreenState
           backgroundColor: AppColors.surfaceCard,
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
           title: const Text(
             'Konfirmasi Pengajuan',

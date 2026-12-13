@@ -179,7 +179,7 @@ class LeaveDetailScreen extends ConsumerWidget {
               children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: SoftBentoTokens.cardDecoration(radius: 20),
+                decoration: SoftBentoTokens.cardDecoration(radius: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -284,7 +284,7 @@ class LeaveDetailScreen extends ConsumerWidget {
               Container(
                 key: const Key('leave_detail_summary_box'),
                 padding: const EdgeInsets.all(16),
-                decoration: SoftBentoTokens.cardDecoration(radius: 20),
+                decoration: SoftBentoTokens.cardDecoration(radius: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

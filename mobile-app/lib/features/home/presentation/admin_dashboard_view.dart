@@ -240,7 +240,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
 
   static const BoxDecoration _kBentoCardDecoration = BoxDecoration(
     color: _kCardBg,
-    borderRadius: BorderRadius.all(Radius.circular(20)),
+    borderRadius: BorderRadius.all(Radius.circular(12)),
     border: Border.fromBorderSide(
       BorderSide(color: Color(0x120A1F4D), width: 1.0),
     ),
@@ -263,7 +263,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) => _EmployeeDirectorySheet(
         employees: employees,
@@ -292,7 +292,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) => _AbsentEmployeesSheet(
         absentEmployees: absentEmployees,
@@ -313,7 +313,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -342,7 +342,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                       color: entry.isLate
                           ? const Color(0xFFFEF3C7)
                           : const Color(0xFFE5F0FF),
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     alignment: Alignment.center,
                     child: Text(
@@ -419,7 +419,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: _kWellBg,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,7 +452,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: _kWellBg,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,7 +493,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                     AppDimensions.minTouchTarget,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 icon: const Icon(LucideIcons.clipboardList, size: 17),
@@ -597,7 +597,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                       children: [
                         AppSkeleton(
                           height: 124,
-                          borderRadius: BorderRadius.all(Radius.circular(22)),
+                          borderRadius: BorderRadius.all(Radius.circular(12)),
                         ),
                         SizedBox(height: 12),
                         Row(
@@ -606,7 +606,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                               child: AppSkeleton(
                                 height: 120,
                                 borderRadius: BorderRadius.all(
-                                  Radius.circular(20),
+                                  Radius.circular(12),
                                 ),
                               ),
                             ),
@@ -615,7 +615,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                               child: AppSkeleton(
                                 height: 120,
                                 borderRadius: BorderRadius.all(
-                                  Radius.circular(20),
+                                  Radius.circular(12),
                                 ),
                               ),
                             ),
@@ -624,12 +624,12 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                         SizedBox(height: 12),
                         AppSkeleton(
                           height: 168,
-                          borderRadius: BorderRadius.all(Radius.circular(20)),
+                          borderRadius: BorderRadius.all(Radius.circular(12)),
                         ),
                         SizedBox(height: 12),
                         AppSkeleton(
                           height: 176,
-                          borderRadius: BorderRadius.all(Radius.circular(20)),
+                          borderRadius: BorderRadius.all(Radius.circular(12)),
                         ),
                       ],
                     ),
@@ -847,7 +847,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                     InkWell(
                       onTap: () =>
                           widget.onNavigateToTab(HomeTabIndex.attendance),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(
                           minWidth: AppDimensions.minTouchTarget,
@@ -935,7 +935,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                                   height: 36,
                                   decoration: BoxDecoration(
                                     color: _kWellBg,
-                                    borderRadius: BorderRadius.circular(11),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   alignment: Alignment.center,
                                   child: const Icon(
@@ -1021,7 +1021,7 @@ class _AdminDashboardViewState extends ConsumerState<AdminDashboardView> {
                                       context,
                                       filteredAttendances[i],
                                     ),
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(8),
                                     splashColor: const Color(0x100066FF),
                                     highlightColor: const Color(0x060066FF),
                                     child: ConstrainedBox(
@@ -1261,26 +1261,20 @@ class _HeroAttendanceBentoCard extends StatelessWidget {
       child: Semantics(
         button: true,
         label: 'Hadir Hari Ini, $totalPresent dari $totalEmployees karyawan',
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: kHeroWaveGradient,
-              boxShadow: kHeroWaveShadows,
-            ),
-            child: Stack(
-              children: [
-                const Positioned.fill(
-                  child: IgnorePointer(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: HeroWaveOverlayPainter(),
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xFF0058D6),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x180052D4),
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -1473,9 +1467,6 @@ class _HeroAttendanceBentoCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -1690,7 +1681,7 @@ class _BentoCobaltDirectoryTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: const BoxDecoration(
             color: Color(0xFFFFFFFF),
-            borderRadius: BorderRadius.all(Radius.circular(20)),
+            borderRadius: BorderRadius.all(Radius.circular(12)),
             border: Border.fromBorderSide(
               BorderSide(color: Color(0x120A1F4D), width: 1.0),
             ),
@@ -1824,7 +1815,7 @@ class _BentoCompactApprovalTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: const BoxDecoration(
             color: Color(0xFFFFFFFF),
-            borderRadius: BorderRadius.all(Radius.circular(18)),
+            borderRadius: BorderRadius.all(Radius.circular(12)),
             border: Border.fromBorderSide(
               BorderSide(color: Color(0x120A1F4D), width: 1.0),
             ),
@@ -2006,7 +1997,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                     vertical: 12,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide.none,
                   ),
                 ),
@@ -2027,7 +2018,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                       label: 'Filter ${opt.label}',
                       child: InkWell(
                         onTap: () => setState(() => _statusFilter = opt.id),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(8),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -2037,7 +2028,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                             color: _statusFilter == opt.id
                                 ? const Color(0xFF0066FF)
                                 : const Color(0xFFF4F6FA),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             opt.label,
@@ -2093,7 +2084,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF6F8FA),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
                               children: [
@@ -2104,7 +2095,7 @@ class _EmployeeDirectorySheetState extends State<_EmployeeDirectorySheet> {
                                     color: emp.isActive
                                         ? const Color(0xFFE5F0FF)
                                         : const Color(0xFFE2E8F0),
-                                    borderRadius: BorderRadius.circular(11),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
@@ -2302,7 +2293,7 @@ class _AbsentEmployeesSheet extends StatelessWidget {
                               height: 36,
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFEF3C7),
-                                borderRadius: BorderRadius.circular(11),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                               alignment: Alignment.center,
                               child: Text(
@@ -2376,7 +2367,7 @@ class _AbsentEmployeesSheet extends StatelessWidget {
                     AppDimensions.minTouchTarget,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 icon: const Icon(LucideIcons.clipboardList, size: 17),

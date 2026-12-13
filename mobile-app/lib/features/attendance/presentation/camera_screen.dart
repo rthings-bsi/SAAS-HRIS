@@ -297,7 +297,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
           padding: const EdgeInsets.all(AppDimensions.space24),
           decoration: const BoxDecoration(
             color: AppColors.surfaceCard,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
             boxShadow: [
               BoxShadow(
                 color: Color(0x20000000),
@@ -363,7 +363,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     elevation: 0,
                   ),
@@ -426,7 +426,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(12),
               child: Container(
                 constraints: const BoxConstraints(maxHeight: 360),
                 child: AspectRatio(
@@ -705,7 +705,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
               ),
               decoration: BoxDecoration(
                 color: AppColors.surfaceCard,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.borderSubtle),
                 boxShadow: const [
                   BoxShadow(
@@ -785,7 +785,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.statusDangerBg,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColors.statusDangerBorder),
                 ),
                 child: Row(

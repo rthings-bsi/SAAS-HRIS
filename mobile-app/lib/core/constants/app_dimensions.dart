@@ -12,9 +12,9 @@ class AppDimensions {
 
   static const double minTouchTarget = 48.0;
 
-  static const double radiusInput = 12.0;
-  static const double radiusButton = 12.0;
-  static const double radiusCard = 16.0;
+  static const double radiusInput = 8.0;
+  static const double radiusButton = 10.0;
+  static const double radiusCard = 12.0;
 
   static const BorderRadius inputBorderRadius = BorderRadius.all(Radius.circular(radiusInput));
   static const BorderRadius buttonBorderRadius = BorderRadius.all(Radius.circular(radiusButton));
